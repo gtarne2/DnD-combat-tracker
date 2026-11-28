@@ -8,9 +8,6 @@ const combatTools = (() => {
       return {key: card.dataset.pin, name: card.querySelector(".option-title").textContent, timing: tools.dataset.turnCost};
     }).filter((entry, index, entries) => entries.findIndex((other) => other.key === entry.key) === index);
   const attackRiders = byId("attack-riders");
-  const attackOutcome = byId("attack-outcome");
-  const hit = byId("attack-hit");
-  const miss = byId("attack-miss");
   const turn = (state) => state.progress?.turnSequence || 0;
 
   function ownerTurn(state) {
@@ -33,24 +30,12 @@ const combatTools = (() => {
     return "Attack " + count + " of " + attackCount;
   }
 
-  function recordOutcome(outcome) {
-    const id = previewEncounter.current().progress?.lastAttack?.sequence;
-    encounterTracker.update((progress, state) => {
-      const attack = progress.lastAttack;
-      if (attack?.sequence !== id || attack?.turn !== turn(state) || attack.outcome) return false;
-      attack.outcome = outcome;
-      previewEncounter.log(state, "attack", attack.name + " · " + outcome, attack.source);
-      return "recording a " + outcome;
-    });
-  }
-  hit.onclick = () => recordOutcome("hit");
-  miss.onclick = () => recordOutcome("miss");
-
   function recordRider(rider) {
     const id = previewEncounter.current().progress?.lastAttack?.sequence;
     encounterTracker.update((progress, state) => {
       const attack = progress.lastAttack;
-      if (attack?.sequence !== id || attack?.turn !== turn(state) || attack.outcome !== "hit") return false;
+      // Choosing a rider says the attack hit, so there is no separate Record hit step.
+      if (attack?.sequence !== id || attack?.turn !== turn(state) || attack.outcome === "miss") return false;
       if (rider) {
         const use = playbook.featureUse(rider.key, state);
         if (!use?.pool || use.reason || attack.maneuver
@@ -62,6 +47,7 @@ const combatTools = (() => {
         progress.sneakAttackTurn = turn(state);
         attack.sneak = baseline.sneakAttack;
       }
+      attack.outcome = "hit";
       const label = rider?.name || "Sneak Attack · " + baseline.sneakAttack;
       previewEncounter.log(state, "attack", attack.name + " · " + label, rider ? "option:" + rider.key : attack.source);
       return "recording " + label;
@@ -76,9 +62,10 @@ const combatTools = (() => {
     sequenceText.hidden = !sequence || sequence.turn !== turn(state) || !ownerTurn(state);
     sequenceText.textContent = sequenceText.hidden ? "" : "Attack " + sequence.count + " of " + attackCount + " · " + Math.max(0, attackCount - sequence.count) + " left";
     const attack = progress?.lastAttack;
-    const active = attack?.turn === turn(state) && (attackCount > 1 || baseline.sneakAttack || hitManeuvers.length);
-    attackOutcome.hidden = !active || Boolean(attack.outcome);
-    attackRiders.hidden = !active || attack.outcome !== "hit";
+    // Hit riders show right after the attack. Hit or miss only matters for them, so a character
+    // without riders is never asked.
+    const active = attack?.turn === turn(state) && Boolean(baseline.sneakAttack || hitManeuvers.length);
+    attackRiders.hidden = !active || attack.outcome === "miss";
     const reminder = byId("spell-turn-reminder");
     reminder.textContent = progress?.spellTurnReminder || "";
     reminder.hidden = !reminder.textContent;

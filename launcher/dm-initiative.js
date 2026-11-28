@@ -237,9 +237,18 @@ function setupDmInitiative(request, refresh) {
     init.append(icon("dice-twenty-faces-twenty"), make("span", "Init", "dm-stat-label"), make("strong", String(row.score)));
     stats.append(hp, armor, init);
     card.append(stats, quickHp(row));
-    if (enemy.conditions) {
+    if (conditionList(enemy).length) {
       const tags = make("div", null, "dm-tags");
-      for (const condition of enemy.conditions.split(/\s*,\s*/).filter(Boolean)) tags.append(make("span", condition, "dm-tag dm-condition"));
+      for (const condition of conditionList(enemy)) {
+        const tag = make("span", null, "dm-tag dm-condition");
+        const remove = make("button", "×", "dm-timer-remove");
+        remove.type = "button";
+        remove.disabled = busy;
+        remove.setAttribute("aria-label", "Clear " + condition);
+        remove.onclick = () => setConditions(row, conditionList(enemy).filter(c => c !== condition));
+        tag.append(make("span", condition), remove);
+        tags.append(tag);
+      }
       card.append(tags);
     }
     if (enemy.timers?.length) card.append(timerTags(row));
@@ -334,10 +343,38 @@ function setupDmInitiative(request, refresh) {
     }
     return tags;
   }
+  // Untimed conditions live in the enemy's comma-separated conditions text. One click adds or
+  // clears one without opening Edit enemy.
+  const conditionList = enemy => String(enemy.conditions || "").split(/\s*,\s*/).filter(Boolean);
+  async function setConditions(row, list) {
+    const enemy = row.enemy;
+    const next = {revealed:enemy.revealed, hp:enemy.hp, max_hp:enemy.max_hp, ac:enemy.ac};
+    for (const name of ["name","alias","notes"]) next[name] = enemy[name] ?? "";
+    next.conditions = list.join(", ");
+    return change({kind:"enemy", id:row.id, score:row.score, enemy:next});
+  }
+  const QUICK_CONDITIONS = ["Prone","Grappled","Restrained","Frightened","Poisoned","Blinded","Charmed","Incapacitated","Stunned","Paralyzed","Invisible","Unconscious"];
   function timerForm(row) {
     const rows = room.combat.rows;
     const fold = make("details", null, "dm-timer-add");
-    fold.append(make("summary", "Add a timed condition"));
+    fold.append(make("summary", "Add a condition"));
+    const quick = make("div", null, "dm-condition-picks");
+    const have = new Set(conditionList(row.enemy).map(c => c.toLowerCase()));
+    for (const name of QUICK_CONDITIONS) {
+      const pick = make("button", name, "dm-condition-pick");
+      pick.type = "button";
+      pick.disabled = busy;
+      const on = have.has(name.toLowerCase());
+      pick.setAttribute("aria-pressed", String(on));
+      pick.title = on ? "Clear " + name : "Add " + name + " until you clear it";
+      pick.onclick = async () => {
+        const list = conditionList(row.enemy);
+        const next = on ? list.filter(c => c.toLowerCase() !== name.toLowerCase()) : [...list, name];
+        if (await setConditions(row, next)) status.textContent = (on ? "Cleared " : "Added ") + name + (on ? " from " : " to ") + shownName(row) + ".";
+      };
+      quick.append(pick);
+    }
+    fold.append(quick, make("small", "Or count it down:", "dm-muted dm-condition-or"));
     const form = make("form", null, "dm-timer-form");
     const name = Object.assign(document.createElement("input"), {required:true, maxLength:60, value:timerDraft.name, placeholder:"Condition"});
     name.setAttribute("aria-label", "Timed condition");

@@ -224,7 +224,7 @@ function setupMonsterLibrary(request, addToEncounter) {
     el("monster-export").disabled = !loaded;
     el("monster-new").disabled = !loaded;
     el("monster-edit").disabled = !selected;
-    add.querySelector("button").disabled = !selected;
+    for (const button of add.querySelectorAll("button")) button.disabled = !selected;
     renderMonsterStatBlock(preview, selected && {pack:source.pack.info,monster:selected});
     preview.hidden = !selected;
   }
@@ -529,6 +529,21 @@ function setupMonsterLibrary(request, addToEncounter) {
     status.textContent = "Saved " + template.name + ".";
   });
 
+  // One shared roll for the group, as the rules suggest for identical monsters: d20 plus the
+  // printed initiative modifier, or the Dexterity modifier when the stat block has none.
+  function initiativeBonus(selected) {
+    const printed = selected?.stats.details?.initiative?.modifier;
+    if (Number.isInteger(printed)) return printed;
+    const dex = Object.entries(selected?.stats.abilities || {}).find(([name]) => name.slice(0, 3).toLowerCase() === "dex")?.[1];
+    return Number.isFinite(dex) ? Math.floor((dex - 10) / 2) : 0;
+  }
+  el("monster-roll-init").onclick = () => {
+    const selected = monster();
+    if (!selected) return;
+    const die = monsterAssist.die(20), bonus = initiativeBonus(selected);
+    add.elements.score.value = die + bonus;
+    status.textContent = "Initiative " + (die + bonus) + " (d20 " + die + (bonus ? (bonus > 0 ? " + " : " − ") + Math.abs(bonus) : "") + ").";
+  };
   submit(add, async () => {
     const selected = monster();
     if (!selected) return;

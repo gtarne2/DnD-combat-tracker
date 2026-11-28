@@ -4,7 +4,7 @@
 
 - **Branch.** Work from `dev` (at `74ece6b` on 2026-11-28, after PR #20). GitHub's default branch, `codex/dev-character-sheet`, is stale; PR #7 (`dev` into it) is still open and nobody has asked to merge it. `main` is fully merged into `dev`. Open feature branches from `dev` and open PRs into `dev`.
 - **Who uses it.** Grant is the DM for a home table of three players. Everyone uses Chrome; Grant runs the DM side on Windows, uses Owlbear Rodeo for the map, and casts the DM laptop to a projector over Chromecast. Grant has no Rust toolchain on that PC and runs ready-made zips (see [Windows builds from the cloud](development.md#windows-builds-from-the-cloud)).
-- **Agents.** Codex and Claude Code both work here and share [AGENTS.md](../AGENTS.md). Requirement IDs run R1–R91 in [requirements.md](requirements.md) (R82–R87 merged with PR #20; R81 and R88–R91 on PR #21). Take the next free number (R92) and renumber on merge if two branches collide.
+- **Agents.** Codex and Claude Code both work here and share [AGENTS.md](../AGENTS.md). Requirement IDs run R1–R92 in [requirements.md](requirements.md) (R82–R87 merged with PR #20; R81 and R88–R91 on PR #21; R92 on the fewer-clicks PR stacked on #21). Take the next free number (R93) and renumber on merge if two branches collide.
 - **Checks on `dev` (2026-11-28, Linux cloud).** `cargo test --locked`: 85 passed, 1 ignored (the real-file 5etools test that needs `FIVETOOLS_FILE`). On PR #21's branch: 89 passed, 1 ignored. From PR #21 on, GitHub Actions also builds and tests on Windows for every PR into `dev` and every push to `dev` ([Windows builds from GitHub](development.md#windows-builds-from-github)).
 
 ## Product baseline
@@ -49,6 +49,16 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 - **Very low priority:** dice roll effects or animations.
 - **Future, wait for Grant:** Grant will upload their D&D books and expansions. The plan is a curated database per spell and ability (how an ability such as an artificer's turret activates, how much description to show, template colours per spell) and a large search across all imported rules, attacks and characters. It extends the mechanics overlay, which ships only our own mechanics data, never book text.
 - **Style:** less clutter. Primary options first, the rest under "More options"; assists behind Settings; area damage not prefilled by default; Owlbear-native looks (rings, attachments) over custom badges.
+
+## Fewer clicks handoff (R92)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-11-28 on `claude/project-thread-rtj2t8`, branched from PR #21's branch at `57c3bc1` (stacked on #21). Grant asked for an audit of the most common table actions to remove steps, with the rule "automate bookkeeping, not decisions; no extra clicks for things the table says out loud; prompts only when they matter". |
+| Completed | R92: damage typed in a monster action's record dialog goes to the player without a Resolve damage step (`launcher/dm-monster-actions.js`); one-click untimed enemy conditions and × to clear them (`launcher/dm-initiative.js`); a Roll button for monster initiative in the library (`launcher/dm-monsters.js`); attack riders without the Record hit / Record miss step (`src/combat/combat-tools.js`, R27). |
+| Validation | Linux cloud: `cargo test --locked` passed. `AURORA_TEST_IMPORTER=target/debug/combat-sheet AURORA_TEST_CHROME=/opt/pw-browsers/chromium node tests/browser-review.cjs` passed (rider checks updated). Harness `--monster-damage`, `--initiative`, `--monster-actions` and `--monsters` passed. The project-files demo `fewer-clicks/clicks-demo.cjs` (run with `AURORA_DEMO`) checks the roll, conditions and record-dialog damage reaching the player's rail. |
+| Not built (Grant's call) | DM quick damage or healing on a player card; defaults for Assist's checkboxes (digital roll, compare AC, confirm bonus, "I checked resistance"); rolling monster initiative automatically; Reveal for a whole group; keeping Owlbear pairing across helper restarts; putting new enemies on the Owlbear map automatically; auto-accept offers on by default. |
+| Next action | Try a fight on Windows with the cloud zip, then merge after PR #21. |
 
 ## Mac player handoff (R81)
 

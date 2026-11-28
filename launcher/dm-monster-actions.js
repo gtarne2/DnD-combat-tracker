@@ -356,6 +356,11 @@ function setupMonsterActions(el, change, selectRow) {
     if (await change(edit, pending.base)) {
       if (!pending.initiativeEdit && action.kind === "record") history.open = true;
       if (draft === pending) dialog.close();
+      // Damage typed in the record dialog goes out now, one strike at a time. A failure leaves
+      // that strike's Resolve damage button in Recorded actions.
+      for (const followUp of action.kind === "record" ? pending.read.followUps || [] : []) {
+        if (!await change(followUp)) break;
+      }
     } else if (draft === pending) {
       if (edit.action?.kind === "record" && room?.combat.id === pending.base.combat.id
           && room.combat.current === pending.base.combat.current && room.combat.round === pending.base.combat.round) {
@@ -666,11 +671,25 @@ function setupMonsterActions(el, change, selectRow) {
         extra.open = dmSettings.get("openMore");
         extra.append(make("summary", "More options"));
         const targetNote = field(extra, "Private target detail", text(120));
+        // The amount the table already rolled. Typed here, it goes to the player with the record,
+        // without a separate Resolve damage step. Left empty, Resolve damage works as before.
+        const damage = field(group, "Damage to send", number(null, 1));
+        damage.placeholder = "Optional";
+        const damageLabel = damage.closest("label");
+        damageLabel.className = "dm-strike-damage";
+        const showDamage = () => {
+          const on = players.some(p => p.id === target.value) && outcome.value !== "miss";
+          damageLabel.hidden = !on;
+          damage.disabled = !on;
+        };
+        outcome.addEventListener("change", showDamage);
         const assist = strikeFields(group, rule, () => target.value, total, outcome, localMode);
         group.append(extra);
-        target.onchange = assist.update;
+        target.onchange = () => { assist.update(); showDamage(); };
+        showDamage();
         strikeBox.append(group);
-        entries.push({group, update:assist.update, read:() => ({
+        entries.push({group, update:assist.update, damage:() => damage.disabled || damage.value === "" ? null : {strike:strikeId, amount:read(damage)},
+          read:() => ({
           id:strikeId, rule:ruleId, target:target.value || null,
           target_note:targetNote.value.trim(), ...assist.read()
         })});
@@ -701,9 +720,14 @@ function setupMonsterActions(el, change, selectRow) {
       const note = field(noteBox, "Private note or ruling override", text(1000, true));
       const update = () => entries.forEach(strike => strike.update());
       localMode.onchange = update;
-      const readAction = () => ({kind:"record", action:{
-        id, rule:power.id, strikes:entries.map(strike => strike.read()), note:note.value.trim()
-      }});
+      const readAction = () => {
+        const sends = entries.map(strike => strike.damage()).filter(Boolean);
+        if (sends.some(send => !Number.isInteger(send.amount) || send.amount < 1)) throw Error("Damage to send must be a whole number of 1 or more.");
+        readAction.followUps = sends.map(send => ({kind:"finalize_damage", action_id:id, strike_id:send.strike, decision:{kind:"final", amount:send.amount}}));
+        return {kind:"record", action:{
+          id, rule:power.id, strikes:entries.map(strike => strike.read()), note:note.value.trim()
+        }};
+      };
       readAction.refresh = update;
       return readAction;
     });

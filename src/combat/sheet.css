@@ -382,7 +382,7 @@ body:is(.has-companions, .show-empty-roster) #open-companion-sidebar { display: 
 .party-template-status[data-state=waiting] { color: var(--gold); }
 .party-template-status[data-state=applied] { color: #79d39a; }
 #spell-turn-reminder, #attack-sequence { color: var(--teal); margin: 3px 0; }
-#attack-riders button, #attack-outcome button { padding: 2px 5px; }
+#attack-riders button { padding: 2px 5px; }
 #rest-summary, #rest-hp { margin: 6px 0; }
 #short-rest-healing input { display: block; }
 [data-dialog="rest-picker"] { border-color: #78613c; color: var(--gold); }

@@ -231,6 +231,7 @@
       <form class="dm-add-bar" id="monster-add">
         <label>Quantity <input name="count" type="number" min="1" max="100" value="1" required></label>
         <label>Initiative <input name="score" type="number" min="-2147483648" max="2147483647" value="0" required></label>
+        <button type="button" id="monster-roll-init" title="Roll a d20 plus this monster's initiative bonus">Roll</button>
         <label>Player alias <input name="alias" type="text" maxlength="120" placeholder="Same as name" title="The name players see once revealed. Several are numbered: Bandit 1, Bandit 2."></label>
         <button class="dm-primary"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg><span>Add to encounter</span></button>
       </form>
