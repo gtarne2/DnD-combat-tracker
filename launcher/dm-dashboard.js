@@ -2,7 +2,7 @@
 // dmSettings.get(name) and listen for "dm-settings-change".
 const dmSettings = (() => {
   const KEY = "aurora-dm-settings-v1";
-  const DEFAULTS = {autoSaves: true, assistDefault: false, openMore: false, autoSeat: true};
+  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true};
   const values = {...DEFAULTS};
   try { Object.assign(values, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
   const dialog = document.getElementById("dm-settings");
@@ -273,6 +273,8 @@ function dmCharacterSections(vitals, details, {folded = false, withVitals = true
   const state = document.getElementById("dm-owlbear-state");
   const port = document.getElementById("dm-owlbear-port");
   const unpair = document.getElementById("dm-owlbear-disconnect");
+  const help = panel.querySelector(".dm-owlbear-help");
+  const helpMarkup = help.innerHTML;
   async function call(action) {
     const response = await fetch(url + "/" + action, {method:"POST", cache:"no-store", referrerPolicy:"no-referrer"});
     if (!response.ok) throw new Error(await response.text());
@@ -284,6 +286,9 @@ function dmCharacterSections(vitals, details, {folded = false, withVitals = true
     const linked = link.sessions > 0 && link.last_seen != null && link.last_seen < 15;
     state.dataset.linked = String(linked);
     state.textContent = linked ? "Linked" : link.sessions > 0 ? "Paired, bridge window closed" : "Not linked";
+    // A pairing is remembered on this PC (R93), so a code is only needed the first time.
+    if (link.sessions > 0) help.textContent = "Owlbear stays paired on this PC. If it isn't linked, open the Aurora Combat Tracker extension in Owlbear and click Open bridge window. The code is only for pairing another browser.";
+    else if (help.innerHTML !== helpMarkup) help.innerHTML = helpMarkup;
     unpair.hidden = link.sessions === 0;
     port.hidden = link.port === 47831;
     port.textContent = "Port 47831 was busy, so the bridge uses port " + link.port + ". Enter it under Different port in the extension.";

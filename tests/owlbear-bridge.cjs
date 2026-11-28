@@ -27,7 +27,7 @@ function assert(condition, message) {
 function startHelper(appData) {
   return new Promise((resolve, reject) => {
     const child = spawn(helperPath, ["serve"], {
-      env: { ...process.env, LOCALAPPDATA: appData },
+      env: { ...process.env, LOCALAPPDATA: appData, XDG_DATA_HOME: appData },
       stdio: ["pipe", "pipe", "inherit"],
     });
     child.on("error", reject);
@@ -62,7 +62,7 @@ const page = (body) => `<!doctype html><meta charset="utf-8"><body>${body}</body
 
 async function main() {
   const appData = fs.mkdtempSync(path.join(os.tmpdir(), "aurora-obr-"));
-  const helper = await startHelper(appData);
+  let helper = await startHelper(appData);
   let browser;
   try {
     const link = await local(helper.url, "owlbear");
@@ -157,11 +157,26 @@ async function main() {
     const again = await background().evaluate(() => window.client.table().then((t) => t.room_id));
     assert(again === paired, "saved token still works after reload");
 
+    // R93: a restarted DM helper keeps the pairing, so the open bridge window carries on
+    // without a new code.
+    helper.child.stdin.end();
+    const exited = new Promise((resolve) => helper.child.once("exit", resolve));
+    helper.child.kill();
+    await exited;
+    helper = await startHelper(appData);
+    const relinked = await local(helper.url, "owlbear");
+    assert(relinked.port === port, "same bridge port after restart: " + relinked.port);
+    assert(relinked.sessions === 1, "the saved session is restored: " + relinked.sessions);
+    const restarted = await background().evaluate(() => window.client.table().then(() => "ok", (e) => e.message));
+    assert(restarted === "ok", "saved token works after a helper restart: " + restarted);
+    assert((await local(helper.url, "owlbear")).last_seen <= 2, "the dashboard shows it linked again");
+
     // Unpair from the dashboard: the extension's token stops working and it forgets it.
     await local(helper.url, "owlbear_disconnect");
     const refused = await background().evaluate(() => window.client.table().then(() => "ok", (e) => e.status));
     assert(refused === 401, "revoked token refused: " + refused);
     assert(await background().evaluate(() => !window.client.paired), "extension forgets a refused token");
+    assert(!fs.readdirSync(appData, { recursive: true }).some((f) => String(f).endsWith("owlbear-sessions.bin")), "unpairing removes the saved sessions");
 
     // Closing the bridge window disconnects; requests fail fast with a clear message.
     await popup.close();

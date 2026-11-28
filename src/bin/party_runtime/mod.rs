@@ -564,7 +564,7 @@ async fn start(
         guest(saved, &vault, new, status.clone()).await?
     };
     let owlbear = match &side {
-        Side::Host(host) if role == "dm" => Some(owlbear::start(host.clone(), room).await?),
+        Side::Host(host) if role == "dm" => Some(owlbear::start(host.clone(), room, directory.join("owlbear-sessions.bin")).await?),
         _ => None,
     };
     let cap = Uuid::new_v4().to_string();

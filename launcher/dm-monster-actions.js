@@ -399,7 +399,7 @@ function setupMonsterActions(el, change, selectRow) {
       if (components.length) guide.append(make("p", components.map(component =>
         [component.damage_type, component.dice, component.average == null ? "" : "printed average " + component.average]
           .filter(Boolean).join(" · ")).join(" / ")));
-      const confirmed = field(guide, "I checked resistance, other modifiers and conditional riders", toggle(false));
+      const confirmed = field(guide, "I checked resistance, other modifiers and conditional riders", toggle(dmSettings.get("assistTicks")));
       const critical = field(guide, "Apply critical dice", toggle(naturalCritical));
       critical.closest("label").hidden = !naturalCritical;
       const feedback = make("p");
@@ -488,13 +488,15 @@ function setupMonsterActions(el, change, selectRow) {
     host.append(guide);
     const mechanics = power?.mechanics;
     appendMechanics(guide, mechanics);
-    const digital = field(guide, "Enable digital attack roll", toggle(false));
-    const compare = field(guide, "Compare with available AC", toggle(false));
+    // The "Tick Assist's checks" setting (R93) starts these ticked.
+    const ticked = dmSettings.get("assistTicks");
+    const digital = field(guide, "Enable digital attack roll", toggle(ticked));
+    const compare = field(guide, "Compare with available AC", toggle(ticked));
     const suggest = field(guide, "Suggest damage after ruling", toggle(Boolean(prior.assist_damage)));
     const natural = field(guide, "Natural d20", number(prior.attack_roll?.natural, 1, 20));
     const printed = mechanics?.attack_bonus;
     const adjustment = field(guide, "Situational attack adjustment", number(0, -1000, 1000));
-    const useBonus = field(guide, "Confirm printed attack bonus and adjustment", toggle(false));
+    const useBonus = field(guide, "Confirm printed attack bonus and adjustment", toggle(ticked));
     const printedText = make("p", Number.isInteger(printed) ? "Printed attack bonus " + (printed >= 0 ? "+" : "") + printed : "Use your table total if an attack modifier is unavailable.");
     guide.append(printedText);
     let roll = prior.attack_roll?.digital ? prior.attack_roll : null, derived;
