@@ -299,7 +299,7 @@ const encounterTracker = (() => {
   }
 
   function update(operation, label) {
-    previewEncounter.transact((state) => operation(state.progress ||= blank(), state), {label});
+    return previewEncounter.transact((state) => operation(state.progress ||= blank(), state), {label});
   }
 
   function reconcileCurrent(state) {
@@ -545,15 +545,18 @@ const encounterTracker = (() => {
   byId("heal-owner-form").onsubmit = (event) => {
     event.preventDefault();
     const amount = event.target.elements.amount.valueAsNumber;
-    update((progress, state) => {
+    let healed = 0;
+    const healing = update((progress, state) => {
       const current = (progress.hp || initialHp())?.current;
       if (!healOwner(progress, "direct", amount)) return false;
       const restored = progress.hp.current - current;
+      healed = restored;
       previewEncounter.log(state, "healing", `Restored ${restored} HP · ${baseline.dataset.owner}`);
       return `healing ${restored} HP`;
     });
     event.target.reset();
     byId("heal-owner").close();
+    Promise.resolve(healing).then(() => partyInitiative.templates.logHp(true, healed));
   };
   byId("combat-turn-order").onclick = (event) => {
     const control = event.target.closest("[data-action=hp]");
@@ -663,15 +666,19 @@ const encounterTracker = (() => {
         status.textContent = result.feedback;
         return result.changed;
       }, {label: "recording damage"});
+      partyInitiative.templates.logHp(false, amount);
     } else if (op === "heal") {
-      update((progress, state) => {
+      let healed = 0;
+      const healing = update((progress, state) => {
         const current = (progress.hp || initialHp())?.current;
         if (!healOwner(progress, "direct", amount)) { status.textContent = "HP is already full."; return false; }
         const restored = progress.hp.current - current;
+        healed = restored;
         previewEncounter.log(state, "healing", `Restored ${restored} HP · ${baseline.dataset.owner}`);
         status.textContent = `Healed ${restored} HP.`;
         return `healing ${restored} HP`;
       });
+      Promise.resolve(healing).then(() => partyInitiative.templates.logHp(true, healed));
     } else if (op === "set") {
       update((progress) => {
         const existing = progress.hp || initialHp();

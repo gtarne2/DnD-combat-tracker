@@ -125,6 +125,15 @@ pub(super) enum LogEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         what: Option<String>,
     },
+    /// HP an enemy regained, or healing a player received (R94).
+    Heal {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<Named>,
+        to: Named,
+        amount: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        what: Option<String>,
+    },
     /// An enemy dropped to 0 HP.
     Down {
         who: Named,
@@ -157,6 +166,13 @@ impl LogEntry {
                 amount,
                 what,
             } => json!({"kind": "damage", "by": by.as_ref().map(named), "to": named(to),
+                "amount": amount, "what": what}),
+            LogEvent::Heal {
+                by,
+                to,
+                amount,
+                what,
+            } => json!({"kind": "heal", "by": by.as_ref().map(named), "to": named(to),
                 "amount": amount, "what": what}),
             LogEvent::Down { who, by } => {
                 json!({"kind": "down", "who": named(who), "by": by.as_ref().map(named)})

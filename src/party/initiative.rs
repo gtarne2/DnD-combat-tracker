@@ -353,6 +353,13 @@ pub enum Edit {
     Cast {
         spell: String,
     },
+    /// A player tells the fight log about HP they changed on their own sheet: damage taken or
+    /// healing received at the table (R94). It is credited to whoever's turn it is.
+    LogHp {
+        #[serde(default)]
+        healing: bool,
+        amount: u32,
+    },
     /// The DM clears the fight log before the next fight.
     ClearLog,
     /// The owner of the current row ends that turn. Same effect as the DM's Next.
@@ -915,6 +922,22 @@ fn player_row(rows: &[Row], member: Uuid) -> Option<Uuid> {
         .map(|r| r.id)
 }
 
+/// Who the log credits when nothing else names a source: the row whose turn it is (R94). A
+/// creature hurt on its own turn is left uncredited (a trap, a hazard, its own spell). Healing
+/// is credited only to a turn on the same side, so an enemy's regeneration on a player's turn
+/// is not the player's.
+fn turn_source(rows: &[Row], current: Option<Uuid>, target: Uuid, healing: bool) -> Option<Named> {
+    let current = current?;
+    if current == target && !healing {
+        return None;
+    }
+    let by = named(rows, current)?;
+    if healing && named(rows, target).is_some_and(|to| to.enemy != by.enemy) {
+        return None;
+    }
+    Some(by)
+}
+
 fn push_log(log: &mut Vec<LogEntry>, round: u32, event: LogEvent) {
     if log.len() >= MAX_LOG {
         log.remove(0);
@@ -1424,6 +1447,39 @@ impl Fight {
         );
     }
 
+    /// Log healing a member offered another member, while the fight runs (R94). A player's
+    /// healing is theirs; the DM's goes to whoever's turn it is.
+    pub(super) fn log_heal_offer(
+        &mut self,
+        sender: Uuid,
+        recipient: Uuid,
+        amount: u32,
+        source: &str,
+    ) {
+        if !self.running {
+            return;
+        }
+        let rows = &self.position.rows;
+        let Some(to) = player_row(rows, recipient).and_then(|r| named(rows, r)) else {
+            return;
+        };
+        let by = match player_row(rows, sender) {
+            Some(row) => named(rows, row),
+            None => turn_source(rows, self.position.current, to.id, true),
+        };
+        let what = Some(source.trim().to_string()).filter(|s| !s.is_empty());
+        push_log(
+            &mut self.log,
+            self.position.round,
+            LogEvent::Heal {
+                by,
+                to,
+                amount,
+                what,
+            },
+        );
+    }
+
     /// IDs of the templates on the map.
     pub(super) fn template_ids(&self) -> BTreeSet<Uuid> {
         self.templates.iter().map(|t| t.template.id).collect()
@@ -1490,7 +1546,7 @@ impl Fight {
         players: &BTreeMap<Uuid, String>,
     ) -> Result<Vec<(Uuid, Event)>, Rejection> {
         // A cast is logged against whatever revision the room is at (see below).
-        if matches!(cmd.edit, Edit::Cast { .. }) {
+        if matches!(cmd.edit, Edit::Cast { .. } | Edit::LogHp { .. }) {
             if self.id != cmd.encounter_id {
                 return Err(Rejection::RevisionConflict);
             }
@@ -1510,6 +1566,7 @@ impl Fight {
                     | Edit::SendSpell { .. }
                     | Edit::AnswerCall { .. }
                     | Edit::Cast { .. }
+                    | Edit::LogHp { .. }
             )
         {
             return Err(Rejection::Forbidden);
@@ -1806,6 +1863,30 @@ impl Fight {
                     },
                 );
             }
+            Edit::LogHp { healing, amount } if self.running => {
+                if !(1..=1_000_000).contains(amount) {
+                    return Err(Rejection::InvalidInput);
+                }
+                let own = player_row(rows, actor).ok_or(Rejection::InvalidInput)?;
+                let to = named(rows, own).ok_or(Rejection::InvalidInput)?;
+                let by = turn_source(rows, self.position.current, own, *healing);
+                let event = if *healing {
+                    LogEvent::Heal {
+                        by,
+                        to,
+                        amount: *amount,
+                        what: None,
+                    }
+                } else {
+                    LogEvent::Damage {
+                        by,
+                        to,
+                        amount: *amount,
+                        what: None,
+                    }
+                };
+                push_log(&mut self.log, self.position.round, event);
+            }
             Edit::ClearLog => self.log.clear(),
             Edit::AddTimer { id, timer } => {
                 if !valid_timer(timer)
@@ -1888,7 +1969,17 @@ impl Fight {
                 }
                 let added = rows.len();
                 if let Some(id) = id {
-                    let by = source.and_then(|s| named(rows, s));
+                    // Without a named source, HP changes go to whoever's turn it is (R94).
+                    let healing = rows.iter().find(|r| r.id == *id).is_some_and(|r| {
+                        matches!(&r.actor, Participant::Enemy(e) if matches!((e.hp, enemy.hp), (Some(b), Some(a)) if a > b))
+                    });
+                    let by = match source {
+                        Some(s) => named(rows, *s),
+                        None if self.running => {
+                            turn_source(rows, self.position.current, *id, healing)
+                        }
+                        None => None,
+                    };
                     let old_hp = rows
                         .iter()
                         .find(|r| r.id == *id)
@@ -1926,6 +2017,20 @@ impl Fight {
                         if after == 0 {
                             push_log(&mut self.log, round, LogEvent::Down { who: to, by });
                         }
+                    } else if let (Some(before), Some(after)) = (old_hp, enemy.hp)
+                        && after > before
+                        && let Some(to) = named(rows, *id)
+                    {
+                        push_log(
+                            &mut self.log,
+                            self.position.round,
+                            LogEvent::Heal {
+                                by,
+                                to,
+                                amount: after - before,
+                                what: None,
+                            },
+                        );
                     }
                 } else {
                     rows.push(Row {
@@ -2249,7 +2354,7 @@ impl Fight {
         });
         // A cast only feeds the fight log, which nobody sees until the fight ends. Leaving the
         // revision alone keeps the DM's next click from colliding with every player's casts.
-        if !matches!(cmd.edit, Edit::Cast { .. }) {
+        if !matches!(cmd.edit, Edit::Cast { .. } | Edit::LogHp { .. }) {
             self.revision += 1;
         }
         let after = self.members();

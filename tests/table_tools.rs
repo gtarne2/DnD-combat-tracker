@@ -311,6 +311,86 @@ fn the_fight_log_names_who_did_what_and_hides_unrevealed_enemies() {
             .iter()
             .any(|e| e["kind"] == "spell" && e["spell"] == "Hunter's Mark")
     );
+    // R94: without a named source, HP changes go to whoever's turn it is (Lark's).
+    let mut second = wolf(&t, 1);
+    let full = second["hp"].as_u64().unwrap();
+    second["hp"] = json!(full - 3);
+    second.as_object_mut().unwrap().remove("template");
+    second.as_object_mut().unwrap().remove("timers");
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"enemy","id":t.wolves[1],"score":10,"enemy":second.clone()}),
+    );
+    // Healing an enemy on a player's turn is nobody's.
+    second["hp"] = json!(full - 1);
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"enemy","id":t.wolves[1],"score":10,"enemy":second}),
+    );
+    // Damage and healing typed on sheets: Wren is hurt on Lark's turn (credited to Lark);
+    // Lark's own damage on Lark's turn is uncredited, Lark's own healing is Lark's.
+    edit(
+        &mut t.service,
+        t.room,
+        ALLY,
+        json!({"kind":"log_hp","amount":5}),
+    );
+    edit(
+        &mut t.service,
+        t.room,
+        PLAYER,
+        json!({"kind":"log_hp","amount":4}),
+    );
+    edit(
+        &mut t.service,
+        t.room,
+        PLAYER,
+        json!({"kind":"log_hp","healing":true,"amount":6}),
+    );
+    assert!(
+        try_edit(
+            &mut t.service,
+            t.room,
+            PLAYER,
+            json!({"kind":"log_hp","amount":0})
+        )
+        .is_err()
+    );
+    assert!(
+        try_edit(
+            &mut t.service,
+            t.room,
+            HOST,
+            json!({"kind":"log_hp","amount":3})
+        )
+        .is_err()
+    );
+    let log = view(&t.service, t.room, HOST)["log"].clone();
+    let has = |f: &dyn Fn(&Value) -> bool| log.as_array().unwrap().iter().any(f);
+    assert!(has(&|e| e["kind"] == "damage"
+        && e["amount"] == 3
+        && e["to"]["name"] == "Wolf 2"
+        && e["by"]["name"] == "Lark"));
+    assert!(has(&|e| e["kind"] == "heal"
+        && e["amount"] == 2
+        && e["to"]["name"] == "Wolf 2"
+        && e["by"].is_null()));
+    assert!(has(&|e| e["kind"] == "damage"
+        && e["amount"] == 5
+        && e["to"]["name"] == "Wren"
+        && e["by"]["name"] == "Lark"));
+    assert!(has(&|e| e["kind"] == "damage"
+        && e["amount"] == 4
+        && e["to"]["name"] == "Lark"
+        && e["by"].is_null()));
+    assert!(has(&|e| e["kind"] == "heal"
+        && e["amount"] == 6
+        && e["to"]["name"] == "Lark"
+        && e["by"]["name"] == "Lark"));
     // Players get the log only after the fight, with the hidden wolf unnamed.
     assert!(view(&t.service, t.room, PLAYER).get("log").is_none());
     assert!(

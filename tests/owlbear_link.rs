@@ -328,14 +328,20 @@ fn saved_sessions_survive_a_helper_restart() {
     first.saved(now);
     assert!(!first.needs_save(now + Duration::from_secs(60)));
     assert!(first.check(&token, now + owlbear::SAVE_EVERY));
-    assert!(first.needs_save(now + owlbear::SAVE_EVERY), "use is saved about hourly");
+    assert!(
+        first.needs_save(now + owlbear::SAVE_EVERY),
+        "use is saved about hourly"
+    );
     // A restarted helper restores the saved token, never the code.
     let later = now + Duration::from_secs(5);
     let mut second = Pairing::new();
     second.restore(first.tokens(), later);
     assert_ne!(second.code(), code);
     assert_eq!(second.sessions(), 1);
-    assert!(second.last_seen(later).unwrap() >= 60, "restored sessions are not shown as linked");
+    assert!(
+        second.last_seen(later).unwrap() >= 60,
+        "restored sessions are not shown as linked"
+    );
     assert!(second.check(&token, later));
     assert!(!second.check("x".repeat(64).as_str(), later));
     second.restore(vec!["short".into()], later);

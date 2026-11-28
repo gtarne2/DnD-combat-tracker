@@ -143,7 +143,7 @@ const concentrationControls = (() => {
   }
 
   function finishCast(proposal, method, pool = "") {
-    let placement = null, spellSend = null, castName = null;
+    let placement = null, spellSend = null, castName = null, selfHeal = 0;
     const done = previewEncounter.transact((state) => {
       if (!playbook.isPrepared(proposal.key, state) && method !== "ritual") {
         status.textContent = "This spell is unprepared. Choose a prepared spell or a ritual.";
@@ -183,10 +183,12 @@ const concentrationControls = (() => {
           status.textContent = "The target list changed. Open the spell again.";
           return false;
         }
+        const hpBefore = encounterTracker.hp(state)?.current;
         if (proposal.healing && !partyActions.applyHp(state, proposal.recipients, proposal.amount, "healing", proposal.name)) {
           status.textContent = "Healing recipient unavailable. Open the spell again.";
           return false;
         }
+        if (proposal.healing && proposal.recipients.includes("owner")) selfHeal = Math.max(0, (encounterTracker.hp(state)?.current ?? hpBefore) - hpBefore) || 0;
         if (proposal.effect === "shield") effectControls.recordShield(state, proposal.name, source);
         if (proposal.summon && proposal.summonCreate) {
           const card = summonCard(proposal.summon, slotLevel(proposal, method, pool) || proposal.summon.level, proposal.summonForm);
@@ -232,6 +234,7 @@ const concentrationControls = (() => {
     });
     Promise.resolve(done).then(async () => {
       if (castName) partyInitiative.templates.logCast(castName).catch(() => {});
+      if (selfHeal) partyInitiative.templates.logHp(true, selfHeal);
       if (spellSend) {
         try {
           await partyInitiative.templates.sendSpell(spellSend);
@@ -691,6 +694,7 @@ const concentrationControls = (() => {
       status.textContent = result.feedback;
       return result.changed;
     }, {label: "recording damage"});
+    partyInitiative.templates.logHp(false, amount);
     rules.value = previewEncounter.current().focus.rules;
     byId("damage-dialog").close();
   });

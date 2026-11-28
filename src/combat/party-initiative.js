@@ -663,6 +663,9 @@ const partyInitiative = (() => {
     sendSpell: request => templateEdit({kind:"send_spell", request}),
     // Tells the fight log about a cast (R86). Only while the shared encounter is running.
     logCast: spell => board()?.joined && board().running ? templateEdit({kind:"cast", spell}) : Promise.resolve(),
+    // HP changed on the sheet itself, for the fight recap (R94). The room credits whoever's turn it is.
+    logHp: (healing, amount) => board()?.joined && board().running && Number.isInteger(amount) && amount > 0
+      ? templateEdit({kind:"log_hp", healing, amount: Math.min(amount, 1000000)}).catch(() => {}) : Promise.resolve(),
     rollDice,
     auraTargets,
   };
