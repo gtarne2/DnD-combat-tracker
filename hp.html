@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Damage or heal</title>
+<link rel="stylesheet" href="popover.css">
+</head>
+<body>
+<h1 id="who">Damage or heal</h1>
+<p id="summary" class="hint" role="status">Type the amount after resistances.</p>
+<form id="hp-form" class="hp-form">
+  <input id="amount" type="number" min="1" max="100000" inputmode="numeric" aria-label="Amount" required autofocus>
+  <button class="primary" value="damage">Damage</button>
+  <button type="button" id="heal">Heal</button>
+</form>
+<p id="error" class="error" role="alert" hidden></p>
+<script type="module" src="hp.js"></script>
+</body>
+</html>

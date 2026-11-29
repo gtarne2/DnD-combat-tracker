@@ -173,7 +173,7 @@ function buildToken(row, room, position, art, forceHidden = false) {
     .build();
 }
 
-function linkOf(item, room) {
+export function linkOf(item, room) {
   const link = item.metadata?.[LINK];
   return link && link.room === room ? link : null;
 }
@@ -659,4 +659,49 @@ async function syncHpBars(tokens, rows, room, settings) {
   }
   if (remove.length) await OBR.scene.items.deleteItems(remove);
   if (add.length) await OBR.scene.items.addItems(add);
+}
+
+// Every enemy row goes on the map as soon as the tracker has it, hidden until the DM reveals
+// it (R93), so the DM never has to press Add all to map for enemies.
+//
+// A companion (such as an Eldritch Cannon) goes beside its owner's token as soon as that token
+// is on the map, whether or not the fight has started.
+//
+// Each row is placed once per encounter, so a token the DM removes from the map stays off it.
+const PLACED_KEY = "aurora-obr-placed:";
+function placedCompanions(key) {
+  try { return new Set(JSON.parse(localStorage.getItem(PLACED_KEY + key) || "[]")); } catch { return new Set(); }
+}
+function rememberPlaced(key, ids) {
+  try {
+    // Only the current encounter matters; older entries go.
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PLACED_KEY) && k !== PLACED_KEY + key) localStorage.removeItem(k);
+    }
+    localStorage.setItem(PLACED_KEY + key, JSON.stringify([...ids]));
+  } catch {}
+}
+
+export async function placeNewRows(table) {
+  const encounter = table.encounter;
+  const key = `${table.room_id}/${encounter.id}`;
+  if (!(await OBR.scene.isReady())) return;
+  const onMap = await linkedRows(table.room_id);
+  const placed = placedCompanions(key);
+  const ready = encounter.rows.filter((row) => {
+    if (placed.has(row.id)) return false;
+    if (onMap[row.id]) return row.kind === "enemy" || row.kind === "companion"; // Already there: remember it, so a later removal sticks.
+    if (row.kind === "enemy") return true;
+    if (row.kind !== "companion") return false;
+    const owner = encounter.rows.find((r) => r.kind === "player" && r.member_id === row.member_id);
+    return Boolean(owner && onMap[owner.id]);
+  });
+  if (!ready.length) return;
+  const enemies = ready.filter((row) => row.kind === "enemy" && !onMap[row.id]).map((row) => row.id);
+  const companions = ready.filter((row) => row.kind === "companion" && !onMap[row.id]).map((row) => row.id);
+  if (enemies.length) await addTokens(table, enemies);
+  if (companions.length) await addTokens(table, companions);
+  for (const row of ready) placed.add(row.id);
+  rememberPlaced(key, placed);
 }
