@@ -224,7 +224,7 @@ function setupMonsterLibrary(request, addToEncounter) {
     el("monster-export").disabled = !loaded;
     el("monster-new").disabled = !loaded;
     el("monster-edit").disabled = !selected;
-    add.querySelector("button").disabled = !selected;
+    for (const button of add.querySelectorAll("button")) button.disabled = !selected;
     renderMonsterStatBlock(preview, selected && {pack:source.pack.info,monster:selected});
     preview.hidden = !selected;
   }
@@ -529,16 +529,51 @@ function setupMonsterLibrary(request, addToEncounter) {
     status.textContent = "Saved " + template.name + ".";
   });
 
+  // One shared roll for the group, as the rules suggest for identical monsters: d20 plus the
+  // printed initiative modifier, or the Dexterity modifier when the stat block has none.
+  function initiativeBonus(selected) {
+    const printed = selected?.stats.details?.initiative?.modifier;
+    if (Number.isInteger(printed)) return printed;
+    const dex = Object.entries(selected?.stats.abilities || {}).find(([name]) => name.slice(0, 3).toLowerCase() === "dex")?.[1];
+    return Number.isFinite(dex) ? Math.floor((dex - 10) / 2) : 0;
+  }
+  el("monster-roll-init").onclick = () => {
+    const selected = monster();
+    if (!selected) return;
+    const die = monsterAssist.die(20), bonus = initiativeBonus(selected);
+    add.elements.score.value = die + bonus;
+    status.textContent = "Initiative " + (die + bonus) + " (d20 " + die + (bonus ? (bonus > 0 ? " + " : " − ") + Math.abs(bonus) : "") + ").";
+  };
+  function showTarget() {
+    const target = add.elements.target;
+    el("monster-target-name").hidden = target.value !== "__new";
+    el("monster-add-label").textContent = target.value === "" ? "Add to encounter" : target.value === "__new" ? "Add to new fight" : "Add to " + target.value;
+  }
+  add.elements.target.onchange = showTarget;
+  add.addEventListener("prepare-target", showTarget);
+  // The next visit adds to the encounter again, unless Prepared fights opens it for one.
+  library.addEventListener("close", () => { add.elements.target.value = ""; showTarget(); });
   submit(add, async () => {
     const selected = monster();
     if (!selected) return;
     const {source} = entry();
     const template = {schema_version:source.pack.schema_version,pack:source.pack.info,revision:source.revision,monster:selected};
-    const {count,score,alias} = add.elements;
-    const edit = {kind:"add_monsters",template,count:count.valueAsNumber,score:score.valueAsNumber};
+    const {count,score,alias,target,prepName} = add.elements;
+    // R95: "Add to" a prepared fight saves the group there and leaves this encounter alone.
+    const name = target.value === "__new" ? prepName.value.trim() : target.value;
+    if (target.value === "__new" && !name) { prepName.focus(); throw new Error("Name the prepared fight first."); }
+    const edit = name ? {kind:"prepare",name,template,count:count.valueAsNumber,score:score.valueAsNumber}
+      : {kind:"add_monsters",template,count:count.valueAsNumber,score:score.valueAsNumber};
     if (alias.value.trim()) edit.alias = alias.value.trim();
     if (await addToEncounter(edit)) {
-      library.close();
+      if (name) {
+        // Stay open to add the next group to the same fight.
+        prepName.value = "";
+        if (![...target.options].some(o => o.value === name)) target.add(new Option(name, name), target.options.length - 1);
+        target.value = name;
+        showTarget();
+        status.textContent = "Added " + count.valueAsNumber + " " + selected.name + " to " + name + ".";
+      } else library.close();
     } else throw new Error(el("dm-initiative-status").textContent || "Encounter unavailable.");
   });
 }

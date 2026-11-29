@@ -45,3 +45,5 @@ button.small { padding: 3px 8px; font-size: 12px; }
 .pick button:hover { background: var(--line); }
 label.check { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0; font-size: 13px; }
 label.check input { margin-top: 2px; }
+.hp-form { display: flex; gap: 6px; margin-top: 6px; }
+.hp-form input { width: 6em; flex: 1; }

@@ -54,7 +54,7 @@ function setupDmInitiative(request, refresh) {
     const board = room?.combat;
     const rows = board?.rows || [];
     const key = JSON.stringify([rows, board?.running, board?.current, order.value,
-      room?.members?.map(m => [m.member_id, m.name, m.online, m.inspection?.vitals?.current_hp, m.inspection?.vitals?.max_hp, m.inspection?.vitals?.initiative, m.inspection?.vitals?.death_saves]), busy]);
+      room?.members?.map(m => [m.member_id, m.name, m.online, m.inspection?.vitals?.current_hp, m.inspection?.vitals?.max_hp, m.inspection?.vitals?.initiative_bonus, m.inspection?.vitals?.death_saves]), busy]);
     if (key === turnsKey) return;
     turnsKey = key;
     renderWaiting(rows);
@@ -114,7 +114,7 @@ function setupDmInitiative(request, refresh) {
       who.append(make("span", null, "dm-dot"), make("span", member.name));
       const vitals = member.inspection?.vitals;
       const sub = [member.online ? "Online" : "Offline"];
-      if (vitals?.initiative != null) sub.push("Init " + (vitals.initiative >= 0 ? "+" : "") + vitals.initiative);
+      if (vitals?.initiative_bonus != null) sub.push("Init " + (vitals.initiative_bonus >= 0 ? "+" : "") + vitals.initiative_bonus);
       who.append(make("small", sub.join(" · ")));
       const form = make("form", null, "dm-seat");
       const input = make("input");
@@ -161,7 +161,8 @@ function setupDmInitiative(request, refresh) {
     const next = members.find(m => m.online && !out.has(m.member_id) && !tried.has(room.combat.id + "/" + m.member_id));
     if (!next) return;
     tried.add(room.combat.id + "/" + next.member_id);
-    const bonus = next.inspection?.vitals?.initiative;
+    // The shared modifier (R95). Older sheets shared only their last roll, which is no bonus.
+    const bonus = next.inspection?.vitals?.initiative_bonus;
     const score = monsterAssist.die(20) + (Number.isInteger(bonus) ? bonus : 0);
     queueMicrotask(async () => {
       if (await change({kind:"seat", member:next.member_id, score}))
@@ -237,9 +238,18 @@ function setupDmInitiative(request, refresh) {
     init.append(icon("dice-twenty-faces-twenty"), make("span", "Init", "dm-stat-label"), make("strong", String(row.score)));
     stats.append(hp, armor, init);
     card.append(stats, quickHp(row));
-    if (enemy.conditions) {
+    if (conditionList(enemy).length) {
       const tags = make("div", null, "dm-tags");
-      for (const condition of enemy.conditions.split(/\s*,\s*/).filter(Boolean)) tags.append(make("span", condition, "dm-tag dm-condition"));
+      for (const condition of conditionList(enemy)) {
+        const tag = make("span", null, "dm-tag dm-condition");
+        const remove = make("button", "×", "dm-timer-remove");
+        remove.type = "button";
+        remove.disabled = busy;
+        remove.setAttribute("aria-label", "Clear " + condition);
+        remove.onclick = () => setConditions(row, conditionList(enemy).filter(c => c !== condition));
+        tag.append(make("span", condition), remove);
+        tags.append(tag);
+      }
       card.append(tags);
     }
     if (enemy.timers?.length) card.append(timerTags(row));
@@ -258,6 +268,8 @@ function setupDmInitiative(request, refresh) {
     const box = make("form", null, "dm-quick-hp");
     const amount = Object.assign(document.createElement("input"), {type:"number", min:1, max:100000, value:quickAmount, placeholder:"Amount"});
     amount.setAttribute("aria-label", "HP change for " + shownName(row));
+    amount.setAttribute("aria-keyshortcuts", "D");
+    amount.title = "Press D to jump here";
     amount.oninput = () => { quickAmount = amount.value; };
     amount.onfocus = () => { quickFocus = true; };
     amount.onblur = () => { quickFocus = false; };
@@ -334,10 +346,38 @@ function setupDmInitiative(request, refresh) {
     }
     return tags;
   }
+  // Untimed conditions live in the enemy's comma-separated conditions text. One click adds or
+  // clears one without opening Edit enemy.
+  const conditionList = enemy => String(enemy.conditions || "").split(/\s*,\s*/).filter(Boolean);
+  async function setConditions(row, list) {
+    const enemy = row.enemy;
+    const next = {revealed:enemy.revealed, hp:enemy.hp, max_hp:enemy.max_hp, ac:enemy.ac};
+    for (const name of ["name","alias","notes"]) next[name] = enemy[name] ?? "";
+    next.conditions = list.join(", ");
+    return change({kind:"enemy", id:row.id, score:row.score, enemy:next});
+  }
+  const QUICK_CONDITIONS = ["Prone","Grappled","Restrained","Frightened","Poisoned","Blinded","Charmed","Incapacitated","Stunned","Paralyzed","Invisible","Unconscious"];
   function timerForm(row) {
     const rows = room.combat.rows;
     const fold = make("details", null, "dm-timer-add");
-    fold.append(make("summary", "Add a timed condition"));
+    fold.append(make("summary", "Add a condition"));
+    const quick = make("div", null, "dm-condition-picks");
+    const have = new Set(conditionList(row.enemy).map(c => c.toLowerCase()));
+    for (const name of QUICK_CONDITIONS) {
+      const pick = make("button", name, "dm-condition-pick");
+      pick.type = "button";
+      pick.disabled = busy;
+      const on = have.has(name.toLowerCase());
+      pick.setAttribute("aria-pressed", String(on));
+      pick.title = on ? "Clear " + name : "Add " + name + " until you clear it";
+      pick.onclick = async () => {
+        const list = conditionList(row.enemy);
+        const next = on ? list.filter(c => c.toLowerCase() !== name.toLowerCase()) : [...list, name];
+        if (await setConditions(row, next)) status.textContent = (on ? "Cleared " : "Added ") + name + (on ? " from " : " to ") + shownName(row) + ".";
+      };
+      quick.append(pick);
+    }
+    fold.append(quick, make("small", "Or count it down:", "dm-muted dm-condition-or"));
     const form = make("form", null, "dm-timer-form");
     const name = Object.assign(document.createElement("input"), {required:true, maxLength:60, value:timerDraft.name, placeholder:"Condition"});
     name.setAttribute("aria-label", "Timed condition");
@@ -370,9 +410,36 @@ function setupDmInitiative(request, refresh) {
       }
     };
     form.append(name, list, count, ends, anchor, add);
-    fold.append(form, make("small", "Counts down each time the chosen turn starts or ends, and with each round of advanced time. \"Until the end of its next turn\", added on its own turn, is 2.", "dm-muted"));
+    // Common durations in one click (R95): the counts the hint below would have you work out.
+    const presets = make("div", null, "dm-timer-presets");
+    const current = room.combat.running ? rows.find(r => r.id === room.combat.current) : null;
+    const preset = (label, fill) => {
+      const button = make("button", label, "dm-condition-pick");
+      button.type = "button";
+      button.disabled = busy;
+      button.onclick = () => {
+        fill();
+        keep();
+        if (!name.value.trim()) {
+          status.textContent = "Type or pick the condition first.";
+          name.focus();
+          return;
+        }
+        form.requestSubmit();
+      };
+      presets.append(button);
+    };
+    const onOwnTurn = current?.id === row.id;
+    preset("Until the end of its next turn", () => { count.value = onOwnTurn ? 2 : 1; ends.value = "end"; anchor.value = ""; });
+    if (current && current.id !== row.id) preset("Until the end of " + shownName(current) + "'s next turn", () => { count.value = 2; ends.value = "end"; anchor.value = current.id; });
+    preset("1 minute", () => { count.value = onOwnTurn ? 11 : 10; ends.value = "end"; anchor.value = ""; });
+    fold.append(form, presets, make("small", "Counts down each time the chosen turn starts or ends, and with each round of advanced time. \"Until the end of its next turn\", added on its own turn, is 2.", "dm-muted"));
     return fold;
   }
+  // Enemies of one kind: the same monster template, or the same name without its number.
+  const kindOf = row => row?.enemy?.template?.monster?.name || String(row?.enemy?.name || "").replace(/\s+\d{1,3}$/, "");
+  const groupOf = row => !row?.enemy ? [] : (room?.combat?.rows || []).filter(r => r.enemy
+    && kindOf(r) === kindOf(row) && Boolean(r.enemy.revealed) === Boolean(row.enemy.revealed));
   const renderActions = setupMonsterActions(el, change, id => { order.value = id; controls(); });
 
   function controls() {
@@ -383,7 +450,7 @@ function setupDmInitiative(request, refresh) {
     const index = board.rows.indexOf(row);
     const allowed = {start:!board.running && board.rows.length, next:board.running, end:board.running,
       move_up:index > 0 && row.score === board.rows[index-1].score, correct:board.running && row,
-      edit:enemy, duplicate:enemy, reveal:enemy, remove:enemy || Boolean(row?.damage_recipient), group:enemy, add:true,
+      edit:enemy, duplicate:enemy, reveal:enemy, reveal_group:enemy, remove:enemy || Boolean(row?.damage_recipient), group:enemy, add:true,
       load:!board.running && board.saves.length, new:!board.running};
     for (const b of panel.querySelectorAll("[data-edit]")) b.disabled = busy || !allowed[b.dataset.edit];
     el("dm-export-encounter").disabled = busy || !board.rows.length;
@@ -391,6 +458,12 @@ function setupDmInitiative(request, refresh) {
     const statBlock = el("dm-instance-stat-block");
     statBlock.hidden = !enemy?.template;
     renderMonsterStatBlock(statBlock.querySelector("div"), enemy?.template);
+    // R95: one click for every enemy of the same kind still in the selected one's state.
+    const group = groupOf(row);
+    const groupButton = panel.querySelector("[data-edit=reveal_group]");
+    groupButton.hidden = group.length < 2;
+    groupButton.querySelector(".dm-label").textContent = group.length < 2 ? "Reveal all"
+      : (enemy.revealed ? "Hide every " : "Reveal every ") + kindOf(row) + " (" + group.length + ")";
     const reveal = panel.querySelector("[data-edit=reveal]");
     reveal.querySelector(".dm-label").textContent = enemy?.revealed ? "Hide" : "Reveal";
     panel.querySelector("[data-edit=remove] .dm-label").textContent = row && !enemy ? "Remove from encounter" : "Remove enemy";
@@ -423,7 +496,21 @@ function setupDmInitiative(request, refresh) {
   statBlockDetails.addEventListener("toggle", () => {
     try { localStorage.setItem("aurora-dm-stat-block-open", String(statBlockDetails.open)); } catch {}
   });
-  order.onchange = controls;
+  // Selection sync with Owlbear (R95): picking a row selects its token on the map.
+  order.onchange = () => {
+    controls();
+    if (room?.owlbear_selected) request("owlbear_select", {row: order.value || null}).catch(() => {});
+  };
+  let mapSeq = null;
+  function followMap() {
+    const picked = room?.owlbear_selected;
+    if (!picked || picked.seq === mapSeq) return;
+    const first = mapSeq === null;
+    mapSeq = picked.seq;
+    if (first || picked.by !== "map" || !room.combat?.rows.some(r => r.id === picked.row) || order.value === picked.row) return;
+    order.value = picked.row;
+    controls();
+  }
   panel.addEventListener("click", async event => {
     const kind = event.target.closest("[data-edit]")?.dataset.edit;
     if (!kind || busy) return;
@@ -447,6 +534,11 @@ function setupDmInitiative(request, refresh) {
     if (kind === "load" || kind === "new") closeFiles();
     if (kind === "load") change({kind,name:el("dm-saves").value});
     else if (kind === "reveal") change({kind,id:row.id,revealed:!row.enemy.revealed});
+    else if (kind === "reveal_group") {
+      const revealed = !row.enemy.revealed, ids = groupOf(row).map(r => r.id);
+      for (const id of ids) if (!await change({kind:"reveal", id, revealed})) break;
+      status.textContent = (revealed ? "Revealed every " : "Hid every ") + kindOf(row) + " (" + ids.length + ").";
+    }
     else if (kind === "remove" && row.damage_recipient) {
       dismiss(row.damage_recipient);
       change({kind,id:row.id});
@@ -807,6 +899,90 @@ function setupDmInitiative(request, refresh) {
     await refresh();
   });
 
+  // Prepared fights (R95): each saved fight with what it holds and how hard it is for the
+  // party, loaded or deleted in one click. Monster library "Add to" builds them.
+  function renderPrepared(board) {
+    const details = board.save_details || [];
+    const list = el("dm-prepared");
+    list.replaceChildren(...details.map(saved => {
+      const item = make("li");
+      const counts = new Map();
+      for (const e of saved.enemies) {
+        const kind = e.template?.monster?.name || e.name;
+        counts.set(kind, (counts.get(kind) || 0) + 1);
+      }
+      const what = [...counts].map(([kind, n]) => kind + (n > 1 ? " × " + n : "")).join(", ") || "No enemies";
+      const head = make("div", null, "dm-prepared-head");
+      head.append(make("strong", saved.name), make("small", what + (saved.players ? " · saved with " + saved.players + (saved.players === 1 ? " player" : " players") : ""), "dm-muted"));
+      const rating = table.difficultyOf(saved.enemies);
+      if (rating) {
+        const line = make("small", rating.rating + " · " + rating.line, "dm-prepared-rating");
+        line.dataset.rating = rating.rating.toLowerCase().replace(/\s+/g, "-");
+        line.title = rating.detail;
+        head.append(line);
+      }
+      const load = make("button", "Load");
+      load.type = "button";
+      load.disabled = board.running;
+      load.title = board.running ? "End the current encounter first" : saved.players ? "Replaces the order with this saved roster" : "Replaces the enemies and keeps the players in the order";
+      load.onclick = async () => {
+        if (await change({kind:"load", name:saved.name})) { closeFiles(); status.textContent = "Loaded " + saved.name + "."; }
+      };
+      const add = make("button", "Add monsters");
+      add.type = "button";
+      add.onclick = () => openPrepare(saved.name);
+      const forget = make("button", "Delete");
+      forget.type = "button";
+      forget.onclick = async () => {
+        if (forget.dataset.confirm !== "true") { forget.dataset.confirm = "true"; forget.textContent = "Delete " + saved.name + "?"; return; }
+        if (await change({kind:"forget", name:saved.name})) status.textContent = "Deleted " + saved.name + ".";
+      };
+      const actions = make("div", null, "dm-prepared-actions");
+      actions.append(load, add, forget);
+      item.append(head, actions);
+      return item;
+    }));
+    if (!details.length) list.append(make("li", "No saved fights yet.", "dm-muted"));
+    // The library's "Add to" lists fights with no players: the prepared ones.
+    const target = el("monster-target");
+    const chosen = target.value;
+    const names = details.filter(d => !d.players).map(d => d.name);
+    target.replaceChildren(new Option("This encounter", ""), ...names.map(n => new Option(n, n)), new Option("New prepared fight…", "__new"));
+    target.value = [...target.options].some(o => o.value === chosen) ? chosen : "";
+    el("monster-add").dispatchEvent(new Event("prepare-target"));
+  }
+  function openPrepare(name) {
+    closeFiles();
+    const target = el("monster-target");
+    if (name && ![...target.options].some(o => o.value === name)) target.add(new Option(name, name), target.options.length - 1);
+    target.value = name || "__new";
+    el("monster-add").dispatchEvent(new Event("prepare-target"));
+    el("dm-open-library").click();
+    if (!name) queueMicrotask(() => el("monster-add").elements.prepName.focus());
+  }
+  el("dm-prepare-new").onclick = () => openPrepare(null);
+
+  // Keyboard shortcuts (R95): N runs Next Turn and D puts the cursor in the selected enemy's
+  // damage box. They stay out of the way while typing, in a dialog, or with a modifier held.
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || panel.hidden) return;
+    const target = event.target;
+    if (target.closest?.("input, textarea, select, [contenteditable], dialog") || document.querySelector("dialog[open]")) return;
+    const key = event.key.toLowerCase();
+    if (key === "n") {
+      const next = panel.querySelector("[data-edit=next]");
+      if (next.disabled) return;
+      event.preventDefault();
+      next.click();
+    } else if (key === "d") {
+      const box = document.querySelector(".dm-quick-hp input[type=number]");
+      if (!box || box.disabled) return;
+      event.preventDefault();
+      box.focus();
+      box.select();
+    }
+  });
+
   return async state => {
     room = state;
     renderRest();
@@ -829,6 +1005,7 @@ function setupDmInitiative(request, refresh) {
     renderAreas();
     table.render(room);
     if (signature === next) {
+      followMap();
       renderTurns();
       const row = selected();
       const member = row && !row.enemy && row.damage_recipient && room.members?.find(m => m.member_id === row.damage_recipient);
@@ -850,7 +1027,9 @@ function setupDmInitiative(request, refresh) {
     currentEnemy = activeEnemy?.id;
     el("dm-saves").replaceChildren(...board.saves.map(name => new Option(name,name)));
     if (board.saves.includes(save)) el("dm-saves").value = save;
+    renderPrepared(board);
     el("dm-round").textContent = board.running ? "Round " + board.round : "Encounter inactive";
     controls();
+    followMap();
   };
 }

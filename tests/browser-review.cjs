@@ -389,14 +389,12 @@ async function main() {
     const bow = row(tactics, "Practice Bow").locator("[data-record-attack]");
     await blade.click();
     await expectText(tactics.locator("#attack-sequence"), "Attack 1 of 2");
-    await tactics.getByRole("button", {name: "Record hit"}).click();
     await tactics.getByRole("button", {name: "Add Sneak Attack · 3d6"}).click();
     await tactics.getByRole("button", {name: "Drive Back", exact: true}).click();
     await expectText(tactics.locator("#undo-label"), "recording Drive Back");
     await bow.click();
     await expectText(tactics.locator("#last-attack"), "Practice Bow");
     await expectText(tactics.locator("#attack-sequence"), "Attack 2 of 2");
-    await tactics.getByRole("button", {name: "Record hit"}).click();
     assert.equal(await tactics.getByRole("button", {name: "Sneak Attack used"}).isDisabled(), true);
     assert.equal(await blade.isDisabled(), true);
     await tactics.locator("#next-turn").click();

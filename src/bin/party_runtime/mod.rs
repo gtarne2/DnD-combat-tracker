@@ -317,13 +317,22 @@ async fn local_action(s: &Local, action: &str, body: &[u8]) -> Result<Value, Err
                         Err(err) => return Err(err.into()),
                     };
                     return Ok(
-                        json!({"role":h.saved.role,"state":"Hosting","members":view.members,"self_id":view.self_id,"open":h.saved.invites_open,"room_id":s.room,"combat":view.combat,"offers":view.offers,"announcements":view.announcements}),
+                        json!({"role":h.saved.role,"state":"Hosting","members":view.members,"self_id":view.self_id,"open":h.saved.invites_open,"room_id":s.room,"combat":view.combat,"offers":view.offers,"announcements":view.announcements,
+                            "owlbear_selected":s.owlbear.as_ref().map(|link| link.selection())}),
                     );
                 }
-                "owlbear" | "owlbear_code" | "owlbear_disconnect" => {
+                "owlbear" | "owlbear_code" | "owlbear_disconnect" | "owlbear_select" => {
                     let link = s.owlbear.as_ref().ok_or("Owlbear link is for DM rooms")?;
                     return Ok(match action {
                         "owlbear_code" => link.new_code(),
+                        "owlbear_select" => {
+                            #[derive(Deserialize)]
+                            struct Pick {
+                                row: Option<Uuid>,
+                            }
+                            let pick: Pick = serde_json::from_slice(body)?;
+                            link.dashboard_select(pick.row)
+                        }
                         "owlbear_disconnect" => link.disconnect(),
                         _ => link.status(),
                     });
@@ -564,7 +573,9 @@ async fn start(
         guest(saved, &vault, new, status.clone()).await?
     };
     let owlbear = match &side {
-        Side::Host(host) if role == "dm" => Some(owlbear::start(host.clone(), room).await?),
+        Side::Host(host) if role == "dm" => {
+            Some(owlbear::start(host.clone(), room, directory.join("owlbear-sessions.bin")).await?)
+        }
         _ => None,
     };
     let cap = Uuid::new_v4().to_string();

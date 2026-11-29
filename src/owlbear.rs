@@ -20,8 +20,12 @@ pub const EXTENSION_ORIGINS: &[&str] = &["https://gtarne2.github.io"];
 
 /// Wrong codes allowed before the code is replaced.
 pub const MAX_FAILED_ATTEMPTS: u8 = 5;
-/// A session that has not been used for this long must pair again.
-pub const SESSION_IDLE: Duration = Duration::from_secs(12 * 60 * 60);
+/// A session that has not been used for this long must pair again. Sessions are saved by the
+/// DM helper (R93), so this also covers the days between game nights.
+pub const SESSION_IDLE: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+/// While an extension is connected, the helper saves its sessions this often, so the saved
+/// time stays close to the last use.
+pub const SAVE_EVERY: Duration = Duration::from_secs(60 * 60);
 const MAX_SESSIONS: usize = 4;
 // No 0/O, 1/I/L, so a code read aloud or copied by hand is unambiguous.
 const CODE_ALPHABET: &[u8] = b"ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -58,11 +62,14 @@ struct Session {
 }
 
 /// One-time pairing codes and the session tokens they produce. One instance lives in the
-/// DM helper for the life of the process, so restarting the helper requires pairing again.
+/// DM helper for the life of the process. The helper saves the tokens (`tokens`, `restore`)
+/// so a restart keeps the extension paired; codes are never saved.
 pub struct Pairing {
     code: String,
     failures: u8,
     sessions: Vec<Session>,
+    changed: bool,
+    saved_at: Option<Instant>,
 }
 
 impl Default for Pairing {
@@ -77,7 +84,48 @@ impl Pairing {
             code: new_code(),
             failures: 0,
             sessions: Vec::new(),
+            changed: false,
+            saved_at: None,
         }
+    }
+
+    /// Sessions saved by an earlier helper, already checked against `SESSION_IDLE` by the
+    /// caller. Each counts as used now.
+    pub fn restore(&mut self, tokens: impl IntoIterator<Item = String>, now: Instant) {
+        for token in tokens {
+            if self.sessions.len() >= MAX_SESSIONS {
+                break;
+            }
+            if token.len() == 64 && !self.sessions.iter().any(|s| s.token == token) {
+                // A minute back, so the dashboard doesn't call it linked until the extension
+                // actually uses it.
+                self.sessions.push(Session {
+                    token,
+                    last_seen: now.checked_sub(Duration::from_secs(60)).unwrap_or(now),
+                });
+            }
+        }
+        self.saved_at = Some(now);
+    }
+
+    /// The live session tokens, for the helper to save.
+    pub fn tokens(&self) -> Vec<String> {
+        self.sessions.iter().map(|s| s.token.clone()).collect()
+    }
+
+    /// True when the sessions changed, or an extension is still using them and the last save
+    /// is older than `SAVE_EVERY`. The caller saves `tokens()` and calls `saved`.
+    pub fn needs_save(&self, now: Instant) -> bool {
+        self.changed
+            || (!self.sessions.is_empty()
+                && self
+                    .saved_at
+                    .is_none_or(|at| now.saturating_duration_since(at) >= SAVE_EVERY))
+    }
+
+    pub fn saved(&mut self, now: Instant) {
+        self.changed = false;
+        self.saved_at = Some(now);
     }
 
     /// The code the DM dashboard shows.
@@ -119,6 +167,7 @@ impl Pairing {
             token: token.clone(),
             last_seen: now,
         });
+        self.changed = true;
         Ok(token)
     }
 
@@ -140,6 +189,7 @@ impl Pairing {
 
     /// Sign every extension out, for the dashboard's Disconnect button.
     pub fn revoke_all(&mut self) {
+        self.changed |= !self.sessions.is_empty();
         self.sessions.clear();
     }
 
@@ -156,8 +206,10 @@ impl Pairing {
     }
 
     fn expire(&mut self, now: Instant) {
+        let before = self.sessions.len();
         self.sessions
             .retain(|s| now.saturating_duration_since(s.last_seen) < SESSION_IDLE);
+        self.changed |= self.sessions.len() != before;
     }
 }
 
@@ -191,7 +243,7 @@ pub fn api_origin_allowed(origin: Option<&str>, port: u16) -> bool {
 
 /// Paths the bridge page may forward. Everything else is refused by the page and the helper.
 /// `inside` is the only write: the DM's extension reports which rows each template covers.
-pub const BRIDGE_ACTIONS: &[&str] = &["pair", "status", "table", "inside"];
+pub const BRIDGE_ACTIONS: &[&str] = &["pair", "status", "table", "inside", "select", "hp"];
 
 /// The bridge page with its origin allowlist filled in.
 pub fn bridge_page() -> String {

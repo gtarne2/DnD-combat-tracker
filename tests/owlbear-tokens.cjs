@@ -88,6 +88,7 @@ async function main() {
     const t = await import(pathToFileURL(path.join(dir, "tokens.js")).href);
     const p = await import(pathToFileURL(path.join(dir, "players.js")).href);
     const scene = sdk.scene;
+    const OBRdelete = (id) => sdk.default.scene.items.deleteItems([id]);
     const items = () => [...scene.values()];
     const tokenFor = (row) => items().find((i) => i.metadata[t.LINK]?.row === row);
 
@@ -446,6 +447,27 @@ async function main() {
     await t.syncTokens(table(art));
     assert(conditionsOn("d1").length === 0 && items().some((i) => i.metadata[t.MARKER] === t.DOWN), "an ended condition loses its marker, rings stay");
 
+    // R93: enemies go on the map, hidden unless revealed, as soon as the tracker has them,
+    // running or not. Each is placed once per encounter, so one the DM deletes stays off.
+    {
+      const ROOM2 = "22222222-2222-4222-8222-222222222222";
+      const setup = (rows, running) => ({ room_id: ROOM2, encounter: { id: "e2", revision: 1, running, round: 1, current: null, rows } });
+      const linkedIn = async () => Object.keys(await t.linkedRows(ROOM2));
+      let prep = [{ id: "g1", kind: "enemy", revealed: false, name: "Goblin 1", down: false, template: wolf },
+        { id: "g2", kind: "enemy", revealed: true, name: "Goblin 2", down: false, template: wolf },
+        { id: "q1", kind: "player", member_id: "m9", name: "Quill" }];
+      await t.placeNewRows(setup(prep, false));
+      const placed = await linkedIn();
+      assert(placed.includes("g1") && placed.includes("g2") && !placed.includes("q1"), "enemies placed before the fight starts, players left to the DM: " + placed);
+      const tok = (id) => items().find((i) => i.metadata[t.LINK]?.row === id && i.metadata[t.LINK]?.room === ROOM2);
+      assert(tok("g1").visible === false && tok("g2").visible === true, "hidden enemy goes in hidden, revealed one visible");
+      await OBRdelete(tok("g1").id);
+      prep = [...prep, { id: "g3", kind: "enemy", revealed: false, name: "Goblin 3", down: false, template: wolf }];
+      await t.placeNewRows(setup(prep, true));
+      const later = await linkedIn();
+      assert(!later.includes("g1"), "a token the DM deleted is not put back");
+      assert(later.includes("g3") && tok("g3").visible === false, "an enemy added mid-fight goes in hidden");
+    }
     console.log("owlbear-tokens: all checks passed");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

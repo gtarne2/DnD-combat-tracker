@@ -143,7 +143,7 @@ const concentrationControls = (() => {
   }
 
   function finishCast(proposal, method, pool = "") {
-    let placement = null, spellSend = null, castName = null;
+    let placement = null, spellSend = null, castName = null, selfHeal = 0;
     const done = previewEncounter.transact((state) => {
       if (!playbook.isPrepared(proposal.key, state) && method !== "ritual") {
         status.textContent = "This spell is unprepared. Choose a prepared spell or a ritual.";
@@ -183,10 +183,12 @@ const concentrationControls = (() => {
           status.textContent = "The target list changed. Open the spell again.";
           return false;
         }
+        const hpBefore = encounterTracker.hp(state)?.current;
         if (proposal.healing && !partyActions.applyHp(state, proposal.recipients, proposal.amount, "healing", proposal.name)) {
           status.textContent = "Healing recipient unavailable. Open the spell again.";
           return false;
         }
+        if (proposal.healing && proposal.recipients.includes("owner")) selfHeal = Math.max(0, (encounterTracker.hp(state)?.current ?? hpBefore) - hpBefore) || 0;
         if (proposal.effect === "shield") effectControls.recordShield(state, proposal.name, source);
         if (proposal.summon && proposal.summonCreate) {
           const card = summonCard(proposal.summon, slotLevel(proposal, method, pool) || proposal.summon.level, proposal.summonForm);
@@ -232,6 +234,7 @@ const concentrationControls = (() => {
     });
     Promise.resolve(done).then(async () => {
       if (castName) partyInitiative.templates.logCast(castName).catch(() => {});
+      if (selfHeal) partyInitiative.templates.logHp(true, selfHeal);
       if (spellSend) {
         try {
           await partyInitiative.templates.sendSpell(spellSend);
@@ -691,6 +694,7 @@ const concentrationControls = (() => {
       status.textContent = result.feedback;
       return result.changed;
     }, {label: "recording damage"});
+    partyInitiative.templates.logHp(false, amount);
     rules.value = previewEncounter.current().focus.rules;
     byId("damage-dialog").close();
   });
@@ -716,7 +720,7 @@ const concentrationControls = (() => {
     const more = state.focus.pending.length - 1;
     byId("concentration-reminder-detail").textContent = `You took ${current.damage} damage while concentrating on ${state.focus.active.name}.`
       + (more > 0 ? ` ${more} more check${more === 1 ? "" : "s"} after this one.` : "");
-    const bonus = document.querySelector('[data-stat="con"]')?.textContent;
+    const bonus = document.querySelector('.ability-tile [data-stat="con"]')?.textContent;
     byId("concentration-reminder-bonus").textContent = bonus && bonus !== "—" ? `Your Constitution save: ${bonus}` : "";
     if (!reminded.has(current.id) && !reminder.open && sheetSettings.get("concentrationReminder")) {
       reminded.add(current.id);
@@ -727,12 +731,34 @@ const concentrationControls = (() => {
   reminder.addEventListener("click", (event) => {
     const button = event.target.closest("[data-save-result]");
     if (button) recordSave(Number(reminder.dataset.promptId), button.dataset.saveResult);
+    if (event.target.closest("[data-save-roll]")) rollSave(Number(reminder.dataset.promptId));
   });
+  // R95: with the assist on, Roll save rolls d20 + the Constitution save and records it.
+  function conSave() {
+    const text = document.querySelector('.ability-tile [data-stat="con"]')?.textContent || "";
+    const value = Number(text.replace(/[^\d+-]/g, ""));
+    return /\d/.test(text) && Number.isInteger(value) ? value : 0;
+  }
+  function showRoll() {
+    const on = sheetSettings.get("rollConcentration");
+    for (const button of document.querySelectorAll("[data-save-roll]")) button.hidden = !on;
+    byId("concentration-reminder-how").textContent = on ? "Roll save rolls it for you, or record a roll you made at the table." : "Roll the save yourself, then record the result.";
+  }
+  document.addEventListener("sheet-settings-change", showRoll);
+  showRoll();
+  function rollSave(id) {
+    const current = previewEncounter.current().focus.pending[0];
+    if (!current || current.id !== id) return;
+    const die = Math.floor(Math.random() * 20) + 1, bonus = conSave(), total = die + bonus;
+    recordSave(id, total >= current.dc ? "success" : "failure");
+    status.textContent = `Constitution save ${total} (d20 ${die}${bonus ? (bonus > 0 ? " + " : " − ") + Math.abs(bonus) : ""}) against DC ${current.dc}: ` + (total >= current.dc ? "concentration kept." : "concentration lost.");
+  }
   document.addEventListener("preview-encounter-change", () => remind(previewEncounter.current()));
 
   save.addEventListener("click", (event) => {
     const button = event.target.closest("[data-save-result]");
     if (button) recordSave(Number(save.dataset.promptId), button.dataset.saveResult);
+    if (event.target.closest("[data-save-roll]")) rollSave(Number(save.dataset.promptId));
   });
   function recordSave(id, result) {
     previewEncounter.transact((state) => {

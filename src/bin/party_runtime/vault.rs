@@ -12,12 +12,12 @@ use windows_sys::Win32::{
 /// Off Windows there is no DPAPI. The bindings stay in a file only the current user can read
 /// (see `Vault::new`), the same protection SSH keys get on macOS.
 #[cfg(not(windows))]
-fn protect(bytes: &[u8], _encrypt: bool) -> Result<Vec<u8>, Error> {
+pub(super) fn protect(bytes: &[u8], _encrypt: bool) -> Result<Vec<u8>, Error> {
     Ok(bytes.to_vec())
 }
 
 #[cfg(windows)]
-fn protect(bytes: &[u8], encrypt: bool) -> Result<Vec<u8>, Error> {
+pub(super) fn protect(bytes: &[u8], encrypt: bool) -> Result<Vec<u8>, Error> {
     let input = CRYPT_INTEGER_BLOB {
         cbData: bytes.len().try_into()?,
         pbData: bytes.as_ptr().cast_mut(),

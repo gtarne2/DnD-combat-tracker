@@ -684,11 +684,13 @@ function fightRecap(log) {
   const party = new Map();
   const person = named => {
     const key = named.member_id || named.id;
-    if (!party.has(key)) party.set(key, {name: named.name, dealt: 0, taken: 0, best: null, downs: [], spells: [], reactions: []});
+    if (!party.has(key)) party.set(key, {name: named.name, dealt: 0, taken: 0, healed: 0, regained: 0, best: null, downs: [], spells: [], reactions: []});
     return party.get(key);
   };
   const defeated = [];
-  let unattributed = 0, enemyDamage = 0;
+  let unattributed = 0, enemyDamage = 0, otherToParty = 0;
+  // R94: damage the party took, by the enemy whose turn it was (or the named attacker).
+  const enemies = new Map();
   for (const entry of entries) {
     if (entry.kind === "damage") {
       if (entry.to.enemy) {
@@ -698,7 +700,15 @@ function fightRecap(log) {
           who.dealt += entry.amount;
           if (!who.best || entry.amount > who.best.amount) who.best = {amount: entry.amount, what: entry.what, to: entry.to.name};
         } else if (!entry.by) unattributed += entry.amount;
-      } else person(entry.to).taken += entry.amount;
+      } else {
+        person(entry.to).taken += entry.amount;
+        if (entry.by?.enemy) enemies.set(entry.by.name, (enemies.get(entry.by.name) || 0) + entry.amount);
+        else if (!entry.by) otherToParty += entry.amount;
+      }
+    } else if (entry.kind === "heal") {
+      if (!entry.to.enemy) person(entry.to).regained += entry.amount;
+      // Healing yourself shows only as HP regained.
+      if (entry.by && !entry.by.enemy && !entry.to.enemy && (entry.by.member_id || entry.by.id) !== (entry.to.member_id || entry.to.id)) person(entry.by).healed += entry.amount;
     } else if (entry.kind === "down") {
       defeated.push(entry.who.name);
       if (entry.by && !entry.by.enemy) person(entry.by).downs.push(entry.who.name);
@@ -720,10 +730,14 @@ function fightRecap(log) {
     if (who.best) parts.push("biggest hit " + who.best.amount + (who.best.what ? " (" + who.best.what + ")" : "") + " on " + who.best.to);
     if (who.downs.length) parts.push("finished " + count(who.downs));
     if (who.taken) parts.push("took " + who.taken);
+    if (who.healed) parts.push("healed " + who.healed);
+    if (who.regained) parts.push("regained " + who.regained + " HP");
     if (who.spells.length) parts.push("cast " + count(who.spells));
     if (who.reactions.length) parts.push("reacted with " + count(who.reactions));
     if (parts.length) lines.push(who.name + ": " + parts.join(" · "));
   }
   if (unattributed) lines.push("Other damage to enemies: " + unattributed);
+  if (enemies.size) lines.push("Enemy damage to the party: " + [...enemies].sort((a, b) => b[1] - a[1]).map(([name, n]) => name + " " + n).join(" · "));
+  if (otherToParty) lines.push("Other damage to the party: " + otherToParty);
   return {rounds, defeated, people, lines, text: lines.join("\n")};
 }

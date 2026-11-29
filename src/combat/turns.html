@@ -7,6 +7,7 @@
     <p id="party-encounter-note" role="status"></p>
     <form id="party-join-form" class="party-join" hidden>
       <label>Your initiative <input name="score" type="number" min="-2147483648" max="2147483647" required></label>
+      <button type="button" id="party-join-roll" title="Roll a d20 plus your initiative modifier">Roll</button>
       <button>Join encounter</button>
     </form>
   </div>
@@ -32,7 +33,6 @@
   </div>
   <p id="last-attack" hidden></p>
   <p id="attack-sequence" hidden></p>
-  <div id="attack-outcome" class="focus-form" hidden><button type="button" id="attack-hit">Record hit</button><button type="button" id="attack-miss">Record miss</button></div>
   <div id="attack-riders" class="focus-form" hidden></div>
   <p id="spell-turn-reminder" role="status" hidden></p>
 </section>

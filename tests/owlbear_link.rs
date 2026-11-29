@@ -318,6 +318,40 @@ fn a_pairing_code_works_once_and_tokens_renew_on_use() {
 }
 
 #[test]
+fn saved_sessions_survive_a_helper_restart() {
+    let now = Instant::now();
+    let mut first = Pairing::new();
+    assert!(!first.needs_save(now), "nothing to save before pairing");
+    let code = first.code().to_owned();
+    let token = first.pair(&code, now).unwrap();
+    assert!(first.needs_save(now), "a new pairing is saved at once");
+    first.saved(now);
+    assert!(!first.needs_save(now + Duration::from_secs(60)));
+    assert!(first.check(&token, now + owlbear::SAVE_EVERY));
+    assert!(
+        first.needs_save(now + owlbear::SAVE_EVERY),
+        "use is saved about hourly"
+    );
+    // A restarted helper restores the saved token, never the code.
+    let later = now + Duration::from_secs(5);
+    let mut second = Pairing::new();
+    second.restore(first.tokens(), later);
+    assert_ne!(second.code(), code);
+    assert_eq!(second.sessions(), 1);
+    assert!(
+        second.last_seen(later).unwrap() >= 60,
+        "restored sessions are not shown as linked"
+    );
+    assert!(second.check(&token, later));
+    assert!(!second.check("x".repeat(64).as_str(), later));
+    second.restore(vec!["short".into()], later);
+    assert_eq!(second.sessions(), 1, "malformed tokens are ignored");
+    second.revoke_all();
+    assert!(second.needs_save(later), "unpairing is saved");
+    assert!(second.tokens().is_empty());
+}
+
+#[test]
 fn repeated_wrong_codes_replace_the_code() {
     let mut pairing = Pairing::new();
     let now = Instant::now();
@@ -351,7 +385,11 @@ fn bridge_checks_pin_the_loopback_origin_and_host() {
     assert!(!owlbear::api_origin_allowed(None, 47831));
     let page = owlbear::bridge_page();
     assert!(page.contains("const ORIGINS = [\"https://gtarne2.github.io\"]"));
-    assert!(page.contains("const ACTIONS = [\"pair\",\"status\",\"table\",\"inside\"]"));
+    assert!(
+        page.contains(
+            "const ACTIONS = [\"pair\",\"status\",\"table\",\"inside\",\"select\",\"hp\"]"
+        )
+    );
     assert!(!page.contains("__ORIGINS__") && !page.contains("__ACTIONS__"));
 }
 

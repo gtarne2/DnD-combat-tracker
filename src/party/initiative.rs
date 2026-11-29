@@ -353,6 +353,13 @@ pub enum Edit {
     Cast {
         spell: String,
     },
+    /// A player tells the fight log about HP they changed on their own sheet: damage taken or
+    /// healing received at the table (R94). It is credited to whoever's turn it is.
+    LogHp {
+        #[serde(default)]
+        healing: bool,
+        amount: u32,
+    },
     /// The DM clears the fight log before the next fight.
     ClearLog,
     /// The owner of the current row ends that turn. Same effect as the DM's Next.
@@ -447,6 +454,21 @@ pub enum Edit {
     Load {
         name: String,
     },
+    /// The DM adds a group of monsters to a prepared fight, creating it when new (R95). The
+    /// current encounter is untouched, so this works mid-fight. Loading a prepared fight
+    /// keeps the players already in the order.
+    Prepare {
+        name: String,
+        template: Box<Snapshot>,
+        count: u32,
+        score: i32,
+        #[serde(default)]
+        alias: Option<String>,
+    },
+    /// The DM deletes a saved roster or prepared fight.
+    Forget {
+        name: String,
+    },
     New,
     /// Replace the stopped position with a portable export. Each exported player
     /// seat is kept only when the DM pairs it with a current member of this room.
@@ -456,9 +478,17 @@ pub enum Edit {
     },
 }
 
+/// What `Fight::map_hp` asks the room to do.
+pub enum MapHp {
+    Enemy(FightEdit),
+    Player(Uuid),
+}
+
 pub const ENCOUNTER_FORMAT: &str = "aurora-encounter";
 pub const ENCOUNTER_VERSION: u32 = 1;
 const MAX_IMPORT_ROWS: usize = 500;
+/// Saved rosters and prepared fights per room.
+const MAX_SAVES: usize = 200;
 
 /// Host-owned encounter file. It carries enemy snapshots and counters, the
 /// roster shape and the turn pointer. It omits member identities, inspections,
@@ -499,6 +529,43 @@ enum PortableActor {
         local_id: u32,
         name: String,
     },
+}
+
+/// Enemy rows for a group of one monster, as the DM adds them from the library.
+fn monster_rows(
+    template: &Snapshot,
+    count: u32,
+    score: i32,
+    alias: Option<&str>,
+) -> Result<Vec<Row>, Rejection> {
+    let alias = alias
+        .map(str::trim)
+        .filter(|a| !a.is_empty())
+        .unwrap_or(&template.monster.name)
+        .to_string();
+    if !(1..=100).contains(&count) || template.validate().is_err() || !label(&alias) {
+        return Err(Rejection::InvalidInput);
+    }
+    let stats = &template.monster.stats;
+    Ok((0..count)
+        .map(|_| Row {
+            id: Uuid::new_v4(),
+            score,
+            actor: Participant::Enemy(Enemy {
+                name: template.monster.name.clone(),
+                alias: alias.clone(),
+                revealed: false,
+                hp: stats.hp,
+                max_hp: stats.hp,
+                ac: stats.defenses.ac,
+                conditions: String::new(),
+                notes: String::new(),
+                template: Some(Box::new(template.clone())),
+                timers: vec![],
+            }),
+            actions: Actions::default(),
+        })
+        .collect())
 }
 
 fn valid_enemy(enemy: &Enemy) -> bool {
@@ -915,6 +982,22 @@ fn player_row(rows: &[Row], member: Uuid) -> Option<Uuid> {
         .map(|r| r.id)
 }
 
+/// Who the log credits when nothing else names a source: the row whose turn it is (R94). A
+/// creature hurt on its own turn is left uncredited (a trap, a hazard, its own spell). Healing
+/// is credited only to a turn on the same side, so an enemy's regeneration on a player's turn
+/// is not the player's.
+fn turn_source(rows: &[Row], current: Option<Uuid>, target: Uuid, healing: bool) -> Option<Named> {
+    let current = current?;
+    if current == target && !healing {
+        return None;
+    }
+    let by = named(rows, current)?;
+    if healing && named(rows, target).is_some_and(|to| to.enemy != by.enemy) {
+        return None;
+    }
+    Some(by)
+}
+
 fn push_log(log: &mut Vec<LogEntry>, round: u32, event: LogEvent) {
     if log.len() >= MAX_LOG {
         log.remove(0);
@@ -1007,6 +1090,33 @@ impl Fight {
             "rows":self.position.rows.iter().map(|r| r.view(viewer,dm)).collect::<Vec<_>>()});
         if dm {
             view["saves"] = json!(self.saves.keys().collect::<Vec<_>>());
+            // R95: what each saved fight holds, for its summary and difficulty.
+            view["save_details"] = json!(
+                self.saves
+                    .iter()
+                    .map(|(name, saved)| {
+                        let enemies: Vec<Value> = saved
+                            .rows
+                            .iter()
+                            .filter_map(|r| match &r.actor {
+                                Participant::Enemy(e) => Some(e),
+                                _ => None,
+                            })
+                            .map(|e| {
+                                let template = e.template.as_ref().map(|t| {
+                                    json!({"pack": {"edition": t.pack.edition},
+                                        "monster": {"name": t.monster.name, "stats": {
+                                            "challenge": t.monster.stats.challenge,
+                                            "details": {"xp": t.monster.stats.details.as_ref().and_then(|d| d.xp)}}}})
+                                });
+                                json!({"name": e.name, "alias": e.alias, "template": template})
+                            })
+                            .collect();
+                        let players = saved.rows.iter().filter(|r| r.member().is_some()).count();
+                        json!({"name": name, "enemies": enemies, "players": players})
+                    })
+                    .collect::<Vec<_>>()
+            );
         }
         view["templates"] = json!(
             self.templates
@@ -1424,6 +1534,103 @@ impl Fight {
         );
     }
 
+    /// Log healing a member offered another member, while the fight runs (R94). A player's
+    /// healing is theirs; the DM's goes to whoever's turn it is.
+    /// Damage or healing the DM gives a linked token on the map (R95). An enemy becomes the
+    /// same HP edit as the dashboard's quick damage, at the current revision, so the fight log
+    /// credits whoever's turn it is. A player becomes an offer to their sheet.
+    pub fn map_hp(&self, row: Uuid, healing: bool, amount: u32) -> Result<MapHp, Rejection> {
+        if !(1..=100_000).contains(&amount) {
+            return Err(Rejection::InvalidInput);
+        }
+        let found = self
+            .position
+            .rows
+            .iter()
+            .find(|r| r.id == row)
+            .ok_or(Rejection::InvalidInput)?;
+        match &found.actor {
+            Participant::Enemy(enemy) => {
+                let hp = enemy.hp.ok_or(Rejection::InvalidInput)?;
+                let mut next = enemy.clone();
+                next.hp = Some(if healing {
+                    hp.saturating_add(amount)
+                        .min(enemy.max_hp.unwrap_or(u32::MAX))
+                } else {
+                    hp.saturating_sub(amount)
+                });
+                Ok(MapHp::Enemy(FightEdit {
+                    encounter_id: self.id,
+                    expected_revision: self.revision,
+                    edit: Edit::Enemy {
+                        id: Some(row),
+                        score: found.score,
+                        enemy: next,
+                        source: None,
+                    },
+                }))
+            }
+            Participant::Player { member, .. } => Ok(MapHp::Player(*member)),
+            Participant::Companion { .. } => Err(Rejection::InvalidInput),
+        }
+    }
+
+    /// Damage the DM sends a player outside an attack, such as from the map (R95), credited
+    /// to whoever's turn it is unless it is the player's own.
+    pub(super) fn log_damage_offer(&mut self, recipient: Uuid, amount: u32, source: &str) {
+        if !self.running {
+            return;
+        }
+        let rows = &self.position.rows;
+        let Some(to) = player_row(rows, recipient).and_then(|r| named(rows, r)) else {
+            return;
+        };
+        let by = turn_source(rows, self.position.current, to.id, false);
+        // "DM" says nothing the recap doesn't; a named source such as a trap is kept.
+        let what = Some(source.trim().to_string()).filter(|s| !s.is_empty() && s != "DM");
+        push_log(
+            &mut self.log,
+            self.position.round,
+            LogEvent::Damage {
+                by,
+                to,
+                amount,
+                what,
+            },
+        );
+    }
+
+    pub(super) fn log_heal_offer(
+        &mut self,
+        sender: Uuid,
+        recipient: Uuid,
+        amount: u32,
+        source: &str,
+    ) {
+        if !self.running {
+            return;
+        }
+        let rows = &self.position.rows;
+        let Some(to) = player_row(rows, recipient).and_then(|r| named(rows, r)) else {
+            return;
+        };
+        let by = match player_row(rows, sender) {
+            Some(row) => named(rows, row),
+            None => turn_source(rows, self.position.current, to.id, true),
+        };
+        let what = Some(source.trim().to_string()).filter(|s| !s.is_empty());
+        push_log(
+            &mut self.log,
+            self.position.round,
+            LogEvent::Heal {
+                by,
+                to,
+                amount,
+                what,
+            },
+        );
+    }
+
     /// IDs of the templates on the map.
     pub(super) fn template_ids(&self) -> BTreeSet<Uuid> {
         self.templates.iter().map(|t| t.template.id).collect()
@@ -1490,7 +1697,7 @@ impl Fight {
         players: &BTreeMap<Uuid, String>,
     ) -> Result<Vec<(Uuid, Event)>, Rejection> {
         // A cast is logged against whatever revision the room is at (see below).
-        if matches!(cmd.edit, Edit::Cast { .. }) {
+        if matches!(cmd.edit, Edit::Cast { .. } | Edit::LogHp { .. }) {
             if self.id != cmd.encounter_id {
                 return Err(Rejection::RevisionConflict);
             }
@@ -1510,6 +1717,7 @@ impl Fight {
                     | Edit::SendSpell { .. }
                     | Edit::AnswerCall { .. }
                     | Edit::Cast { .. }
+                    | Edit::LogHp { .. }
             )
         {
             return Err(Rejection::Forbidden);
@@ -1806,6 +2014,30 @@ impl Fight {
                     },
                 );
             }
+            Edit::LogHp { healing, amount } if self.running => {
+                if !(1..=1_000_000).contains(amount) {
+                    return Err(Rejection::InvalidInput);
+                }
+                let own = player_row(rows, actor).ok_or(Rejection::InvalidInput)?;
+                let to = named(rows, own).ok_or(Rejection::InvalidInput)?;
+                let by = turn_source(rows, self.position.current, own, *healing);
+                let event = if *healing {
+                    LogEvent::Heal {
+                        by,
+                        to,
+                        amount: *amount,
+                        what: None,
+                    }
+                } else {
+                    LogEvent::Damage {
+                        by,
+                        to,
+                        amount: *amount,
+                        what: None,
+                    }
+                };
+                push_log(&mut self.log, self.position.round, event);
+            }
             Edit::ClearLog => self.log.clear(),
             Edit::AddTimer { id, timer } => {
                 if !valid_timer(timer)
@@ -1888,7 +2120,17 @@ impl Fight {
                 }
                 let added = rows.len();
                 if let Some(id) = id {
-                    let by = source.and_then(|s| named(rows, s));
+                    // Without a named source, HP changes go to whoever's turn it is (R94).
+                    let healing = rows.iter().find(|r| r.id == *id).is_some_and(|r| {
+                        matches!(&r.actor, Participant::Enemy(e) if matches!((e.hp, enemy.hp), (Some(b), Some(a)) if a > b))
+                    });
+                    let by = match source {
+                        Some(s) => named(rows, *s),
+                        None if self.running => {
+                            turn_source(rows, self.position.current, *id, healing)
+                        }
+                        None => None,
+                    };
                     let old_hp = rows
                         .iter()
                         .find(|r| r.id == *id)
@@ -1926,6 +2168,20 @@ impl Fight {
                         if after == 0 {
                             push_log(&mut self.log, round, LogEvent::Down { who: to, by });
                         }
+                    } else if let (Some(before), Some(after)) = (old_hp, enemy.hp)
+                        && after > before
+                        && let Some(to) = named(rows, *id)
+                    {
+                        push_log(
+                            &mut self.log,
+                            self.position.round,
+                            LogEvent::Heal {
+                                by,
+                                to,
+                                amount: after - before,
+                                what: None,
+                            },
+                        );
                     }
                 } else {
                     rows.push(Row {
@@ -1947,36 +2203,8 @@ impl Fight {
                 score,
                 alias,
             } => {
-                let alias = alias
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|a| !a.is_empty())
-                    .unwrap_or(&template.monster.name)
-                    .to_string();
-                if !(1..=100).contains(count) || template.validate().is_err() || !label(&alias) {
-                    return Err(Rejection::InvalidInput);
-                }
-                let stats = &template.monster.stats;
                 let added = rows.len();
-                for _ in 0..*count {
-                    rows.push(Row {
-                        id: Uuid::new_v4(),
-                        score: *score,
-                        actor: Participant::Enemy(Enemy {
-                            name: template.monster.name.clone(),
-                            alias: alias.clone(),
-                            revealed: false,
-                            hp: stats.hp,
-                            max_hp: stats.hp,
-                            ac: stats.defenses.ac,
-                            conditions: String::new(),
-                            notes: String::new(),
-                            template: Some(template.clone()),
-                            timers: vec![],
-                        }),
-                        actions: Actions::default(),
-                    });
-                }
+                rows.extend(monster_rows(template, *count, *score, alias.as_deref())?);
                 number_duplicates(rows, added);
             }
             Edit::Duplicate { id } => {
@@ -2147,11 +2375,44 @@ impl Fight {
                 self.saves.insert(name.clone(), self.position.clone());
             }
             Edit::Load { name } if !self.running => {
-                self.position = self
+                let mut saved = self
                     .saves
                     .get(name)
                     .cloned()
                     .ok_or(Rejection::InvalidInput)?;
+                // A prepared fight has no players: keep the ones already in the order (R95).
+                if saved.rows.iter().all(|r| r.member().is_none()) {
+                    let keep = self.position.rows.iter().filter(|r| r.member().is_some());
+                    saved.rows.extend(keep.cloned());
+                }
+                self.position = saved;
+            }
+            Edit::Prepare {
+                name,
+                template,
+                count,
+                score,
+                alias,
+            } if label(name) => {
+                let added = monster_rows(template, *count, *score, alias.as_deref())?;
+                if !self.saves.contains_key(name) && self.saves.len() >= MAX_SAVES {
+                    return Err(Rejection::InvalidInput);
+                }
+                let fight = self.saves.entry(name.clone()).or_insert_with(|| Position {
+                    rows: vec![],
+                    round: 1,
+                    current: None,
+                });
+                if fight.rows.len() + added.len() > MAX_IMPORT_ROWS {
+                    return Err(Rejection::InvalidInput);
+                }
+                let start = fight.rows.len();
+                fight.rows.extend(added);
+                number_duplicates(&mut fight.rows, start);
+                fight.rows.sort_by_key(|r| std::cmp::Reverse(r.score));
+            }
+            Edit::Forget { name } => {
+                self.saves.remove(name).ok_or(Rejection::InvalidInput)?;
             }
             Edit::Import { encounter, seats } if !self.running => {
                 self.position = encounter.position(seats, players)?;
@@ -2249,7 +2510,7 @@ impl Fight {
         });
         // A cast only feeds the fight log, which nobody sees until the fight ends. Leaving the
         // revision alone keeps the DM's next click from colliding with every player's casts.
-        if !matches!(cmd.edit, Edit::Cast { .. }) {
+        if !matches!(cmd.edit, Edit::Cast { .. } | Edit::LogHp { .. }) {
             self.revision += 1;
         }
         let after = self.members();

@@ -297,7 +297,22 @@ impl Room {
                 action_id,
                 source,
                 effect,
-            } => return self.send(id, *recipient, *action_id, source, *effect),
+            } => {
+                let change = self.send(id, *recipient, *action_id, source, *effect)?;
+                // Healing one player gives another goes in the fight log (R94).
+                if let Effect::Healing(amount) = effect {
+                    self.fight
+                        .log_heal_offer(id, *recipient, amount.get(), source);
+                }
+                // Damage the DM sends outside an attack, such as from the map (R95).
+                if let Effect::Damage(amount) = effect
+                    && principal == Principal::LocalHost
+                {
+                    self.fight
+                        .log_damage_offer(*recipient, amount.get(), source);
+                }
+                return Ok(change);
+            }
             RequestReversal { offer_id } => {
                 let offer = self
                     .offers
