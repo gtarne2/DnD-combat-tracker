@@ -385,7 +385,11 @@ fn bridge_checks_pin_the_loopback_origin_and_host() {
     assert!(!owlbear::api_origin_allowed(None, 47831));
     let page = owlbear::bridge_page();
     assert!(page.contains("const ORIGINS = [\"https://gtarne2.github.io\"]"));
-    assert!(page.contains("const ACTIONS = [\"pair\",\"status\",\"table\",\"inside\"]"));
+    assert!(
+        page.contains(
+            "const ACTIONS = [\"pair\",\"status\",\"table\",\"inside\",\"select\",\"hp\"]"
+        )
+    );
     assert!(!page.contains("__ORIGINS__") && !page.contains("__ACTIONS__"));
 }
 

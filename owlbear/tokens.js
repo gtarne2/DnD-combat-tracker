@@ -173,7 +173,7 @@ function buildToken(row, room, position, art, forceHidden = false) {
     .build();
 }
 
-function linkOf(item, room) {
+export function linkOf(item, room) {
   const link = item.metadata?.[LINK];
   return link && link.room === room ? link : null;
 }

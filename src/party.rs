@@ -334,6 +334,39 @@ impl RoomService {
         Ok(serde_json::json!({"room_id": room_id, "encounter": encounter}))
     }
 
+    /// The command for damage or healing the DM gives a linked token on the map (R95): an
+    /// enemy HP edit, or an offer to a player's sheet. The caller runs it like any DM command.
+    pub fn map_hp(
+        &self,
+        principal: Principal,
+        room_id: Uuid,
+        row: Uuid,
+        healing: bool,
+        amount: u32,
+    ) -> Result<Operation, PartyError> {
+        let room = store::load(&self.db, room_id)?.ok_or(Rejection::UnknownRoom)?;
+        room.active(principal)?;
+        if principal != Principal::LocalHost || room.mode != HostMode::Dm {
+            return Err(Rejection::Forbidden.into());
+        }
+        Ok(match room.fight.map_hp(row, healing, amount)? {
+            initiative::MapHp::Enemy(edit) => Operation::Initiative(edit),
+            initiative::MapHp::Player(recipient) => {
+                let amount = std::num::NonZeroU32::new(amount).ok_or(Rejection::InvalidInput)?;
+                Operation::Send {
+                    action_id: Uuid::new_v4(),
+                    recipient,
+                    source: "DM".into(),
+                    effect: if healing {
+                        Effect::Healing(amount)
+                    } else {
+                        Effect::Damage(amount)
+                    },
+                }
+            }
+        })
+    }
+
     /// Replace the DM tabletop's record of who is inside each template. DM-only. Reports for
     /// templates that are gone are dropped, and rows that are not in the encounter are ignored.
     pub fn report_inside(

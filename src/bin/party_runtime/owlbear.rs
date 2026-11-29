@@ -34,6 +34,16 @@ pub struct Link {
     /// Saved session tokens (R93), protected like the party bindings: DPAPI on Windows, a
     /// file only this user can read elsewhere. A restarted helper keeps the extension paired.
     store: PathBuf,
+    /// The row last selected on the map or on the dashboard (R95). Each side follows the
+    /// other's changes by `seq` and ignores its own, so the two never chase each other.
+    selection: Arc<Mutex<Selection>>,
+}
+
+#[derive(Default, Clone, serde::Serialize)]
+struct Selection {
+    row: Option<Uuid>,
+    seq: u64,
+    by: &'static str,
 }
 
 #[derive(serde::Serialize, Deserialize)]
@@ -108,6 +118,24 @@ impl Link {
         self.pairing.lock().unwrap().new_code();
         self.status()
     }
+    /// The latest map or dashboard selection, for the dashboard's state.
+    pub fn selection(&self) -> Value {
+        json!(*self.selection.lock().unwrap())
+    }
+    /// Record a selection made on one side.
+    fn select(&self, row: Option<Uuid>, by: &'static str) -> Value {
+        let mut selection = self.selection.lock().unwrap();
+        if selection.row != row || selection.by != by {
+            selection.row = row;
+            selection.seq += 1;
+            selection.by = by;
+        }
+        json!(*selection)
+    }
+    /// The dashboard selected a row: the extension selects its token.
+    pub fn dashboard_select(&self, row: Option<Uuid>) -> Value {
+        self.select(row, "dashboard")
+    }
     pub fn disconnect(&self) -> Value {
         self.pairing.lock().unwrap().revoke_all();
         self.persist();
@@ -130,6 +158,7 @@ pub async fn start(host: lan::Shared, room: Uuid, store: PathBuf) -> Result<Link
         host,
         room,
         store,
+        selection: Arc::default(),
     };
     let app = Router::new()
         .route("/obr/bridge", get(bridge))
@@ -187,6 +216,12 @@ struct ApiRequest {
     code: String,
     #[serde(default)]
     reports: Vec<InsideReport>,
+    #[serde(default)]
+    row: Option<Uuid>,
+    #[serde(default)]
+    amount: u32,
+    #[serde(default)]
+    healing: bool,
 }
 
 async fn api(
@@ -228,7 +263,31 @@ async fn api(
     let mut host = link.host.lock().await;
     let result = match action.as_str() {
         "status" => Ok(json!({"room_id": link.room, "role": "dm", "paired": true})),
-        "table" => table(&host.service, link.room),
+        "table" => table(&host.service, link.room).map(|mut view| {
+            view["selected"] = link.selection();
+            view
+        }),
+        "select" => Ok(link.select(request.row, "map")),
+        // R95: damage or healing from a token's right-click menu. Enemies change HP like the
+        // dashboard's quick damage; players get an offer on their sheet.
+        "hp" => match request.row {
+            None => Err("Pick a linked token.".into()),
+            Some(row) => host
+                .service
+                .map_hp(
+                    Principal::LocalHost,
+                    link.room,
+                    row,
+                    request.healing,
+                    request.amount,
+                )
+                .map_err(Error::from)
+                .and_then(|op| {
+                    host.command(Principal::LocalHost, Uuid::new_v4(), op)
+                        .map_err(Error::from)
+                })
+                .map(|_| json!({"ok": true})),
+        },
         "inside" => host
             .service
             .report_inside(Principal::LocalHost, link.room, request.reports)

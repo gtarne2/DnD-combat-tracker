@@ -54,7 +54,7 @@
         <h2 id="initiative-heading"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg>Initiative</h2><strong id="dm-round" class="dm-round"></strong>
       </div>
       <div class="dm-turn-controls">
-        <button data-edit="next" class="dm-primary dm-next"><svg class="icon" aria-hidden="true"><use href="#gi-next-button"/></svg><span>Next Turn</span></button>
+        <button data-edit="next" class="dm-primary dm-next" title="Next Turn (N)" aria-keyshortcuts="N"><svg class="icon" aria-hidden="true"><use href="#gi-next-button"/></svg><span>Next Turn</span></button>
         <button data-edit="start" class="dm-secondary"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg><span>Start / resume encounter</span></button>
         <button data-edit="end" class="dm-danger"><svg class="icon" aria-hidden="true"><use href="#gi-stop-sign"/></svg><span>End encounter</span></button>
       </div>
@@ -81,6 +81,7 @@
         <button data-edit="add"><svg class="icon" aria-hidden="true"><use href="#gi-wolf-head"/></svg><span>Add enemy</span></button>
         <button data-edit="edit"><svg class="icon" aria-hidden="true"><use href="#gi-quill-ink"/></svg><span>Edit enemy</span></button>
         <button data-edit="reveal"><svg class="icon" aria-hidden="true"><use href="#gi-eyeball"/></svg><span class="dm-label">Reveal</span></button>
+        <button data-edit="reveal_group" hidden><svg class="icon" aria-hidden="true"><use href="#gi-eyeball"/></svg><span class="dm-label">Reveal all</span></button>
       </div>
       <details class="dm-more" id="dm-more-enemy">
         <summary>More enemy and turn options</summary>
@@ -124,6 +125,11 @@
           <form id="dm-save"><label>Roster name <input name="name" maxlength="120" required></label><button><svg class="icon" aria-hidden="true"><use href="#gi-save"/></svg><span>Save current roster</span></button></form>
           <div class="dm-controls"><label>Saved roster <select id="dm-saves"></select></label>
             <button data-edit="load"><svg class="icon" aria-hidden="true"><use href="#gi-load"/></svg><span>Load roster</span></button><button data-edit="new">New encounter</button></div>
+        </div>
+        <div class="dm-tool dm-prepared-tool"><span class="dm-tool-title"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg>Prepared fights</span>
+          <p class="dm-muted">Build fights before the session: in Add monster, choose a prepared fight under Add to. Loading one keeps the players already in the order.</p>
+          <ul id="dm-prepared" class="dm-prepared"></ul>
+          <button type="button" id="dm-prepare-new">Prepare a fight…</button>
         </div>
         <div class="dm-tool"><span class="dm-tool-title">Portable encounter</span>
           <button type="button" id="dm-export-encounter">Export encounter</button>
@@ -235,7 +241,9 @@
         <label>Initiative <input name="score" type="number" min="-2147483648" max="2147483647" value="0" required></label>
         <button type="button" id="monster-roll-init" title="Roll a d20 plus this monster's initiative bonus">Roll</button>
         <label>Player alias <input name="alias" type="text" maxlength="120" placeholder="Same as name" title="The name players see once revealed. Several are numbered: Bandit 1, Bandit 2."></label>
-        <button class="dm-primary"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg><span>Add to encounter</span></button>
+        <label>Add to <select name="target" id="monster-target"><option value="">This encounter</option><option value="__new">New prepared fight…</option></select></label>
+        <label id="monster-target-name" hidden>Fight name <input name="prepName" type="text" maxlength="120" placeholder="Goblin ambush"></label>
+        <button class="dm-primary"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg><span id="monster-add-label">Add to encounter</span></button>
       </form>
       <p id="monster-status" class="dm-status" role="status"></p>
     </div>

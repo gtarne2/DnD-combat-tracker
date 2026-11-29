@@ -266,6 +266,9 @@ pub struct Vitals {
     pub temporary_hp: Option<u32>,
     pub effective_ac: Option<i32>,
     pub initiative: Option<i32>,
+    /// The character's initiative modifier, so the DM can seat them with d20 plus it (R95).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub initiative_bonus: Option<i32>,
     pub conditions: Vec<String>,
     pub concentration: Option<String>,
     /// Death saves while the character is at 0 HP. Absent otherwise.

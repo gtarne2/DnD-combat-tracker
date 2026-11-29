@@ -3,7 +3,7 @@
 // it over a BroadcastChannel, because they close often.
 import OBR from "./obr-sdk-3.1.0.js";
 import { BridgeClient } from "./bridge-client.js";
-import { LINK, addTokens, adoptPlayerTokens, applyPickedArt, linkToken, linkedRows, placeNewRows, refused, removeTokens, syncTokens, unlinkToken } from "./tokens.js";
+import { LINK, addTokens, linkOf, adoptPlayerTokens, applyPickedArt, linkToken, linkedRows, placeNewRows, refused, removeTokens, syncTokens, unlinkToken } from "./tokens.js";
 import { autoMatch } from "./players.js";
 import { insideReports, listenForDraws, syncTemplates } from "./template-sync.js";
 
@@ -70,12 +70,41 @@ function insideSoon() {
   insideTimer = setTimeout(() => reportInside().catch(() => {}), 150);
 }
 
+// Selection sync (R95): a token selected here selects its row on the dashboard, and a row
+// picked on the dashboard selects its token here. Each side follows only the other's changes.
+const picked = { seq: null, sent: undefined };
+async function followDashboard() {
+  const selected = state.table?.selected;
+  if (!selected || selected.seq === picked.seq) return;
+  const first = picked.seq === null;
+  picked.seq = selected.seq;
+  if (first || selected.by !== "dashboard" || !selected.row) return;
+  const item = state.onMap[selected.row];
+  if (!item) return;
+  picked.sent = selected.row;
+  await OBR.player.select([item]);
+}
+async function followMap(selection) {
+  if (!state.table || !client || !client.paired) return;
+  const ids = selection || [];
+  let row = null;
+  if (ids.length === 1) {
+    const [item] = await OBR.scene.items.getItems(ids);
+    row = (item && linkOf(item, state.table.room_id)?.row) || null;
+  }
+  // Clearing the selection, or picking an unlinked token, leaves the dashboard alone.
+  if (!row || row === picked.sent) return;
+  picked.sent = row;
+  await client.request("select", { row });
+}
+
 async function refresh() {
   if (client && client.connected && client.paired) {
     try {
       state.table = await client.table();
       state.error = null;
       await syncMap();
+      await followDashboard();
     } catch (error) {
       state.error = error.message;
       if (!client.paired) state.table = null;
@@ -121,6 +150,10 @@ channel.onmessage = async (event) => {
     state.error = null;
     publish();
   }
+  if (msg.type === "hp") {
+    await answer(msg, () => client.request("hp", { row: msg.row, amount: msg.amount, healing: Boolean(msg.healing) }));
+    await refresh();
+  }
   if (msg.type === "add") await answer(msg, () => addTokens(needTable(), msg.rows || []));
   if (msg.type === "remove") await answer(msg, () => removeTokens(needTable().room_id, msg.rows || []));
   // The popover saved new art for a row: put it on that row's token now.
@@ -157,6 +190,27 @@ function createMenus() {
     },
   });
   OBR.contextMenu.create({
+    id: "com.aurora-tracker/hp",
+    icons: [{
+      icon: `${BASE}icon.svg`,
+      label: "Damage or heal",
+      filter: { roles: ["GM"], max: 1, every: [
+        { key: ["metadata", LINK], value: undefined, operator: "!=" },
+        { key: ["metadata", LINK, "kind"], value: "companion", operator: "!=" },
+      ] },
+    }],
+    onClick(context, elementId) {
+      const link = context.items[0].metadata[LINK];
+      OBR.popover.open({
+        id: "com.aurora-tracker/hp",
+        url: `${BASE}hp.html?row=${encodeURIComponent(link.row)}`,
+        width: 280,
+        height: 170,
+        anchorElementId: elementId,
+      });
+    },
+  });
+  OBR.contextMenu.create({
     id: "com.aurora-tracker/unlink",
     icons: [{
       icon: `${BASE}icon-link.svg`,
@@ -184,7 +238,13 @@ OBR.onReady(async () => {
     listenForDraws();
   }
   publish();
+  let selection = "";
   OBR.player.onChange((player) => {
     if (player.role !== state.role) location.reload();
+    const next = JSON.stringify(player.selection || []);
+    if (state.role === "GM" && next !== selection) {
+      selection = next;
+      followMap(player.selection).catch(() => {});
+    }
   });
 });

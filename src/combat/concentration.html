@@ -19,6 +19,7 @@
     </div>
     <div id="concentration-save" class="focus-save" hidden>
       <p><strong id="concentration-save-prompt"></strong></p>
+      <button type="button" data-save-roll hidden>Roll save</button>
       <button type="button" data-save-result="success">Save succeeded</button>
       <button type="button" data-save-result="failure">Save failed</button>
     </div>
@@ -30,9 +31,10 @@
   <p class="reminder-dc"><strong id="concentration-reminder-dc"></strong></p>
   <p id="concentration-reminder-detail"></p>
   <p id="concentration-reminder-bonus" class="hint"></p>
-  <p class="hint">Roll the save yourself, then record the result.</p>
+  <p class="hint" id="concentration-reminder-how">Roll the save yourself, then record the result.</p>
   <div class="focus-form companion-edit-actions">
     <button type="button" data-reminder-later>Later</button>
+    <button type="button" data-save-roll hidden>Roll save</button>
     <button type="button" data-save-result="failure">Lost concentration</button>
     <button type="button" data-save-result="success">Kept concentration</button>
   </div>

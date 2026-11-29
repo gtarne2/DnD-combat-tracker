@@ -432,3 +432,152 @@ fn the_fight_log_names_who_did_what_and_hides_unrevealed_enemies() {
     assert_eq!(view(&t.service, t.room, HOST)["log"], json!([]));
     let _ = t.wren_member;
 }
+
+/// R95: damage or healing from an Owlbear token. Enemies change HP with turn credit; players
+/// get an offer, and the DM's damage is logged against whoever's turn it is.
+#[test]
+fn map_damage_reaches_enemies_and_players() {
+    let mut t = table();
+    let wolf_id: Uuid = serde_json::from_value(t.wolves[0].clone()).unwrap();
+    let full = view(&t.service, t.room, HOST)["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == t.wolves[0])
+        .unwrap()["enemy"]["hp"]
+        .as_u64()
+        .unwrap();
+    let op = t.service.map_hp(HOST, t.room, wolf_id, false, 4).unwrap();
+    t.service.execute(HOST, &command(t.room, op)).unwrap();
+    let rows = view(&t.service, t.room, HOST)["rows"].clone();
+    let hp = |rows: &Value| {
+        rows.as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == t.wolves[0])
+            .unwrap()["enemy"]["hp"]
+            .as_u64()
+            .unwrap()
+    };
+    assert_eq!(hp(&rows), full - 4);
+    // Healing stops at maximum HP.
+    let op = t.service.map_hp(HOST, t.room, wolf_id, true, 50).unwrap();
+    t.service.execute(HOST, &command(t.room, op)).unwrap();
+    assert_eq!(hp(&view(&t.service, t.room, HOST)["rows"]), full);
+    // A player row becomes a damage offer from the DM.
+    let wren_row: Uuid = serde_json::from_value(
+        view(&t.service, t.room, HOST)["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["name"] == "Wren")
+            .unwrap()["id"]
+            .clone(),
+    )
+    .unwrap();
+    let op = t.service.map_hp(HOST, t.room, wren_row, false, 6).unwrap();
+    t.service.execute(HOST, &command(t.room, op)).unwrap();
+    let offers = t.service.poll(ALLY, t.room, 0).unwrap().offers;
+    assert!(
+        serde_json::to_value(&offers)
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|o| o["effect"]["kind"] == "damage" && o["effect"]["amount"] == 6)
+    );
+    let log = view(&t.service, t.room, HOST)["log"].clone();
+    let has = |f: &dyn Fn(&Value) -> bool| log.as_array().unwrap().iter().any(f);
+    assert!(has(&|e| e["kind"] == "damage"
+        && e["amount"] == 4
+        && e["to"]["name"] == "Wolf 1"
+        && e["by"]["name"] == "Lark"));
+    assert!(has(&|e| e["kind"] == "damage"
+        && e["amount"] == 6
+        && e["to"]["name"] == "Wren"
+        && e["by"]["name"] == "Lark"
+        && e["what"].is_null()));
+    // Players can't use it, and zero or unknown rows are refused.
+    assert!(t.service.map_hp(PLAYER, t.room, wolf_id, false, 4).is_err());
+    assert!(t.service.map_hp(HOST, t.room, wolf_id, false, 0).is_err());
+    assert!(
+        t.service
+            .map_hp(HOST, t.room, Uuid::new_v4(), false, 4)
+            .is_err()
+    );
+}
+
+/// R95: prepared fights are built without touching the current encounter, show what they
+/// hold, and load with the players already in the order.
+#[test]
+fn prepared_fights_load_with_the_seated_players() {
+    let mut t = table();
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"prepare","name":"Wolf den","template":wolf(),"count":3,"score":12}),
+    );
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"prepare","name":"Wolf den","template":wolf(),"count":1,"score":8,"alias":"Alpha"}),
+    );
+    let board = view(&t.service, t.room, HOST);
+    assert_eq!(
+        board["rows"].as_array().unwrap().len(),
+        4,
+        "current fight untouched"
+    );
+    let den = board["save_details"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "Wolf den")
+        .unwrap()
+        .clone();
+    assert_eq!(den["enemies"].as_array().unwrap().len(), 4);
+    assert_eq!(den["players"], 0);
+    assert_eq!(den["enemies"][0]["template"]["monster"]["name"], "Wolf");
+    // Players can't prepare.
+    assert!(
+        try_edit(
+            &mut t.service,
+            t.room,
+            PLAYER,
+            json!({"kind":"prepare","name":"Mine","template":wolf(),"count":1,"score":1}),
+        )
+        .is_err()
+    );
+    // Loading waits for the fight to end, then keeps Lark and Wren.
+    assert!(
+        try_edit(
+            &mut t.service,
+            t.room,
+            HOST,
+            json!({"kind":"load","name":"Wolf den"})
+        )
+        .is_err()
+    );
+    edit(&mut t.service, t.room, HOST, json!({"kind":"end"}));
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"load","name":"Wolf den"}),
+    );
+    let rows = view(&t.service, t.room, HOST)["rows"].clone();
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 6);
+    assert_eq!(rows.iter().filter(|r| r.get("enemy").is_some()).count(), 4);
+    assert!(rows.iter().any(|r| r["name"] == "Lark"));
+    assert!(rows.iter().any(|r| r["name"] == "Wren"));
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"forget","name":"Wolf den"}),
+    );
+    assert_eq!(view(&t.service, t.room, HOST)["saves"], json!([]));
+}

@@ -37,8 +37,8 @@ function startHelper(appData) {
   });
 }
 
-async function local(url, action) {
-  const response = await fetch(url + "/" + action, { method: "POST", headers: { Origin: "null" } });
+async function local(url, action, body) {
+  const response = await fetch(url + "/" + action, { method: "POST", headers: { Origin: "null" }, body: body === undefined ? undefined : JSON.stringify(body) });
   assert(response.ok, action + " " + response.status);
   return response.json();
 }
@@ -156,6 +156,21 @@ async function main() {
     await waitFor(() => background().evaluate(() => window.client.connected), "reconnect after reload", 20000);
     const again = await background().evaluate(() => window.client.table().then((t) => t.room_id));
     assert(again === paired, "saved token still works after reload");
+
+    // R95: selection sync. A token picked on the map reaches the dashboard's state, and a
+    // row picked on the dashboard reaches the table view, each tagged with its side.
+    const row = "11111111-2222-4333-8444-555555555555";
+    const picked = await background().evaluate((row) => window.client.request("select", { row }), row);
+    assert(picked.by === "map" && picked.row === row, "map selection recorded");
+    const state = await local(helper.url, "state");
+    assert(state.owlbear_selected.row === row && state.owlbear_selected.by === "map", "dashboard sees the map selection");
+    const chosen = await local(helper.url, "owlbear_select", { row: null });
+    assert(chosen.by === "dashboard" && chosen.seq === picked.seq + 1, "dashboard selection recorded");
+    const seen = await background().evaluate(() => window.client.table().then((t) => t.selected));
+    assert(seen.by === "dashboard" && seen.seq === chosen.seq, "the extension sees the dashboard selection");
+    // Damage from a token's menu needs a row that is in the encounter.
+    const missing = await background().evaluate((row) => window.client.request("hp", { row, amount: 3 }).then(() => "ok", (e) => e.status), row);
+    assert(missing === 409, "hp for an unknown row refused: " + missing);
 
     // R93: a restarted DM helper keeps the pairing, so the open bridge window carries on
     // without a new code.

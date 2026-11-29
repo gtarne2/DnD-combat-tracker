@@ -531,6 +531,7 @@ button.dm-pill:hover:not(:disabled) { filter: brightness(1.25); }
 .dm-condition-pick { padding: 2px 8px; min-height: 0; font-size: 12px; border-radius: 999px; }
 .dm-condition-pick[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
 .dm-condition-or { display: block; margin-top: 4px; }
+.dm-timer-presets { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; }
 .dm-timer-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 4px; }
 .dm-timer-form input:not([type=number]) { width: 140px; }
 .dm-timer-form input[type=number] { width: 64px; }
@@ -580,3 +581,11 @@ button.dm-pill:hover:not(:disabled) { filter: brightness(1.25); }
 .dm-rest-title { font-weight: 650; margin-right: auto; }
 .dm-rest-status { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 13px; }
 .dm-rest-status:empty { display: none; }
+/* Prepared fights (R95) */
+.dm-prepared { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.dm-prepared li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; padding: 6px 8px; border: 1px solid var(--line, #3a3f55); border-radius: 8px; }
+.dm-prepared-head { display: grid; gap: 1px; min-width: 0; }
+.dm-prepared-actions { display: flex; gap: 4px; }
+.dm-prepared-actions button { font-size: 13px; padding: 4px 9px; }
+.dm-prepared-rating[data-rating="deadly"], .dm-prepared-rating[data-rating="above-high"] { color: #ff8a7a; }
+.dm-prepared-rating[data-rating="hard"], .dm-prepared-rating[data-rating="high"] { color: var(--gold); }

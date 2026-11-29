@@ -24,6 +24,12 @@ function setupPartySharing(panel, request) {
   const integer = value => /^[+-]?\d+$/.test(String(value).trim()) && Math.abs(Number(value)) <= 0x7fffffff
     ? Number(value) : null;
 
+  // The sheet's Initiative modifier, as its roll list shows it.
+  function initiativeBonus() {
+    const text = document.querySelector('[data-open-roll="other|Initiative"] strong')?.textContent;
+    const value = Number(String(text || "").replace("−", "-").replace(/[^\d+-]/g, ""));
+    return text && Number.isInteger(value) ? value : null;
+  }
   function publication(mode, state) {
     if (mode === "party_name_only") return {sharing: mode};
     const hp = encounterTracker.hp(state, layoutPreferences.sharedStat("hp"));
@@ -36,6 +42,7 @@ function setupPartySharing(panel, request) {
       temporary_hp: hp ? unsigned(hp.temporary ?? 0) : null,
       effective_ac: ac === null ? null : integer(ac),
       initiative: integer(state.progress?.partyClock ? partyInitiative.rows(state).find(row => row.key === "owner")?.score : state.companions?.owner),
+      initiative_bonus: integer(initiativeBonus()),
       conditions: effects.filter(effect => effect.category === "condition").map(effect => effect.name),
       concentration: state.focus.active?.name ?? null,
     };

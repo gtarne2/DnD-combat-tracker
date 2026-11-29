@@ -275,9 +275,8 @@ function setupDmTable({change, shownName, status}) {
     const cr = String(stats.challenge || "").trim().match(/^(\d+\/\d+|\d+)/)?.[1];
     return cr && CR_XP[cr] != null ? CR_XP[cr] : null;
   }
-  function difficulty() {
-    const board = room.combat;
-    const enemies = board.rows.filter(r => r.enemy);
+  // `enemies` are rows with an `enemy`; a prepared fight passes its own (R95).
+  function difficulty(enemies = room.combat.rows.filter(r => r.enemy)) {
     if (!enemies.length) return null;
     const size = prefs.size || players().length || (room.members || []).filter(m => m.member_id !== room.self_id).length || 1;
     const level = prefs.level;
@@ -339,6 +338,7 @@ function setupDmTable({change, shownName, status}) {
 
   return {
     callForm,
+    difficultyOf: enemies => room ? difficulty(enemies.map(enemy => ({enemy}))) : null,
     render(state) {
       room = state;
       if (!room?.combat || room.ended) return;
