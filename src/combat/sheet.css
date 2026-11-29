@@ -1089,3 +1089,19 @@ body.party-encounter-active #combat-turn-order { max-height: 220px; }
 .death-save-form input { min-width: 0; padding: 2px 6px; text-align: center; font-weight: 700; }
 .death-save-state { margin: 4px 0 0; font-size: 12.5px; color: #cfd8d8; }
 .death-save-state:empty { display: none; }
+
+/* Interaction polish (R96), from Vercel's web interface guidelines and "Make interfaces feel better".
+   Nothing here moves a control: small buttons keep their size and gain an invisible hit margin. */
+:root { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scrollbar-color: #415269 var(--well); }
+::selection { background: rgb(239 197 118 / .32); color: #fff; }
+button, a, summary, label, input, select, textarea { touch-action: manipulation; }
+button { transition: background-color .12s, border-color .12s, color .12s, translate .08s; }
+button:active:not(:disabled) { translate: 0 1px; }
+input[type=number], select, output, .status-chip, .party-chip-count, .economy-chip, #combat-turn-order { font-variant-numeric: tabular-nums; }
+h1, h2, h3 { text-wrap: balance; }
+:is(.initiative-edit button, .quick-entry > .quick-remove, #encounter-resources button) { position: relative; }
+/* The Rest button is already absolutely placed, so its margin anchors to it as is. */
+:is(.initiative-edit button, .quick-entry > .quick-remove, #encounter-resources button, .hp-card .rest-button)::after {
+  content: ""; position: absolute; inset: -5px -2px;
+}
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { translate: none; } }
