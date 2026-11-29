@@ -589,3 +589,17 @@ button.dm-pill:hover:not(:disabled) { filter: brightness(1.25); }
 .dm-prepared-actions button { font-size: 13px; padding: 4px 9px; }
 .dm-prepared-rating[data-rating="deadly"], .dm-prepared-rating[data-rating="above-high"] { color: #ff8a7a; }
 .dm-prepared-rating[data-rating="hard"], .dm-prepared-rating[data-rating="high"] { color: var(--gold); }
+
+/* Interaction polish (R96), from Vercel's web interface guidelines and "Make interfaces feel better".
+   Nothing here moves a control: small buttons keep their size and gain an invisible hit margin. */
+:root { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scrollbar-color: #415269 var(--well); }
+::selection { background: rgb(239 197 118 / .32); color: #fff; }
+button, a, summary, label, input, select, textarea { touch-action: manipulation; }
+button { transition: background-color .12s, border-color .12s, translate .08s; }
+button:active:not(:disabled) { translate: 0 1px; }
+input[type=number], select, output, .dm-pill, .dm-tag, .dm-cost { font-variant-numeric: tabular-nums; }
+h1, h2, h3, h4 { text-wrap: balance; }
+.dm-timer-remove { position: relative; border-radius: 4px; }
+.dm-timer-remove:hover:not(:disabled) { background: rgb(255 255 255 / .1); }
+.dm-timer-remove::after { content: ""; position: absolute; inset: -6px -3px; }
+@media (prefers-reduced-motion: reduce) { button:active:not(:disabled) { translate: none; } }
