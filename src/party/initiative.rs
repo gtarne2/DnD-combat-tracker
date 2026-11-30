@@ -387,7 +387,7 @@ pub enum Edit {
         /// The name players see once revealed. Empty or absent means the monster's name.
         #[serde(default)]
         alias: Option<String>,
-        /// Roll each monster's HP from its hit dice instead of using the average (R99).
+        /// Roll each monster's HP from its hit dice instead of using the average (R102).
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         roll_hp: bool,
     },
@@ -537,7 +537,7 @@ enum PortableActor {
 }
 
 /// Enemy rows for a group of one monster, as the DM adds them from the library.
-/// Rolls a hit dice formula such as "7d8 + 14" or "2d6-1" (R99). None when the text is not
+/// Rolls a hit dice formula such as "7d8 + 14" or "2d6-1" (R102). None when the text is not
 /// one dice term with an optional flat bonus, so the caller keeps the printed average.
 pub(super) fn roll_hit_dice(formula: &str, mut die: impl FnMut(u32) -> u32) -> Option<u32> {
     let text: String = formula.chars().filter(|c| !c.is_whitespace()).collect();
@@ -618,7 +618,7 @@ fn monster_rows(
         .collect())
 }
 
-/// An enemy at 0 HP. Its turn is skipped (R99). Players and companions at 0 HP keep their
+/// An enemy at 0 HP. Its turn is skipped (R102). Players and companions at 0 HP keep their
 /// turns, for death saves.
 fn defeated(row: &Row) -> bool {
     matches!(&row.actor, Participant::Enemy(e) if e.hp == Some(0))
@@ -1148,7 +1148,7 @@ impl Fight {
         }
     }
 
-    /// Whose turn comes after the current one, for "Up next" (R99). None outside a fight.
+    /// Whose turn comes after the current one, for "Up next" (R102). None outside a fight.
     fn upcoming(&self) -> Option<Uuid> {
         let rows = &self.position.rows;
         let i = rows
@@ -1673,7 +1673,7 @@ impl Fight {
         );
     }
 
-    /// Healing or temporary HP one player sends another (R94, R98).
+    /// Healing or temporary HP one player sends another (R94, R101).
     pub(super) fn log_heal_offer(
         &mut self,
         sender: Uuid,

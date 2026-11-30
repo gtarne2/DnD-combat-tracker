@@ -121,7 +121,7 @@ module.exports = async function monsterLibrary({launch,pageFor,open,api}) {
     await wait(async () => (await board()).rows.length===0,"New encounter is empty");
   }
 
-  // R98: a custom enemy needs only a name; unsaved, it stays out of the library.
+  // R99: a custom enemy needs only a name; unsaved, it stays out of the library.
   await button("Custom enemy").click();
   await el("#dm-custom-form").getByLabel("Name",{exact:true}).fill("Paper sentinel");
   await el("#dm-custom-form").locator("summary").click();
@@ -316,6 +316,9 @@ module.exports = async function monsterLibrary({launch,pageFor,open,api}) {
   const savedBoth = await board();
   await button("End encounter").click();
   await wait(async () => !(await board()).running,"Encounter ended");
+  // The fight recap pop-up (R101) opens once when a fight this page saw ends.
+  await page.locator("#recap-popup[open]").waitFor({timeout:5000}).then(()=>page.keyboard.press("Escape"),()=>{});
+  await page.locator("#recap-popup[open]").waitFor({state:"detached"});
 
   await button("Monster library").click();
   await preview.getByText("Facet Nip",{exact:true}).waitFor();

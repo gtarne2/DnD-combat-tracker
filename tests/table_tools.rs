@@ -582,7 +582,7 @@ fn prepared_fights_load_with_the_seated_players() {
     assert_eq!(view(&t.service, t.room, HOST)["saves"], json!([]));
 }
 
-/// R98: healing and temporary HP one player sends another join the fight log, temp HP marked.
+/// R101: healing and temporary HP one player sends another join the fight log, temp HP marked.
 #[test]
 fn temporary_hp_offers_join_the_fight_log() {
     let mut t = table();

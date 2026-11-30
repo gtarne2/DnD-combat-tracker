@@ -1,4 +1,4 @@
-//! R99 turn flow: defeated enemies skipped, up next in the view, rolled monster HP.
+//! R102 turn flow: defeated enemies skipped, up next in the view, rolled monster HP.
 use Operation::*;
 use aurora_combat_tracker::party::initiative::FightEdit;
 use aurora_combat_tracker::party::{PartyError, Principal, RoomService, wire::*};

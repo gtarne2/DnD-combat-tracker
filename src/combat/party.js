@@ -710,7 +710,7 @@ function fightRecap(log) {
         else if (!entry.by) otherToParty += entry.amount;
       }
     } else if (entry.kind === "heal" && entry.temp) {
-      // Temporary HP a player gave another (R98). It isn't HP regained.
+      // Temporary HP a player gave another (R101). It isn't HP regained.
       if (entry.by && !entry.by.enemy && !entry.to.enemy) person(entry.by).temp += entry.amount;
     } else if (entry.kind === "heal") {
       if (!entry.to.enemy) person(entry.to).regained += entry.amount;
@@ -750,7 +750,7 @@ function fightRecap(log) {
   return {rounds, defeated, people, enemyDamage, enemies: [...enemies].sort((a, b) => b[1] - a[1]), lines, text: lines.join("\n")};
 }
 
-// End-of-fight pop-up (R98): the recap as award tiles and a party table with the top value in
+// End-of-fight pop-up (R101): the recap as award tiles and a party table with the top value in
 // each column marked, over a short burst of confetti. Shared by the DM dashboard and the player
 // sheet. Esc, Close or a click outside the card dismisses it.
 const recapPopup = (() => {
@@ -992,7 +992,7 @@ const recapPopup = (() => {
   return {show, close: () => dialog?.open && dialog.close(), isOpen: () => Boolean(dialog?.open)};
 })();
 
-// Condition rules on hover (R99): a short summary of each standard condition, written for this
+// Condition rules on hover (R102): a short summary of each standard condition, written for this
 // app from the SRD (CC BY 4.0). Both the DM dashboard and the player sheet load this file.
 // Where the 2024 rules differ in a way that matters at the table, the summary says so.
 // These are function declarations so scripts earlier in the bundle can call them while loading.

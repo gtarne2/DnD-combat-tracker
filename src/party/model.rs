@@ -300,7 +300,7 @@ impl Room {
             } => {
                 let change = self.send(id, *recipient, *action_id, source, *effect)?;
                 // Healing one player gives another goes in the fight log (R94), and so does
-                // temporary HP (R98).
+                // temporary HP (R101).
                 if let Effect::Healing(amount) | Effect::TemporaryHp(amount) = effect {
                     let temp = matches!(effect, Effect::TemporaryHp(_));
                     self.fight

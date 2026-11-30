@@ -126,7 +126,7 @@ pub(super) enum LogEvent {
         what: Option<String>,
     },
     /// HP an enemy regained, or healing a player received (R94). `temp` marks temporary HP
-    /// one player gave another (R98).
+    /// one player gave another (R101).
     Heal {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         by: Option<Named>,

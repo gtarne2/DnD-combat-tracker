@@ -347,6 +347,9 @@ module.exports = async function monsterDamage({launch,pageFor,open,api}) {
 
   await button("End encounter").click();
   await dashboard.locator("#dm-round").getByText("Encounter inactive",{exact:true}).waitFor();
+  // The fight recap pop-up (R101) opens once when a fight this page saw ends.
+  await dashboard.locator("#recap-popup[open]").waitFor({timeout:5000}).then(()=>dashboard.keyboard.press("Escape"),()=>{});
+  await dashboard.locator("#recap-popup[open]").waitFor({state:"detached"});
   const revision = (await state(dm)).combat.revision;
   await dashboard.locator("#dm-files-open").click();
   await dashboard.locator("#dm-saves").selectOption("Recorded before delivery");

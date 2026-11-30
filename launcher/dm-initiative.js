@@ -78,7 +78,7 @@ function setupDmInitiative(request, refresh) {
     if (key === turnsKey) return;
     turnsKey = key;
     renderWaiting(rows);
-    // R99: say whose turn Next Turn moves to, defeated enemies skipped.
+    // R102: say whose turn Next Turn moves to, defeated enemies skipped.
     const upcoming = board?.running && rows.find(row => row.id === board.next);
     const nextButton = document.querySelector('#dm-initiative [data-edit="next"]');
     if (nextButton) nextButton.title = upcoming ? "Next Turn: " + shownName(upcoming) + " (N)" : "Next Turn (N)";
@@ -89,7 +89,7 @@ function setupDmInitiative(request, refresh) {
       const enemy = row.enemy;
       item.dataset.kind = enemy ? "enemy" : row.damage_recipient ? "player" : "companion";
       if (board.running && row.id === board.current) item.dataset.current = "true";
-      // R99: an enemy at 0 HP keeps its row but Next Turn skips it.
+      // R102: an enemy at 0 HP keeps its row but Next Turn skips it.
       const defeated = enemy && enemy.hp === 0;
       if (defeated) item.dataset.defeated = "true";
       if (board.running && row.id === board.next && board.next !== board.current) item.dataset.next = "true";
@@ -601,7 +601,7 @@ function setupDmInitiative(request, refresh) {
   panel.addEventListener("click", async event => {
     const kind = event.target.closest("[data-edit]")?.dataset.edit;
     if (!kind || busy) return;
-    // New enemies come from the library or the Custom enemy form (R98); this edits one.
+    // New enemies come from the library or the Custom enemy form (R99); this edits one.
     if (kind === "edit") {
       await refresh();
       if (!room?.combat || dialog.open) return;

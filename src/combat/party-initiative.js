@@ -353,7 +353,7 @@ const partyInitiative = (() => {
   }
   // End-of-fight recap (R86): once the DM ends the encounter, the room's log summed up, with
   // a button to keep it in the Journal.
-  // The pop-up (R98) opens by itself once, when a fight this sheet watched ends.
+  // The pop-up (R101) opens by itself once, when a fight this sheet watched ends.
   let recapKey, sawRunning = false;
   function renderRecap(state) {
     const host = document.getElementById("party-recap");

@@ -129,7 +129,7 @@ const encounterTracker = (() => {
       : rows.find((row) => row.key === progress.current) || rows[0];
     const mine = (row) => row?.key === "owner" || Boolean(row?.key?.startsWith("companion:"));
     const round = watching ? sharedBoard.round : progress.round;
-    // R99: the row after the current one, from the room (it skips defeated enemies).
+    // R102: the row after the current one, from the room (it skips defeated enemies).
     const next = party && running && sharedBoard?.next !== sharedBoard?.current ? rows.find((row) => row.id === sharedBoard?.next) || null : null;
     const upNext = Boolean(sharedClock && next && mine(next));
     turnChime(party && running && active ? [sharedBoard?.id, round, active.id, mine(active) ? "turn" : upNext ? "next" : ""] : null);
@@ -728,7 +728,7 @@ const encounterTracker = (() => {
     update, ownerName: baseline.dataset.owner, turns, resources: (state, includeRemoved) => resourceList(get(state), includeRemoved)};
 })();
 
-// R99: an optional soft chime (sheet Settings, off by default) when this player is up next and
+// R102: an optional soft chime (sheet Settings, off by default) when this player is up next and
 // when their turn starts. Each moment chimes once; the first render after loading never chimes.
 // A function declaration, because the tracker above renders while the bundle is still loading.
 function turnChime(moment) {

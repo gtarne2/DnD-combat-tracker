@@ -259,7 +259,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 .dm-turn[data-kind=enemy] .dm-turn-score { background: #2e1a1a; border-color: #6b3934; color: #ffd6cf; }
 .dm-turn[data-kind=companion] .dm-turn-score { background: #172b28; border-color: #2f5f52; }
 .dm-turn[data-current=true] .dm-turn-score { background: var(--gold); color: #22170a; border-color: #f6d79d; }
-/* R99: who is on deck, and enemies whose turn Next Turn skips. */
+/* R102: who is on deck, and enemies whose turn Next Turn skips. */
 .dm-turn[data-next=true] { border-color: #efc57666; }
 .dm-turn[data-defeated=true] { opacity: .55; }
 .dm-turn[data-defeated=true] .dm-turn-name > span:first-child { text-decoration: line-through; text-decoration-color: var(--faint); }
@@ -706,7 +706,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .ri[data-icon=thunder] { --ri: var(--ri-thunder); }
 .ri[data-icon=unconscious] { --ri: var(--ri-unconscious); }
 /* END R97 icons */
-/* R98 custom enemy: a short form, name first, optional attacks folded away. */
+/* R99 custom enemy: a short form, name first, optional attacks folded away. */
 #dm-custom { width: min(720px, calc(100vw - 32px)); }
 #dm-custom-form { display: grid; gap: 12px; padding: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #dm-custom-form > h2, #dm-custom-form > .dm-custom-hint, #dm-custom-form > .dm-custom-name, #dm-custom-form > details,

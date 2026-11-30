@@ -153,7 +153,7 @@ function compareChallenge(left, right) {
   return left.localeCompare(right);
 }
 
-// R98: the local pack that holds the DM's own enemies.
+// R99: the local pack that holds the DM's own enemies.
 const CUSTOM_PACK = {id:"my-enemies", edition:"Custom", source:"My enemies", attribution:"Made by the DM for this table.", source_version:null};
 
 function setupMonsterLibrary(request, addToEncounter) {
@@ -504,7 +504,7 @@ function setupMonsterLibrary(request, addToEncounter) {
   };
 
   el("monster-new").onclick = () => openTemplate(loaded);
-  // Custom enemies open in their own short form rather than the JSON editor (R98).
+  // Custom enemies open in their own short form rather than the JSON editor (R99).
   el("monster-edit").onclick = () => entry().source.pack.info.id === CUSTOM_PACK.id
     ? openCustom(monster(), entry().source) : openTemplate(entry().source,monster());
   submit(templateForm, async () => {
@@ -583,7 +583,7 @@ function setupMonsterLibrary(request, addToEncounter) {
     } else throw new Error(el("dm-initiative-status").textContent || "Encounter unavailable.");
   });
 
-  // R98: custom enemies. A name is enough; max HP, AC, initiative and a few attacks are optional.
+  // R99: custom enemies. A name is enough; max HP, AC, initiative and a few attacks are optional.
   // Each one becomes an ordinary monster template, so it gets the same rows, grouping,
   // numbering, monster actions and Owlbear token as a library monster. "Save to My enemies"
   // keeps the template in a local pack for the library and prepared fights.

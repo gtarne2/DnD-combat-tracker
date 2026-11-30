@@ -327,7 +327,7 @@ function setupDmTable({change, shownName, status}) {
     catch { status.textContent = "Copying isn't available here. Select the recap text instead."; }
   };
   el("dm-recap-clear").onclick = () => change({kind: "clear_log"});
-  // The pop-up (R98) opens by itself once, when a fight this page watched ends.
+  // The pop-up (R101) opens by itself once, when a fight this page watched ends.
   let recap = null, sawRunning = false;
   const popup = celebrate => recapPopup.show(recap, {celebrate, actions: [{label: "Copy recap", run: async button => {
     try { await navigator.clipboard.writeText(recapText); button.textContent = "Copied"; }
@@ -338,7 +338,11 @@ function setupDmTable({change, shownName, status}) {
     const board = room.combat;
     recap = !board.running ? fightRecap(board.log) : null;
     if (board.running) sawRunning = true;
-    else if (sawRunning && recap) { sawRunning = false; popup(true); }
+    else {
+      // Only the end of a fight with something in its log opens it; a later log change never does.
+      if (sawRunning && recap) popup(true);
+      sawRunning = false;
+    }
     if (!recap) recapPopup.close();
     const key = JSON.stringify([board.running, board.log?.length, recap?.text]);
     if (key === recapKey) return;

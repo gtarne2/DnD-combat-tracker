@@ -76,7 +76,7 @@ module.exports = async function sharedInitiative({launch,pageFor,open,api}) {
 
   const name = "Synthetic basalt sentinel", attack = "Quartz needle volley", alias = "Bronze mask";
   await eventually(()=>dashboard.locator("#dm-order option").count(),n=>n===3,"DM received both initiatives and the separate companion");
-  // R98: the custom enemy form adds it; Edit enemy then sets the live values.
+  // R99: the custom enemy form adds it; Edit enemy then sets the live values.
   await dmButton("Custom enemy").click();
   const custom = dashboard.locator("#dm-custom-form");
   await custom.getByLabel("Name",{exact:true}).fill(name);
