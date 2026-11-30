@@ -313,7 +313,9 @@ function setupDmTable({change, shownName, status}) {
     el("dm-difficulty").hidden = !result;
     if (!result) return;
     const line = el("dm-difficulty-line");
-    line.replaceChildren(make("strong", result.rating), " · " + result.line + (result.standing < result.count ? " · " + result.standing + " of " + result.count + " enemies standing" : ""));
+    // A one-line fold under the turn list (playtest 5): the DM checks it now and then.
+    line.replaceChildren(make("strong", result.rating), result.standing < result.count ? " · " + result.standing + " of " + result.count + " standing" : "");
+    el("dm-difficulty-xp").textContent = result.line + ".";
     line.dataset.rating = result.rating.toLowerCase().replace(/\s+/g, "-");
     el("dm-difficulty-detail").textContent = result.detail + (result.unknown ? " " + result.unknown + (result.unknown === 1 ? " enemy has" : " enemies have") + " no challenge rating and isn't counted." : "");
   }
@@ -325,9 +327,23 @@ function setupDmTable({change, shownName, status}) {
     catch { status.textContent = "Copying isn't available here. Select the recap text instead."; }
   };
   el("dm-recap-clear").onclick = () => change({kind: "clear_log"});
+  // The pop-up (R101) opens by itself once, when a fight this page watched ends.
+  let recap = null, sawRunning = false;
+  const popup = celebrate => recapPopup.show(recap, {celebrate, actions: [{label: "Copy recap", run: async button => {
+    try { await navigator.clipboard.writeText(recapText); button.textContent = "Copied"; }
+    catch { button.textContent = "Copying isn't available"; }
+  }}]});
+  el("dm-recap-show").onclick = () => popup(false);
   function renderRecap() {
     const board = room.combat;
-    const recap = !board.running ? fightRecap(board.log) : null;
+    recap = !board.running ? fightRecap(board.log) : null;
+    if (board.running) sawRunning = true;
+    else {
+      // Only the end of a fight with something in its log opens it; a later log change never does.
+      if (sawRunning && recap) popup(true);
+      sawRunning = false;
+    }
+    if (!recap) recapPopup.close();
     const key = JSON.stringify([board.running, board.log?.length, recap?.text]);
     if (key === recapKey) return;
     recapKey = key;

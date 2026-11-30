@@ -76,15 +76,24 @@ module.exports = async function sharedInitiative({launch,pageFor,open,api}) {
 
   const name = "Synthetic basalt sentinel", attack = "Quartz needle volley", alias = "Bronze mask";
   await eventually(()=>dashboard.locator("#dm-order option").count(),n=>n===3,"DM received both initiatives and the separate companion");
-  await dmButton("Add enemy").click();
+  // R99: the custom enemy form adds it; Edit enemy then sets the live values.
+  await dmButton("Custom enemy").click();
+  const custom = dashboard.locator("#dm-custom-form");
+  await custom.getByLabel("Name",{exact:true}).fill(name);
+  await custom.getByLabel("Max HP").fill("92");
+  await custom.getByLabel("AC",{exact:true}).fill("31");
+  await custom.locator("summary").click();
+  await custom.getByLabel("Player alias").fill(alias);
+  await custom.getByLabel("Notes").fill(attack);
+  await dmButton("Add to encounter").click();
+  await custom.waitFor({state:"hidden",timeout:5000}).catch(async error=>{throw Error((await custom.locator("[role=status]").textContent()) || error.message);});
+  const added = (await board()).rows.find(r=>r.enemy);
+  assert.deepEqual([added.enemy.hp,added.enemy.max_hp,added.enemy.ac],[92,92,31]);
+  await dashboard.locator("#dm-order").selectOption(added.id);
+  await dmButton("Edit enemy").click();
   const form = dashboard.locator("#dm-enemy-form");
-  await form.getByLabel("Private name").fill(name);
-  await form.getByLabel("Player alias").fill(alias);
   await form.getByLabel("Current HP").fill("81");
-  await form.getByLabel("Maximum HP").fill("92");
-  await form.getByLabel("AC",{exact:true}).fill("31");
   await form.getByLabel("Conditions").fill("Violet snare");
-  await form.getByLabel("Action notes").fill(attack);
   await dmButton("Roll initiative (d20)").click();
   const die = Number(await form.locator("[name=score]").inputValue());
   assert.ok(die>=1 && die<=20);

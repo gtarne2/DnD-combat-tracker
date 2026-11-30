@@ -299,10 +299,12 @@ impl Room {
                 effect,
             } => {
                 let change = self.send(id, *recipient, *action_id, source, *effect)?;
-                // Healing one player gives another goes in the fight log (R94).
-                if let Effect::Healing(amount) = effect {
+                // Healing one player gives another goes in the fight log (R94), and so does
+                // temporary HP (R101).
+                if let Effect::Healing(amount) | Effect::TemporaryHp(amount) = effect {
+                    let temp = matches!(effect, Effect::TemporaryHp(_));
                     self.fight
-                        .log_heal_offer(id, *recipient, amount.get(), source);
+                        .log_heal_offer(id, *recipient, amount.get(), source, temp);
                 }
                 // Damage the DM sends outside an attack, such as from the map (R95).
                 if let Effect::Damage(amount) = effect

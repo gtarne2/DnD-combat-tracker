@@ -342,7 +342,7 @@ const effectControls = (() => {
       tags.className = "status-chips";
       if (effect.category === "condition") tags.append(chip("Condition", "condition"));
       tags.append(chip(kindLabel[effect.kind] || "Effect", effect.kind));
-      result.append(node("h3", effect.name), tags);
+      result.append(withConditionRule(node("h3", effect.name), effect.name), tags);
       if (showTarget) result.append(node("p", names.get(effect.target) || "Unavailable participant"));
       result.append(node("strong", remaining(effect)));
       const changes = describeMods(effectMods(effect));
@@ -372,16 +372,27 @@ const effectControls = (() => {
     return {names, order, remaining, card, activeFor: (target) => targets.get(target) || []};
   }
 
-  function chip(text, kind) {
+  // R97: conditions named like the 5e ones get their icon (icons/*.svg) in the chip.
+  const CONDITION_ICONS = new Set(["blinded", "charmed", "deafened", "exhaustion", "frightened", "grappled", "incapacitated",
+    "invisible", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"]);
+  function chip(text, kind, iconName) {
     const result = node("span", text);
     result.className = "status-chip";
     result.dataset.statusKind = kind;
+    const key = String(iconName || "").trim().toLowerCase().split(/[\s(·]/)[0];
+    if (CONDITION_ICONS.has(key)) {
+      const mark = node("span");
+      mark.className = "ri";
+      mark.dataset.icon = key;
+      mark.setAttribute("aria-hidden", "true");
+      result.prepend(mark);
+    }
     return result;
   }
 
   function indicators(effects, limit) {
     const children = effects.slice(0, limit).map((effect) =>
-      chip(effect.name, effect.category === "condition" ? "condition" : effect.kind));
+      withConditionRule(chip(effect.name, effect.category === "condition" ? "condition" : effect.kind, effect.name), effect.name));
     if (effects.length > limit) {
       const more = chip("+" + (effects.length - limit), "manual");
       more.title = effects.slice(limit).map((effect) => effect.name).join(", ");

@@ -343,8 +343,11 @@ async function main() {
 
     const progression = await newProfile();
     await progression.goto(generate(fixture("progression.dnd5e"), fixture("progression.xml")));
-    await expectText(row(progression, "Static Arc").locator(".option-roll"), "3d8 lightning");
-    await expectText(row(progression, "Cobalt Rays").locator(".option-roll"), "3 beams · 1d10 cold per beam");
+    // R97: the row draws the damage type as its icon, named for screen readers.
+    await expectText(row(progression, "Static Arc").locator(".option-roll"), "3d8");
+    await row(progression, "Static Arc").locator(".option-roll .ri[data-icon=lightning][aria-label=lightning]").waitFor();
+    await expectText(row(progression, "Cobalt Rays").locator(".option-roll"), "3 beams · 1d10  per beam");
+    await row(progression, "Cobalt Rays").locator(".option-roll .ri[data-icon=cold]").waitFor();
     await row(progression, "Lantern Burst").locator("[data-cast-spell]").click();
     const slot = progression.locator("#cast-form [name=slot]");
     await expectText(progression.locator("#cast-roll-preview"), "Damage: 6d6 radiant");

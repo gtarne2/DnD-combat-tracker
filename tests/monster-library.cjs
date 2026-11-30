@@ -121,14 +121,18 @@ module.exports = async function monsterLibrary({launch,pageFor,open,api}) {
     await wait(async () => (await board()).rows.length===0,"New encounter is empty");
   }
 
-  await button("Add enemy").click();
-  await el("#dm-enemy-form").getByLabel("Private name").fill("Paper sentinel");
-  await el("#dm-enemy-form").getByLabel("Action notes").fill("Folds its arms.");
-  await button("Save enemy").click();
-  await el("#dm-enemy").waitFor({state:"hidden"});
+  // R99: a custom enemy needs only a name; unsaved, it stays out of the library.
+  await button("Custom enemy").click();
+  await el("#dm-custom-form").getByLabel("Name",{exact:true}).fill("Paper sentinel");
+  await el("#dm-custom-form").locator("summary").click();
+  await el("#dm-custom-form").getByLabel("Notes").fill("Folds its arms.");
+  await button("Add to encounter").click();
+  await el("#dm-custom").waitFor({state:"hidden"});
   const handEntered = (await board()).rows;
   assert.equal(handEntered.length,1);
-  assert.equal(handEntered[0].enemy.template,undefined);
+  assert.equal(handEntered[0].enemy.template.pack.id,"my-enemies");
+  assert.equal(handEntered[0].enemy.template.monster.stats.notes,"Folds its arms.");
+  assert.equal(handEntered[0].enemy.max_hp,null);
   await saveRoster("P06 sentinel");
   await newEncounter();
 
@@ -312,6 +316,9 @@ module.exports = async function monsterLibrary({launch,pageFor,open,api}) {
   const savedBoth = await board();
   await button("End encounter").click();
   await wait(async () => !(await board()).running,"Encounter ended");
+  // The fight recap pop-up (R101) opens once when a fight this page saw ends.
+  await page.locator("#recap-popup[open]").waitFor({timeout:5000}).then(()=>page.keyboard.press("Escape"),()=>{});
+  await page.locator("#recap-popup[open]").waitFor({state:"detached"});
 
   await button("Monster library").click();
   await preview.getByText("Facet Nip",{exact:true}).waitFor();

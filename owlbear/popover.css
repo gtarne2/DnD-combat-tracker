@@ -47,3 +47,12 @@ label.check { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0; f
 label.check input { margin-top: 2px; }
 .hp-form { display: flex; gap: 6px; margin-top: 6px; }
 .hp-form input { width: 6em; flex: 1; }
+/* R98: the Damage or heal box embedded in a token's menu: transparent, compact, one line of text. */
+:root[data-embed="true"] body { background: transparent; padding: 6px 10px 8px; }
+:root[data-embed="true"] .hp-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+:root[data-embed="true"] #who { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+:root[data-embed="true"] #summary { margin: 0; white-space: nowrap; font-size: 12px; }
+:root[data-embed="true"] .hp-form { margin-top: 4px; }
+:root[data-embed="true"] .hp-form input { width: 4.5em; }
+:root[data-embed="true"] button { padding: 4px 10px; }
+:root[data-embed="true"] .error { margin: 2px 0 0; font-size: 12px; }

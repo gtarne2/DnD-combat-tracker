@@ -2,7 +2,7 @@
 // dmSettings.get(name) and listen for "dm-settings-change".
 const dmSettings = (() => {
   const KEY = "aurora-dm-settings-v1";
-  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true};
+  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true, autoRoll: false, rollHp: false, tokenBloodied: false, tokenHpBars: false};
   const values = {...DEFAULTS};
   try { Object.assign(values, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
   const dialog = document.getElementById("dm-settings");
@@ -43,6 +43,14 @@ const renderDmParty = (() => {
     if (className) element.className = className;
     return element;
   }
+  // R97: our own icons (icons/*.svg) are CSS-mask spans; "icon" keeps the sprite icons' sizing and colours.
+  const ownIcon = name => {
+    const mark = document.createElement("span");
+    mark.className = "icon ri";
+    mark.dataset.icon = name;
+    mark.setAttribute("aria-hidden", "true");
+    return mark;
+  };
   function icon(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "icon");
@@ -140,7 +148,7 @@ const renderDmParty = (() => {
       if (vitals) {
         const hpRow = node("div", null, "dm-hp-row");
         const hpValue = node("span", null, "dm-hp-text");
-        hpValue.append(icon("heart-organ"), node("span", hp(vitals), "dm-hp-value"));
+        hpValue.append(ownIcon("hp"), node("span", hp(vitals), "dm-hp-value"));
         if (vitals.temporary_hp) hpValue.append(node("span", "+" + vitals.temporary_hp + " temp", "dm-temp"));
         hpRow.append(hpValue, hpMeter(vitals.current_hp, vitals.max_hp));
         const stats = node("div", null, "dm-member-stats");
@@ -159,7 +167,7 @@ const renderDmParty = (() => {
         const tags = node("div", null, "dm-tags");
         const dying = dmDeathSaves(vitals);
         if (dying) tags.append(node("span", dying, "dm-tag dm-dying"));
-        for (const condition of vitals.conditions) tags.append(node("span", condition, "dm-tag dm-condition"));
+        for (const condition of vitals.conditions) tags.append(withConditionRule(node("span", condition, "dm-tag dm-condition"), condition));
         if (vitals.concentration) {
           const focus = node("span", null, "dm-tag dm-concentration");
           focus.append(icon("magic-swirl"), node("span", vitals.concentration));
@@ -275,11 +283,21 @@ function dmCharacterSections(vitals, details, {folded = false, withVitals = true
   const unpair = document.getElementById("dm-owlbear-disconnect");
   const help = panel.querySelector(".dm-owlbear-help");
   const helpMarkup = help.innerHTML;
-  async function call(action) {
-    const response = await fetch(url + "/" + action, {method:"POST", cache:"no-store", referrerPolicy:"no-referrer"});
+  async function call(action, body) {
+    const response = await fetch(url + "/" + action, {method:"POST", cache:"no-store", referrerPolicy:"no-referrer",
+      ...(body ? {headers:{"content-type":"application/json"}, body:JSON.stringify(body)} : {})});
     if (!response.ok) throw new Error(await response.text());
     return response.json();
   }
+  // R98: HP on tokens lives in Settings; the helper passes it to the extension. Sent again
+  // whenever the helper's copy differs, such as after a helper restart.
+  const markers = () => ({bloodied: dmSettings.get("tokenBloodied"), hp_bars: dmSettings.get("tokenHpBars")});
+  async function syncMarkers(link) {
+    const want = markers();
+    if (link.markers && link.markers.bloodied === want.bloodied && link.markers.hp_bars === want.hp_bars) return;
+    try { await call("owlbear_markers", want); } catch {}
+  }
+  document.addEventListener("dm-settings-change", () => { if (!stopped) call("owlbear_markers", markers()).catch(() => {}); });
   function show(link) {
     panel.hidden = false;
     code.textContent = link.code;
@@ -296,7 +314,11 @@ function dmCharacterSections(vitals, details, {folded = false, withVitals = true
   let stopped = false;
   async function refresh() {
     if (stopped) return;
-    try { show(await call("owlbear")); }
+    try {
+      const link = await call("owlbear");
+      show(link);
+      await syncMarkers(link);
+    }
     catch (error) {
       // Player rooms and older helpers have no Owlbear link: keep the panel hidden.
       if (/DM rooms|unavailable/i.test(error.message)) { stopped = true; panel.hidden = true; }

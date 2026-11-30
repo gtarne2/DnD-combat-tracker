@@ -125,7 +125,8 @@ pub(super) enum LogEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         what: Option<String>,
     },
-    /// HP an enemy regained, or healing a player received (R94).
+    /// HP an enemy regained, or healing a player received (R94). `temp` marks temporary HP
+    /// one player gave another (R101).
     Heal {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         by: Option<Named>,
@@ -133,6 +134,8 @@ pub(super) enum LogEvent {
         amount: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         what: Option<String>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        temp: bool,
     },
     /// An enemy dropped to 0 HP.
     Down {
@@ -151,6 +154,10 @@ pub(super) struct LogEntry {
     pub round: u32,
     #[serde(flatten)]
     pub event: LogEvent,
+}
+
+fn is_false(value: &bool) -> bool {
+    !value
 }
 
 /// Entries kept for one fight.
@@ -172,8 +179,15 @@ impl LogEntry {
                 to,
                 amount,
                 what,
-            } => json!({"kind": "heal", "by": by.as_ref().map(named), "to": named(to),
-                "amount": amount, "what": what}),
+                temp,
+            } => {
+                let mut heal = json!({"kind": "heal", "by": by.as_ref().map(named), "to": named(to),
+                    "amount": amount, "what": what});
+                if *temp {
+                    heal["temp"] = json!(true);
+                }
+                heal
+            }
             LogEvent::Down { who, by } => {
                 json!({"kind": "down", "who": named(who), "by": by.as_ref().map(named)})
             }

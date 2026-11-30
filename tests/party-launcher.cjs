@@ -76,7 +76,7 @@ async function pageFor(name,info,{localOnly=false,waitForHeartbeat=false}={}) {
   // also count rows, so players join only when a scenario seats them, unless it asks for
   // automatic seating.
   if (name === "dm") await profile.addInitScript(autoSeat => {
-    try { if (!localStorage.getItem("aurora-dm-settings-v1")) localStorage.setItem("aurora-dm-settings-v1", JSON.stringify({openMore:true, autoSeat})); } catch {}
+    try { if (!localStorage.getItem("aurora-dm-settings-v1")) localStorage.setItem("aurora-dm-settings-v1", JSON.stringify({openMore:true, autoSeat, autoRoll:autoSeat})); } catch {}
   }, process.argv.includes("--auto-seat"));
   const page=await profile.newPage();
   // Exercise the copy button without replacing the Windows user's clipboard.

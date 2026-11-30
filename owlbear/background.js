@@ -189,16 +189,20 @@ function createMenus() {
       });
     },
   });
+  // R98: Owlbear keeps extension entries in the token bar's ⋯ menu (right-clicking a token
+  // opens it directly), so Damage or heal is an amount box right in that menu: type, then
+  // Damage or Heal, with no pop-up in between.
   OBR.contextMenu.create({
     id: "com.aurora-tracker/hp",
     icons: [{
-      icon: `${BASE}icon.svg`,
+      icon: `${BASE}icon-hp.svg`,
       label: "Damage or heal",
       filter: { roles: ["GM"], max: 1, every: [
         { key: ["metadata", LINK], value: undefined, operator: "!=" },
         { key: ["metadata", LINK, "kind"], value: "companion", operator: "!=" },
       ] },
     }],
+    embed: { url: `${BASE}hp.html?embed=1`, height: 76 },
     onClick(context, elementId) {
       const link = context.items[0].metadata[LINK];
       OBR.popover.open({
