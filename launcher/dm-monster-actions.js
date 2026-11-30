@@ -199,7 +199,9 @@ function setupMonsterActions(el, change, selectRow) {
     const newEncounter = room?.room_id !== state.room_id || room?.combat.id !== board.id;
     currentId = current?.id;
     room = state;
-    const nextRow = selected?.enemy ? selected : current?.enemy ? current : null;
+    // A selected player shows only their own details (playtest 5). The selection moves to an
+    // enemy when its turn starts, and "Show current enemy" jumps back from another enemy.
+    const nextRow = selected ? (selected.enemy ? selected : null) : current?.enemy ? current : null;
     const rowChanged = nextRow?.id !== row?.id || newEncounter;
     row = nextRow;
     const actions = row?.actions;

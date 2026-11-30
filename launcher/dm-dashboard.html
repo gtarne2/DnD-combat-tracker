@@ -20,8 +20,10 @@
     </fieldset>
     <fieldset class="dm-settings-group">
       <legend>Players</legend>
-      <label><input type="checkbox" data-dm-setting="autoSeat"> Add connected players to the encounter automatically</label>
-      <p class="dm-waiting-hint">Each player is seated with a d20 plus their shared initiative bonus. They can replace it with their own roll from their sheet. A player you remove stays out of that encounter.</p>
+      <label><input type="checkbox" data-dm-setting="autoSeat"> Add connected players to each encounter automatically</label>
+      <p class="dm-waiting-hint">Connected players are part of every fight unless you remove them. A player you remove stays out of that encounter.</p>
+      <label><input type="checkbox" data-dm-setting="autoRoll"> Roll players' initiative for them</label>
+      <p class="dm-waiting-hint">When on, each player is seated with a d20 plus their initiative bonus, and can replace it with their own roll. When off, players roll and send it from their sheet, and Start asks before going ahead without them.</p>
     </fieldset>
     <fieldset class="dm-settings-group">
       <legend>Layout</legend>
@@ -58,21 +60,16 @@
         <button data-edit="start" class="dm-secondary"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg><span>Start / resume encounter</span></button>
         <button data-edit="end" class="dm-danger"><svg class="icon" aria-hidden="true"><use href="#gi-stop-sign"/></svg><span>End encounter</span></button>
       </div>
-      <div id="dm-difficulty" class="dm-difficulty" hidden>
-        <p id="dm-difficulty-line" class="dm-difficulty-line" role="status"></p>
-        <details class="dm-difficulty-more"><summary>Party and rules</summary>
-          <label>Party level <input id="dm-party-level" type="number" min="1" max="20" value="1"></label>
-          <label>Players <input id="dm-party-size" type="number" min="1" max="12" placeholder="auto"></label>
-          <label>Rules <select id="dm-difficulty-rules"><option value="auto">Match the monster packs</option><option value="2014">2014 DMG</option><option value="2024">2024 DMG</option></select></label>
-          <p id="dm-difficulty-detail" class="dm-waiting-hint"></p>
-        </details>
+      <div id="dm-start-check" class="dm-start-check" role="alert" hidden>
+        <p id="dm-start-check-text"></p>
+        <div class="dm-controls"><button type="button" id="dm-start-anyway" class="dm-secondary">Roll for them and start</button><button type="button" id="dm-start-wait">Wait</button></div>
       </div>
       <ul id="dm-concentration" class="dm-concentration" aria-live="polite" hidden></ul>
       <ol id="dm-turns" class="dm-turns" aria-hidden="true"></ol>
       <p class="dm-turns-empty" id="dm-turns-empty">No combatants yet. Players appear here when they join the room. Add enemies from the Monster library.</p>
       <section class="dm-waiting" id="dm-waiting" aria-labelledby="dm-waiting-title" hidden>
         <h3 id="dm-waiting-title">Not in the order yet</h3>
-        <p class="dm-waiting-hint">Players can roll from their sheet, or enter the number they rolled at the table.</p>
+        <p class="dm-waiting-hint" id="dm-waiting-hint">Players can roll from their sheet, or enter the number they rolled at the table.</p>
         <ul id="dm-waiting-list"></ul>
       </section>
       <label class="dm-order-picker"><span>Turn order</span> <select id="dm-order"></select></label>
@@ -83,6 +80,16 @@
         <button data-edit="reveal"><svg class="icon" aria-hidden="true"><use href="#gi-eyeball"/></svg><span class="dm-label">Reveal</span></button>
         <button data-edit="reveal_group" hidden><svg class="icon" aria-hidden="true"><use href="#gi-eyeball"/></svg><span class="dm-label">Reveal all</span></button>
       </div>
+      <details id="dm-difficulty" class="dm-difficulty" hidden>
+        <summary><span class="dm-difficulty-label">Difficulty</span> <span id="dm-difficulty-line" class="dm-difficulty-line" role="status"></span></summary>
+        <div class="dm-difficulty-more">
+          <p id="dm-difficulty-xp" class="dm-waiting-hint"></p>
+          <label>Party level <input id="dm-party-level" type="number" min="1" max="20" value="1"></label>
+          <label>Players <input id="dm-party-size" type="number" min="1" max="12" placeholder="auto"></label>
+          <label>Rules <select id="dm-difficulty-rules"><option value="auto">Match the monster packs</option><option value="2014">2014 DMG</option><option value="2024">2024 DMG</option></select></label>
+          <p id="dm-difficulty-detail" class="dm-waiting-hint"></p>
+        </div>
+      </details>
       <details class="dm-more" id="dm-more-enemy">
         <summary>More enemy and turn options</summary>
         <div class="dm-toolbar" role="group" aria-label="More enemy options">
