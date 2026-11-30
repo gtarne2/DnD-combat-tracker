@@ -1600,12 +1600,14 @@ impl Fight {
         );
     }
 
+    /// Healing or temporary HP one player sends another (R94, R98).
     pub(super) fn log_heal_offer(
         &mut self,
         sender: Uuid,
         recipient: Uuid,
         amount: u32,
         source: &str,
+        temp: bool,
     ) {
         if !self.running {
             return;
@@ -1627,6 +1629,7 @@ impl Fight {
                 to,
                 amount,
                 what,
+                temp,
             },
         );
     }
@@ -2027,6 +2030,7 @@ impl Fight {
                         to,
                         amount: *amount,
                         what: None,
+                        temp: false,
                     }
                 } else {
                     LogEvent::Damage {
@@ -2180,6 +2184,7 @@ impl Fight {
                                 to,
                                 amount: after - before,
                                 what: None,
+                                temp: false,
                             },
                         );
                     }

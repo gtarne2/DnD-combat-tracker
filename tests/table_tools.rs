@@ -581,3 +581,41 @@ fn prepared_fights_load_with_the_seated_players() {
     );
     assert_eq!(view(&t.service, t.room, HOST)["saves"], json!([]));
 }
+
+/// R98: healing and temporary HP one player sends another join the fight log, temp HP marked.
+#[test]
+fn temporary_hp_offers_join_the_fight_log() {
+    let mut t = table();
+    let wren: Uuid = serde_json::from_value(t.wren_member.clone()).unwrap();
+    for effect in [
+        json!({"kind":"temporary_hp","amount":7}),
+        json!({"kind":"healing","amount":5}),
+    ] {
+        t.service
+            .execute(
+                PLAYER,
+                &command(
+                    t.room,
+                    Send {
+                        action_id: Uuid::new_v4(),
+                        recipient: wren,
+                        source: "Inspiring Leader".into(),
+                        effect: serde_json::from_value(effect).unwrap(),
+                    },
+                ),
+            )
+            .unwrap();
+    }
+    let log = view(&t.service, t.room, HOST)["log"].clone();
+    let has = |f: &dyn Fn(&Value) -> bool| log.as_array().unwrap().iter().any(f);
+    assert!(has(&|e| e["kind"] == "heal"
+        && e["amount"] == 7
+        && e["temp"] == true
+        && e["by"]["name"] == "Lark"
+        && e["to"]["name"] == "Wren"));
+    assert!(has(&|e| e["kind"] == "heal"
+        && e["amount"] == 5
+        && e.get("temp").is_none()
+        && e["by"]["name"] == "Lark"));
+    let _ = &t.lark_member;
+}

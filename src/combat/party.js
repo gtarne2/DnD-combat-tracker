@@ -688,7 +688,7 @@ function fightRecap(log) {
   const party = new Map();
   const person = named => {
     const key = named.member_id || named.id;
-    if (!party.has(key)) party.set(key, {name: named.name, dealt: 0, taken: 0, healed: 0, regained: 0, best: null, downs: [], spells: [], reactions: []});
+    if (!party.has(key)) party.set(key, {name: named.name, dealt: 0, taken: 0, healed: 0, temp: 0, regained: 0, best: null, downs: [], spells: [], reactions: []});
     return party.get(key);
   };
   const defeated = [];
@@ -709,6 +709,9 @@ function fightRecap(log) {
         if (entry.by?.enemy) enemies.set(entry.by.name, (enemies.get(entry.by.name) || 0) + entry.amount);
         else if (!entry.by) otherToParty += entry.amount;
       }
+    } else if (entry.kind === "heal" && entry.temp) {
+      // Temporary HP a player gave another (R98). It isn't HP regained.
+      if (entry.by && !entry.by.enemy && !entry.to.enemy) person(entry.by).temp += entry.amount;
     } else if (entry.kind === "heal") {
       if (!entry.to.enemy) person(entry.to).regained += entry.amount;
       // Healing yourself shows only as HP regained.
@@ -735,6 +738,7 @@ function fightRecap(log) {
     if (who.downs.length) parts.push("finished " + count(who.downs));
     if (who.taken) parts.push("took " + who.taken);
     if (who.healed) parts.push("healed " + who.healed);
+    if (who.temp) parts.push("gave " + who.temp + " temp HP");
     if (who.regained) parts.push("regained " + who.regained + " HP");
     if (who.spells.length) parts.push("cast " + count(who.spells));
     if (who.reactions.length) parts.push("reacted with " + count(who.reactions));
@@ -743,5 +747,248 @@ function fightRecap(log) {
   if (unattributed) lines.push("Other damage to enemies: " + unattributed);
   if (enemies.size) lines.push("Enemy damage to the party: " + [...enemies].sort((a, b) => b[1] - a[1]).map(([name, n]) => name + " " + n).join(" · "));
   if (otherToParty) lines.push("Other damage to the party: " + otherToParty);
-  return {rounds, defeated, people, lines, text: lines.join("\n")};
+  return {rounds, defeated, people, enemyDamage, enemies: [...enemies].sort((a, b) => b[1] - a[1]), lines, text: lines.join("\n")};
 }
+
+// End-of-fight pop-up (R98): the recap as award tiles and a party table with the top value in
+// each column marked, over a short burst of confetti. Shared by the DM dashboard and the player
+// sheet. Esc, Close or a click outside the card dismisses it.
+const recapPopup = (() => {
+  let dialog, confettiStop = () => {};
+  const STYLE = `
+#recap-popup { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; overflow: hidden; color: var(--text, #f0f4f9); }
+#recap-popup[open] { display: grid; place-items: center; }
+#recap-popup::backdrop { background: rgb(5 9 15 / .72); }
+#recap-popup canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.recap-card { position: relative; width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 18px 20px 16px;
+  border: 1px solid #52647b; border-radius: 12px; background: var(--panel, #131c28); box-shadow: 0 24px 70px rgb(0 0 0 / .6);
+  animation: recap-in .28s cubic-bezier(.2, .8, .3, 1.2); }
+@keyframes recap-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+#recap-popup .recap-card > header { display: block; position: static; text-align: center; margin: 0 0 14px; padding: 0; border: 0; background: none; }
+#recap-popup .recap-card h2 { display: block; margin: 0; text-align: center; font: 600 26px var(--serif, Georgia, serif); color: var(--gold, #efc576); letter-spacing: .01em; }
+.recap-card header p { margin: 4px 0 0; color: var(--muted, #b9c7d7); }
+.recap-awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.recap-awards li { padding: 8px 10px; border: 1px solid var(--line, #354458); border-radius: 9px; background: var(--well, #0f1722); }
+.recap-awards .recap-award-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted, #b9c7d7); }
+.recap-awards strong { display: block; font-size: 15px; margin-top: 2px; overflow-wrap: anywhere; }
+.recap-awards .recap-award-value { font: 600 22px/1.2 var(--serif, Georgia, serif); color: var(--gold, #efc576); font-variant-numeric: tabular-nums; }
+.recap-awards .recap-award-note { display: block; font-size: 12px; color: var(--muted, #b9c7d7); overflow-wrap: anywhere; }
+.recap-awards li[data-tone=hurt] .recap-award-value { color: var(--red, #ef7b70); }
+.recap-awards li[data-tone=heal] .recap-award-value { color: var(--green, #79d39a); }
+.recap-awards li[data-tone=foe] .recap-award-value { color: var(--violet, #b9a2f5); }
+.recap-table-wrap { overflow-x: auto; border: 1px solid var(--line, #354458); border-radius: 9px; }
+.recap-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.recap-table th, .recap-table td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line, #354458); }
+.recap-table tr:last-child td { border-bottom: 0; }
+.recap-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted, #b9c7d7); background: var(--well, #0f1722); }
+.recap-table th:first-child, .recap-table td:first-child { text-align: left; }
+.recap-table td:first-child { font-weight: 600; white-space: normal; }
+.recap-table td.recap-zero { color: var(--faint, #8797ab); }
+.recap-bar { display: block; height: 3px; margin-top: 3px; margin-left: auto; border-radius: 2px; background: #4b5f74; }
+.recap-table td.recap-top { color: var(--gold, #efc576); font-weight: 700; background: rgb(239 197 118 / .1); }
+.recap-table td.recap-top .recap-bar { background: var(--gold, #efc576); }
+.recap-table td.recap-top[data-tone=hurt] { color: var(--red, #ef7b70); background: rgb(239 123 112 / .1); }
+.recap-table td.recap-top[data-tone=hurt] .recap-bar { background: var(--red, #ef7b70); }
+.recap-table td.recap-top[data-tone=heal] { color: var(--green, #79d39a); background: rgb(121 211 154 / .1); }
+.recap-table td.recap-top[data-tone=heal] .recap-bar { background: var(--green, #79d39a); }
+.recap-table td.recap-top::before { content: "★ "; font-size: 11px; }
+.recap-extra { margin: 10px 0 0; font-size: 13px; color: var(--muted, #b9c7d7); }
+.recap-extra b { color: var(--text, #f0f4f9); font-weight: 600; }
+.recap-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.recap-actions button { padding: 6px 14px; }
+.recap-actions button.recap-close { border-color: var(--gold, #efc576); color: var(--gold, #efc576); }
+@media (prefers-reduced-motion: reduce) { .recap-card { animation: none; } }
+`;
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function setup() {
+    if (dialog) return dialog;
+    const style = element("style", STYLE);
+    style.id = "recap-popup-style";
+    document.head.append(style);
+    dialog = element("dialog");
+    dialog.id = "recap-popup";
+    dialog.setAttribute("aria-labelledby", "recap-popup-title");
+    // A click on the dimmed area around the card closes it.
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => confettiStop());
+    document.body.append(dialog);
+    return dialog;
+  }
+  const names = list => list.length > 2 ? list.slice(0, -1).join(", ") + " and " + list.at(-1) : list.join(" and ");
+  // Everyone tied for the top of a measure, or none when nobody scored.
+  function leaders(people, value) {
+    const best = Math.max(0, ...people.map(value));
+    return best > 0 ? {best, who: people.filter(who => value(who) === best)} : null;
+  }
+  function awards(recap) {
+    const people = recap.people;
+    const tiles = [];
+    const add = (label, top, note, tone) => top && tiles.push({label, name: names(top.who.map(who => who.name)), value: top.best, note, tone});
+    add("Most damage dealt", leaders(people, who => who.dealt));
+    const hit = leaders(people, who => who.best?.amount || 0);
+    if (hit) {
+      const best = hit.who[0].best;
+      add("Biggest hit", hit, hit.who.length === 1 ? (best.what ? best.what + " on " : "on ") + best.to : "");
+    }
+    add("Most finishing blows", leaders(people, who => who.downs.length));
+    add("Took the most damage", leaders(people, who => who.taken), "", "hurt");
+    const healer = leaders(people, who => who.healed + who.temp);
+    if (healer) {
+      const one = healer.who.length === 1 ? healer.who[0] : null;
+      add("Top healer", healer, one && one.healed && one.temp ? one.healed + " healing + " + one.temp + " temp HP" : one?.temp ? "temp HP" : "", "heal");
+    }
+    if (recap.enemies?.length) {
+      const [name, amount] = recap.enemies[0];
+      tiles.push({label: "Hardest-hitting foe", name, value: amount, note: "damage to the party", tone: "foe"});
+    }
+    return tiles;
+  }
+  const COLUMNS = [
+    ["Damage dealt", who => who.dealt],
+    ["Biggest hit", who => who.best?.amount || 0],
+    ["Finishing blows", who => who.downs.length],
+    ["Damage taken", who => who.taken, "hurt"],
+    ["Healing given", who => who.healed, "heal"],
+    ["Temp HP given", who => who.temp, "heal"],
+    ["HP regained", who => who.regained, "heal"],
+    ["Spells", who => who.spells.length],
+    ["Reactions", who => who.reactions.length],
+  ];
+  function table(people) {
+    const columns = COLUMNS.filter(([, value]) => people.some(who => value(who) > 0));
+    if (!people.length || !columns.length) return null;
+    const head = element("tr");
+    head.append(element("th", "Player"), ...columns.map(([label]) => {
+      const cell = element("th", label);
+      cell.scope = "col";
+      return cell;
+    }));
+    const body = columns.map(([, value]) => Math.max(...people.map(value)));
+    const rows = people.map(who => {
+      const row = element("tr");
+      row.append(element("td", who.name), ...columns.map(([label, value, tone], i) => {
+        const amount = value(who);
+        const cell = element("td", String(amount), amount ? "" : "recap-zero");
+        if (amount && amount === body[i]) {
+          cell.classList.add("recap-top");
+          if (tone) cell.dataset.tone = tone;
+          cell.title = "Most " + label.toLowerCase();
+        }
+        if (amount) {
+          const bar = element("span", null, "recap-bar");
+          bar.style.width = Math.max(8, Math.round(amount / body[i] * 100)) + "%";
+          cell.append(bar);
+        }
+        return cell;
+      }));
+      return row;
+    });
+    const wrap = element("div", null, "recap-table-wrap");
+    const grid = element("table", null, "recap-table");
+    const thead = element("thead"), tbody = element("tbody");
+    thead.append(head);
+    tbody.append(...rows);
+    grid.append(thead, tbody);
+    wrap.append(grid);
+    return wrap;
+  }
+  // A light burst from the top of the screen that falls for a few seconds and stops.
+  function confetti(canvas) {
+    confettiStop();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const scale = window.devicePixelRatio || 1;
+    const width = canvas.width = innerWidth * scale, height = canvas.height = innerHeight * scale;
+    const colors = ["#efc576", "#8bdfc2", "#b9a2f5", "#ef7b70", "#79d39a", "#f4ebd6"];
+    const pieces = Array.from({length: 140}, () => ({
+      x: width * (.15 + Math.random() * .7), y: -Math.random() * height * .4,
+      vx: (Math.random() - .5) * 5 * scale, vy: (2 + Math.random() * 3) * scale,
+      size: (5 + Math.random() * 6) * scale, turn: Math.random() * 6, spin: (Math.random() - .5) * .3,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    const start = performance.now();
+    let frame, last = start;
+    const draw = now => {
+      const age = now - start;
+      // Steps are per 60 Hz frame, so fast and slow screens fall at the same speed.
+      const step = Math.min(3, (now - last) / 16.7);
+      last = now;
+      context.clearRect(0, 0, width, height);
+      context.globalAlpha = age < 2600 ? 1 : Math.max(0, 1 - (age - 2600) / 900);
+      for (const p of pieces) {
+        p.x += p.vx * step; p.y += p.vy * step; p.vx *= .99 ** step; p.vy += .05 * scale * step; p.turn += p.spin * step;
+        context.save();
+        context.translate(p.x, p.y);
+        context.rotate(p.turn);
+        context.fillStyle = p.color;
+        context.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2 * Math.abs(Math.cos(p.turn * 2)) + 1);
+        context.restore();
+      }
+      if (age < 3500) frame = requestAnimationFrame(draw);
+      else context.clearRect(0, 0, width, height);
+    };
+    frame = requestAnimationFrame(draw);
+    confettiStop = () => { cancelAnimationFrame(frame); context.clearRect(0, 0, width, height); };
+  }
+  // actions: [{label, run}] buttons beside Close, such as Copy or Add to Journal.
+  function show(recap, {actions = [], celebrate = true} = {}) {
+    if (!recap) return;
+    const host = setup();
+    const canvas = element("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    const card = element("div", null, "recap-card");
+    const header = element("header");
+    const title = element("h2", "Fight complete");
+    title.id = "recap-popup-title";
+    header.append(title, element("p", recap.lines[0]));
+    card.append(header);
+    const tiles = awards(recap);
+    if (tiles.length) {
+      const list = element("ul", null, "recap-awards");
+      list.append(...tiles.map(tile => {
+        const item = element("li");
+        if (tile.tone) item.dataset.tone = tile.tone;
+        item.append(element("span", tile.label, "recap-award-label"), element("strong", tile.name),
+          element("span", String(tile.value), "recap-award-value"));
+        if (tile.note) item.append(element("span", tile.note, "recap-award-note"));
+        return item;
+      }));
+      card.append(list);
+    }
+    const grid = table(recap.people);
+    if (grid) card.append(grid);
+    const extra = (label, text) => {
+      const line = element("p", null, "recap-extra");
+      line.append(element("b", label + ": "), text);
+      card.append(line);
+    };
+    const tally = new Map();
+    for (const name of recap.defeated) tally.set(name, (tally.get(name) || 0) + 1);
+    if (tally.size) extra("Defeated", [...tally].map(([name, n]) => n > 1 ? name + " ×" + n : name).join(", "));
+    if (recap.enemies?.length > 1) extra("Enemy damage to the party", recap.enemies.map(([name, n]) => name + " " + n).join(" · "));
+    const bar = element("div", null, "recap-actions");
+    for (const action of actions) {
+      const button = element("button", action.label);
+      button.type = "button";
+      button.onclick = () => action.run(button);
+      bar.append(button);
+    }
+    const close = element("button", "Close", "recap-close");
+    close.type = "button";
+    close.onclick = () => host.close();
+    bar.append(close);
+    card.append(bar);
+    host.replaceChildren(canvas, card);
+    if (!host.open) host.showModal();
+    close.focus();
+    if (celebrate) confetti(canvas);
+  }
+  return {show, close: () => dialog?.open && dialog.close(), isOpen: () => Boolean(dialog?.open)};
+})();
+
