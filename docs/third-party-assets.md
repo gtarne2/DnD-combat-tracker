@@ -15,6 +15,8 @@ The player sheet also draws icons with CSS masks from data URIs defined as `--gi
 
 The dashboard footer shows the credit. Keep this table and the footer in step when adding icons.
 
+The icons in `icons/` (R97: conditions, damage types, concentration, rests, death saves) are not third-party. They were drawn for this project in a style like [Lucide](https://lucide.dev) (24×24, 2px round stroke) but copy no Lucide paths, so they need no credit.
+
 ## Design references
 
 The layout takes ideas, not code or art, from Owlbear Rodeo's initiative tracker (current-turn highlight and compact rows), Foundry VTT's dnd5e sheets and DiceCloud (HP bars and stat chips), and the classic printed stat block (parchment card with rules and ability grid).

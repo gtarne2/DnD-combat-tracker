@@ -32,6 +32,18 @@ function setupDmInitiative(request, refresh) {
     svg.append(use);
     return svg;
   };
+  // R97: our own stroke icons (icons/*.svg, drawn by CSS masks) for the 5e conditions.
+  const CONDITION_ICONS = new Set(["blinded","charmed","deafened","exhaustion","frightened","grappled","incapacitated","invisible","paralyzed","petrified","poisoned","prone","restrained","stunned","unconscious","concentrating"]);
+  const conditionIcon = name => {
+    let key = String(name || "").trim().toLowerCase().split(/[\s(·]/)[0];
+    if (key === "concentrating") key = "concentration";
+    else if (key === "death-save") key = "death-save";
+    else if (!CONDITION_ICONS.has(key)) return null;
+    const mark = make("span", null, "ri");
+    mark.dataset.icon = key;
+    mark.setAttribute("aria-hidden", "true");
+    return mark;
+  };
   function meter(current, max) {
     const track = make("span", null, "dm-hp-meter");
     const fill = make("span", null, "dm-hp-fill");
@@ -214,9 +226,14 @@ function setupDmInitiative(request, refresh) {
         card.append(stats);
         const tags = make("div", null, "dm-tags");
         const dying = dmDeathSaves(vitals);
-        if (dying) tags.append(make("span", dying, "dm-tag dm-dying"));
-        for (const condition of vitals.conditions || []) tags.append(make("span", condition, "dm-tag dm-condition"));
-        if (vitals.concentration) tags.append(make("span", "Concentrating · " + vitals.concentration, "dm-tag dm-concentration"));
+        const iconTag = (mark, text, className) => {
+          const tag = make("span", null, className);
+          tag.append(...[mark, text].filter(Boolean));
+          return tag;
+        };
+        if (dying) tags.append(iconTag(conditionIcon("death-save"), dying, "dm-tag dm-dying"));
+        for (const condition of vitals.conditions || []) tags.append(iconTag(conditionIcon(condition), condition, "dm-tag dm-condition"));
+        if (vitals.concentration) tags.append(iconTag(conditionIcon("concentrating"), "Concentrating · " + vitals.concentration, "dm-tag dm-concentration"));
         if (tags.childElementCount) card.append(tags);
       }
       const details = member?.inspection?.details;
@@ -247,7 +264,7 @@ function setupDmInitiative(request, refresh) {
         remove.disabled = busy;
         remove.setAttribute("aria-label", "Clear " + condition);
         remove.onclick = () => setConditions(row, conditionList(enemy).filter(c => c !== condition));
-        tag.append(make("span", condition), remove);
+        tag.append(...[conditionIcon(condition), make("span", condition), remove].filter(Boolean));
         tags.append(tag);
       }
       card.append(tags);
@@ -335,6 +352,8 @@ function setupDmInitiative(request, refresh) {
     const tags = make("div", null, "dm-tags dm-timers");
     for (const timer of row.enemy.timers || []) {
       const tag = make("span", null, "dm-tag dm-condition dm-timer" + (timer.remaining ? "" : " dm-timer-ended"));
+      const mark = conditionIcon(timer.name);
+      if (mark) tag.append(mark);
       tag.append(make("span", timerLabel(timer, rows)));
       const remove = make("button", "×", "dm-timer-remove");
       remove.type = "button";
@@ -364,7 +383,8 @@ function setupDmInitiative(request, refresh) {
     const quick = make("div", null, "dm-condition-picks");
     const have = new Set(conditionList(row.enemy).map(c => c.toLowerCase()));
     for (const name of QUICK_CONDITIONS) {
-      const pick = make("button", name, "dm-condition-pick");
+      const pick = make("button", null, "dm-condition-pick");
+      pick.append(conditionIcon(name), name);
       pick.type = "button";
       pick.disabled = busy;
       const on = have.has(name.toLowerCase());
