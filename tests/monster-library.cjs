@@ -121,14 +121,18 @@ module.exports = async function monsterLibrary({launch,pageFor,open,api}) {
     await wait(async () => (await board()).rows.length===0,"New encounter is empty");
   }
 
-  await button("Add enemy").click();
-  await el("#dm-enemy-form").getByLabel("Private name").fill("Paper sentinel");
-  await el("#dm-enemy-form").getByLabel("Action notes").fill("Folds its arms.");
-  await button("Save enemy").click();
-  await el("#dm-enemy").waitFor({state:"hidden"});
+  // R98: a custom enemy needs only a name; unsaved, it stays out of the library.
+  await button("Custom enemy").click();
+  await el("#dm-custom-form").getByLabel("Name",{exact:true}).fill("Paper sentinel");
+  await el("#dm-custom-form").locator("summary").click();
+  await el("#dm-custom-form").getByLabel("Notes").fill("Folds its arms.");
+  await button("Add to encounter").click();
+  await el("#dm-custom").waitFor({state:"hidden"});
   const handEntered = (await board()).rows;
   assert.equal(handEntered.length,1);
-  assert.equal(handEntered[0].enemy.template,undefined);
+  assert.equal(handEntered[0].enemy.template.pack.id,"my-enemies");
+  assert.equal(handEntered[0].enemy.template.monster.stats.notes,"Folds its arms.");
+  assert.equal(handEntered[0].enemy.max_hp,null);
   await saveRoster("P06 sentinel");
   await newEncounter();
 

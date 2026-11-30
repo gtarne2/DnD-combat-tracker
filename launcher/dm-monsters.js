@@ -153,6 +153,9 @@ function compareChallenge(left, right) {
   return left.localeCompare(right);
 }
 
+// R98: the local pack that holds the DM's own enemies.
+const CUSTOM_PACK = {id:"my-enemies", edition:"Custom", source:"My enemies", attribution:"Made by the DM for this table.", source_version:null};
+
 function setupMonsterLibrary(request, addToEncounter) {
   const el = id => document.getElementById(id);
   const library = el("dm-monster-library");
@@ -501,7 +504,9 @@ function setupMonsterLibrary(request, addToEncounter) {
   };
 
   el("monster-new").onclick = () => openTemplate(loaded);
-  el("monster-edit").onclick = () => openTemplate(entry().source,monster());
+  // Custom enemies open in their own short form rather than the JSON editor (R98).
+  el("monster-edit").onclick = () => entry().source.pack.info.id === CUSTOM_PACK.id
+    ? openCustom(monster(), entry().source) : openTemplate(entry().source,monster());
   submit(templateForm, async () => {
     const f = templateForm.elements;
     const stats = JSON.parse(f.details.value);
@@ -576,4 +581,181 @@ function setupMonsterLibrary(request, addToEncounter) {
       } else library.close();
     } else throw new Error(el("dm-initiative-status").textContent || "Encounter unavailable.");
   });
+
+  // R98: custom enemies. A name is enough; max HP, AC, initiative and a few attacks are optional.
+  // Each one becomes an ordinary monster template, so it gets the same rows, grouping,
+  // numbering, monster actions and Owlbear token as a library monster. "Save to My enemies"
+  // keeps the template in a local pack for the library and prepared fights.
+  const customDialog = el("dm-custom"), customForm = el("dm-custom-form");
+  const customAttacks = el("dm-custom-attacks");
+  const customStatus = customForm.querySelector("[role=status]");
+  let customOriginal = null;
+  const DICE = /^\s*(\d{1,3})\s*[dD]\s*(\d{1,4})\s*(?:([+-])\s*(\d{1,5}))?\s*$/;
+  // The same bounds as the pack validator: 1-100 dice of 2-1000 sides, a modifier up to 10,000.
+  function parseDamage(text) {
+    const value = text.trim();
+    if (!value) return null;
+    if (/^\d{1,5}$/.test(value)) return {dice:null, average:Number(value)};
+    const m = value.match(DICE);
+    if (!m || +m[1] < 1 || +m[1] > 100 || +m[2] < 2 || +m[2] > 1000 || m[4] && +m[4] > 10000)
+      throw new Error("Write damage like 2d6+3, or a plain number.");
+    return {dice:m[1] + "d" + m[2] + (m[3] ? m[3] + m[4] : ""), average:null};
+  }
+  const describe = attack => {
+    const hit = Number.isInteger(attack.bonus) ? (attack.bonus >= 0 ? "+" : "") + attack.bonus + " to hit. " : "";
+    const damage = attack.damage ? "Hit: " + (attack.damage.dice || attack.damage.average) + " " + attack.type + " damage." : "";
+    return [hit + damage, attack.note].map(t => t.trim()).filter(Boolean).join(" ") || "Resolve at the table.";
+  };
+  function attackRow(values = {}) {
+    const row = document.createElement("div");
+    row.className = "dm-custom-attack";
+    const field = (label, input) => {
+      const wrap = document.createElement("label");
+      wrap.append(label, input);
+      return wrap;
+    };
+    const input = (name, attrs) => Object.assign(document.createElement("input"), {name, ...attrs});
+    const name = input("attack_name", {maxLength:120, placeholder:"Claw", value:values.name || ""});
+    const bonus = input("attack_bonus", {type:"number", min:-20, max:40, placeholder:"+5", value:values.bonus ?? ""});
+    const damage = input("attack_damage", {maxLength:40, placeholder:"2d6+3", value:values.damage || ""});
+    const type = document.createElement("select");
+    type.name = "attack_type";
+    type.append(...monsterAssist.DAMAGE_TYPES.map(t => new Option(t, t)));
+    type.value = values.type || "slashing";
+    const note = input("attack_note", {maxLength:400, placeholder:"Reach 10 ft., grapples on a hit…", value:values.note || ""});
+    const remove = Object.assign(document.createElement("button"), {type:"button", textContent:"×", title:"Remove this attack", className:"dm-custom-remove"});
+    remove.setAttribute("aria-label", "Remove this attack");
+    remove.onclick = () => row.remove();
+    row.append(field("Attack", name), field("To hit", bonus), field("Damage", damage), field("Type", type), field("Effect", note), remove);
+    customAttacks.append(row);
+    return row;
+  }
+  el("dm-custom-add-attack").onclick = () => attackRow().querySelector("input").focus();
+
+  async function customPack() {
+    const listed = (await api("list")).some(({info}) => info.id === CUSTOM_PACK.id);
+    return listed ? api("get", CUSTOM_PACK.id) : {revision:null, pack:{schema_version:2, info:CUSTOM_PACK, monsters:[]}};
+  }
+  function customTargets(keepSaved) {
+    const target = customForm.elements.target, chosen = target.value;
+    const fights = [...el("monster-target").options].filter(o => o.value && o.value !== "__new").map(o => o.value);
+    target.replaceChildren(new Option("This encounter", ""), ...fights.map(n => new Option("Prepared fight: " + n, n)),
+      new Option("Nothing, just save it", "__save"));
+    target.value = keepSaved && [...target.options].some(o => o.value === chosen) ? chosen : "";
+    customLabel();
+  }
+  function customLabel() {
+    const f = customForm.elements, label = el("dm-custom-submit").querySelector("span");
+    if (f.target.value === "__save") f.keep.checked = true;
+    label.textContent = f.target.value === "__save" ? "Save" : f.target.value ? "Add to " + f.target.value : "Add to encounter";
+  }
+  customForm.elements.target.onchange = customLabel;
+  customForm.elements.keep.onchange = () => {
+    if (!customForm.elements.keep.checked && customForm.elements.target.value === "__save") customForm.elements.target.value = "";
+    customLabel();
+  };
+
+  function openCustom(original = null, fromLibrary = null) {
+    customOriginal = original;
+    customForm.reset();
+    customAttacks.replaceChildren();
+    customStatus.textContent = "";
+    const f = customForm.elements, stats = original?.stats || {};
+    let keep = false;
+    try { keep = localStorage.getItem("aurora-dm-custom-keep") === "true"; } catch {}
+    f.keep.checked = Boolean(original) || keep;
+    if (original) {
+      f.name.value = original.name;
+      f.max_hp.value = stats.hp ?? "";
+      f.ac.value = stats.defenses?.ac ?? "";
+      f.bonus.value = stats.details?.initiative?.modifier ?? "";
+      f.notes.value = stats.notes || "";
+      for (const action of stats.actions || []) {
+        const damage = action.damage?.[0];
+        const values = {name:action.name, bonus:action.attack_bonus, type:damage?.damage_type,
+          damage:damage ? damage.dice || String(damage.average ?? "") : ""};
+        const generated = describe({...values, damage:damage && {dice:damage.dice, average:damage.average}, bonus:action.attack_bonus, note:""});
+        values.note = action.text.startsWith(generated) ? action.text.slice(generated.length).trim() : action.text;
+        if (values.note === "Resolve at the table.") values.note = "";
+        attackRow(values);
+      }
+      el("dm-custom-more").open = Boolean(stats.actions?.length || stats.notes);
+    } else el("dm-custom-more").open = false;
+    el("dm-custom-title").lastChild.textContent = original ? "Edit " + original.name : "Custom enemy";
+    customTargets(Boolean(fromLibrary));
+    // From the library the DM is building a list, so saving is the point.
+    if (fromLibrary) f.keep.checked = true;
+    if (original) { f.target.value = "__save"; customLabel(); }
+    customDialog.showModal();
+    f.name.focus();
+  }
+  el("dm-custom-open").onclick = () => openCustom();
+  el("monster-custom").onclick = () => openCustom(null, true);
+
+  function customTemplate() {
+    const f = customForm.elements;
+    const number = name => f[name].value === "" ? null : f[name].valueAsNumber;
+    const actions = [...customAttacks.querySelectorAll(".dm-custom-attack")].flatMap((row, index) => {
+      const value = name => row.querySelector("[name=" + name + "]").value;
+      const name = value("attack_name").trim(), note = value("attack_note").trim();
+      const bonus = value("attack_bonus") === "" ? null : Number(value("attack_bonus"));
+      const damage = parseDamage(value("attack_damage")), type = value("attack_type");
+      if (!name && !note && bonus == null && !damage) return [];
+      const action = {id:"attack-" + (index + 1), name:name || "Attack " + (index + 1), text:describe({bonus, damage, type, note})};
+      if (bonus != null) action.attack_bonus = bonus;
+      if (damage) action.damage = [{damage_type:type, ...damage}];
+      return [action];
+    });
+    const bonus = number("bonus");
+    const previous = customOriginal?.stats || {};
+    const stats = {...previous, hp:number("max_hp"), notes:f.notes.value.trim() || null, actions,
+      defenses:{...previous.defenses, ac:number("ac")}};
+    const details = {...previous.details};
+    if (bonus == null) delete details.initiative;
+    else details.initiative = {modifier:bonus, score:null, qualifier:null};
+    if (Object.keys(details).length) stats.details = details; else delete stats.details;
+    return {id:customOriginal?.id, name:f.name.value.trim(), stats};
+  }
+
+  customForm.onsubmit = event => {
+    event.preventDefault();
+    run(customStatus, async () => {
+      const f = customForm.elements;
+      const monster = customTemplate();
+      if (!monster.name) throw new Error("Give the enemy a name.");
+      let revision = crypto.randomUUID();
+      try { localStorage.setItem("aurora-dm-custom-keep", String(f.keep.checked)); } catch {}
+      if (f.keep.checked) {
+        const base = await customPack();
+        // Saving the same name again updates that enemy instead of adding a second copy.
+        const same = base.pack.monsters.find(m => m.id === monster.id)
+          || base.pack.monsters.find(m => m.name.toLowerCase() === monster.name.toLowerCase());
+        monster.id = same?.id || "custom-" + crypto.randomUUID();
+        const pack = {...base.pack, monsters:same ? base.pack.monsters.map(m => m === same ? monster : m) : [...base.pack.monsters, monster]};
+        revision = (await api("save", {pack, expected_revision:base.revision})).revision;
+      } else monster.id = "custom-" + crypto.randomUUID();
+      const target = f.target.value;
+      if (target !== "__save") {
+        const template = {schema_version:2, pack:CUSTOM_PACK, revision, monster};
+        const count = f.count.valueAsNumber || 1;
+        let score = number(f.score);
+        let rolled = "";
+        if (score == null) {
+          const die = monsterAssist.die(20), bonus = monster.stats.details?.initiative?.modifier || 0;
+          score = die + bonus;
+          rolled = " Initiative " + score + " (d20 " + die + (bonus ? (bonus > 0 ? " + " : " − ") + Math.abs(bonus) : "") + ").";
+        }
+        const edit = target ? {kind:"prepare", name:target, template, count, score} : {kind:"add_monsters", template, count, score};
+        if (f.alias.value.trim()) edit.alias = f.alias.value.trim();
+        if (!await addToEncounter(edit)) throw new Error(el("dm-initiative-status").textContent || "Encounter unavailable.");
+        el("dm-initiative-status").textContent = "Added " + (count > 1 ? count + " " : "") + monster.name + (target ? " to " + target : "") + "." + rolled;
+      }
+      customDialog.close();
+      if (library.open) {
+        await reload(CUSTOM_PACK.id, monster.id);
+        status.textContent = (target === "__save" ? "Saved " : "Added ") + monster.name + ".";
+      }
+    }, event.submitter);
+  };
+  function number(input) { return input.value === "" ? null : input.valueAsNumber; }
 }

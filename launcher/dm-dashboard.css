@@ -603,3 +603,29 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .dm-timer-remove:hover:not(:disabled) { background: rgb(255 255 255 / .1); }
 .dm-timer-remove::after { content: ""; position: absolute; inset: -6px -3px; }
 @media (prefers-reduced-motion: reduce) { button:active:not(:disabled) { translate: none; } }
+
+/* R98 custom enemy: a short form, name first, optional attacks folded away. */
+#dm-custom { width: min(720px, calc(100vw - 32px)); }
+#dm-custom-form { display: grid; gap: 12px; padding: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#dm-custom-form > h2, #dm-custom-form > .dm-custom-hint, #dm-custom-form > .dm-custom-name, #dm-custom-form > details,
+#dm-custom-form > .dm-check, #dm-custom-form > .dm-custom-target, #dm-custom-form > .dm-dialog-actions, #dm-custom-form > [role=status] { grid-column: 1 / -1; }
+#dm-custom-form h2 { margin: 0; }
+#dm-custom-form .dm-custom-hint { margin: -4px 0 0; color: var(--muted); font-size: 13px; }
+#dm-custom-form label { display: grid; gap: 4px; font-size: 13px; }
+#dm-custom-form > label > input, #dm-custom-form > label > select, #dm-custom-form details label > input { width: 100%; min-width: 0; box-sizing: border-box; }
+#dm-custom-form .dm-check { display: flex; align-items: center; gap: 8px; }
+#dm-custom-form .dm-dialog-actions { margin-top: 0; }
+#dm-custom-form details { display: grid; gap: 10px; }
+#dm-custom-form details[open] { padding-bottom: 4px; }
+#dm-custom-form details > summary { cursor: pointer; font-size: 13px; }
+#dm-custom-form details > :not(summary) { margin-top: 10px; }
+#dm-custom-form textarea { min-height: 64px; }
+.dm-custom-attacks { display: grid; gap: 8px; }
+.dm-custom-attacks:empty { display: none; }
+.dm-custom-attack { display: grid; grid-template-columns: minmax(0, 1.4fr) 64px minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 6px; align-items: end; }
+.dm-custom-attack input, .dm-custom-attack select { width: 100%; min-width: 0; }
+.dm-custom-remove { min-width: 32px; }
+@media (max-width: 720px) {
+  #dm-custom-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dm-custom-attack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -450,7 +450,7 @@ function setupDmInitiative(request, refresh) {
     const index = board.rows.indexOf(row);
     const allowed = {start:!board.running && board.rows.length, next:board.running, end:board.running,
       move_up:index > 0 && row.score === board.rows[index-1].score, correct:board.running && row,
-      edit:enemy, duplicate:enemy, reveal:enemy, reveal_group:enemy, remove:enemy || Boolean(row?.damage_recipient), group:enemy, add:true,
+      edit:enemy, duplicate:enemy, reveal:enemy, reveal_group:enemy, remove:enemy || Boolean(row?.damage_recipient), group:enemy,
       load:!board.running && board.saves.length, new:!board.running};
     for (const b of panel.querySelectorAll("[data-edit]")) b.disabled = busy || !allowed[b.dataset.edit];
     el("dm-export-encounter").disabled = busy || !board.rows.length;
@@ -488,7 +488,8 @@ function setupDmInitiative(request, refresh) {
     } finally { await refresh(); busy = false; controls(); }
   }
 
-  setupMonsterLibrary(request, change);
+  // Refresh first so an add from a dialog that sat open uses the latest revision.
+  setupMonsterLibrary(request, async edit => { await refresh(); return change(edit); });
   const table = setupDmTable({change, shownName, status});
   // Remember whether the DM keeps the selected enemy's stat block open.
   const statBlockDetails = el("dm-instance-stat-block");
@@ -514,18 +515,19 @@ function setupDmInitiative(request, refresh) {
   panel.addEventListener("click", async event => {
     const kind = event.target.closest("[data-edit]")?.dataset.edit;
     if (!kind || busy) return;
-    if (kind === "edit" || kind === "add") {
+    // New enemies come from the library or the Custom enemy form (R98); this edits one.
+    if (kind === "edit") {
       await refresh();
       if (!room?.combat || dialog.open) return;
       const row = selected();
-      if (kind === "edit" && !row?.enemy) return;
-      editing = {room, id:kind === "edit" ? row.id : null};
-      const enemy = editing.id ? row.enemy : {};
+      if (!row?.enemy) return;
+      editing = {room, id:row.id};
+      const enemy = row.enemy;
       form.reset();
       for (const name of ["name","alias","hp","max_hp","ac","conditions","notes"])
         form.elements[name].value = enemy[name] ?? "";
       form.elements.revealed.checked = Boolean(enemy.revealed);
-      form.elements.score.value = editing.id ? row.score : 0;
+      form.elements.score.value = row.score;
       form.querySelector("[role=status]").textContent = "";
       dialog.showModal();
       return;

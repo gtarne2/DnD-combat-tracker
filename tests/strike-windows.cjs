@@ -61,12 +61,13 @@ module.exports = async function strikeWindows({launch,pageFor,open,api,lanPath})
   await edit({kind:"submit",score:10,companions:[]},observer);
   const [owner,second] = (await host()).combat.rows.map(r=>r.id);
 
-  await button("Add enemy").click();
-  const enemy = dashboard.locator("#dm-enemy-form");
-  await enemy.getByLabel("Private name").fill("Private Midnight Tern");
+  await button("Custom enemy").click();
+  const enemy = dashboard.locator("#dm-custom-form");
+  await enemy.getByLabel("Name",{exact:true}).fill("Private Midnight Tern");
+  await enemy.locator("summary").click();
   await enemy.getByLabel("Player alias").fill("Concealed");
-  await enemy.locator("[name=score]").fill("30");
-  await button("Save enemy").click();
+  await enemy.getByLabel("Initiative",{exact:true}).fill("30");
+  await button("Add to encounter").click();
   await enemy.waitFor({state:"hidden"});
   const source = (await host()).combat.rows[0].id;
   const order = dashboard.locator("#dm-order");
