@@ -235,6 +235,8 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 .dm-turn-controls button { justify-content: center; padding: 7px 8px; font-size: 13px; white-space: nowrap; }
 .dm-turn-controls .dm-next { grid-column: 1 / -1; padding: 11px 12px; font-size: 16px; letter-spacing: .2px; }
 .dm-turn-controls .dm-next .icon { width: 1.3em; height: 1.3em; }
+.dm-turn-controls button[hidden] { display: none; }
+.dm-turn-controls [data-edit=start][hidden] + [data-edit=end] { grid-column: 1 / -1; }
 .dm-turns { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .dm-turn {
   display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px 7px 7px;

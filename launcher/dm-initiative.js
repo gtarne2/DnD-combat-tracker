@@ -542,6 +542,9 @@ function setupDmInitiative(request, refresh) {
     reveal.querySelector("use").setAttribute("href", enemy?.revealed ? "#gi-invisible" : "#gi-eyeball");
     el("dm-advance").querySelector("button").disabled = busy || !board.running;
     if (board.running || !unrolled().length) startCheck.hidden = true;
+    // A greyed Start beside a running fight read as "can't start" (playtest 5): show it only
+    // when there's something to start, and say the fight is on otherwise.
+    panel.querySelector("[data-edit=start]").hidden = board.running;
     el("dm-save").querySelector("button").disabled = busy;
     renderEnemyCard(row);
     renderTurns();
