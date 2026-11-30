@@ -43,6 +43,14 @@ const renderDmParty = (() => {
     if (className) element.className = className;
     return element;
   }
+  // R97: our own icons (icons/*.svg) are CSS-mask spans; "icon" keeps the sprite icons' sizing and colours.
+  const ownIcon = name => {
+    const mark = document.createElement("span");
+    mark.className = "icon ri";
+    mark.dataset.icon = name;
+    mark.setAttribute("aria-hidden", "true");
+    return mark;
+  };
   function icon(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "icon");
@@ -140,7 +148,7 @@ const renderDmParty = (() => {
       if (vitals) {
         const hpRow = node("div", null, "dm-hp-row");
         const hpValue = node("span", null, "dm-hp-text");
-        hpValue.append(icon("heart-organ"), node("span", hp(vitals), "dm-hp-value"));
+        hpValue.append(ownIcon("hp"), node("span", hp(vitals), "dm-hp-value"));
         if (vitals.temporary_hp) hpValue.append(node("span", "+" + vitals.temporary_hp + " temp", "dm-temp"));
         hpRow.append(hpValue, hpMeter(vitals.current_hp, vitals.max_hp));
         const stats = node("div", null, "dm-member-stats");

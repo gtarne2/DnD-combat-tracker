@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Psychic</title>
+  <path d="M3 15s3.5-5.5 9-5.5 9 5.5 9 5.5-3.5 5.5-9 5.5S3 15 3 15Z"/>
+  <circle cx="12" cy="15" r="2.3"/>
+  <path d="M12 2.5v3"/>
+  <path d="m5.5 4.5 1.8 2.4"/>
+  <path d="m18.5 4.5-1.8 2.4"/>
+</svg>
