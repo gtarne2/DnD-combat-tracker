@@ -32,6 +32,14 @@ function setupDmInitiative(request, refresh) {
     svg.append(use);
     return svg;
   };
+  // R97: our own icons (icons/*.svg) are CSS-mask spans; "icon" keeps the sprite icons' sizing and colours.
+  const ownIcon = name => {
+    const mark = document.createElement("span");
+    mark.className = "icon ri";
+    mark.dataset.icon = name;
+    mark.setAttribute("aria-hidden", "true");
+    return mark;
+  };
   // R97: our own stroke icons (icons/*.svg, drawn by CSS masks) for the 5e conditions.
   const CONDITION_ICONS = new Set(["blinded","charmed","deafened","exhaustion","frightened","grappled","incapacitated","invisible","paralyzed","petrified","poisoned","prone","restrained","stunned","unconscious","concentrating"]);
   const conditionIcon = name => {
@@ -214,7 +222,7 @@ function setupDmInitiative(request, refresh) {
         const stats = make("div", null, "dm-enemy-stats");
         const hp = make("div", null, "dm-enemy-hp");
         const label = make("span", null, "dm-hp-text");
-        label.append(icon("heart-organ"), make("span", "HP " + (vitals.current_hp ?? "—") + " / " + (vitals.max_hp ?? "—")));
+        label.append(ownIcon("hp"), make("span", "HP " + (vitals.current_hp ?? "—") + " / " + (vitals.max_hp ?? "—")));
         if (vitals.temporary_hp) label.append(make("span", "+" + vitals.temporary_hp + " temp", "dm-temp"));
         hp.append(label, meter(vitals.current_hp, vitals.max_hp));
         stats.append(hp);
@@ -247,7 +255,7 @@ function setupDmInitiative(request, refresh) {
     const stats = make("div", null, "dm-enemy-stats");
     const hp = make("div", null, "dm-enemy-hp");
     const label = make("span", null, "dm-hp-text");
-    label.append(icon("heart-organ"), make("span", "HP " + (enemy.hp ?? "—") + " / " + (enemy.max_hp ?? "—")));
+    label.append(ownIcon("hp"), make("span", "HP " + (enemy.hp ?? "—") + " / " + (enemy.max_hp ?? "—")));
     hp.append(label, meter(enemy.hp, enemy.max_hp));
     const armor = make("span", null, "dm-stat dm-ac");
     armor.append(icon("checked-shield"), make("span", "AC", "dm-stat-label"), make("strong", String(enemy.ac ?? "—")));
