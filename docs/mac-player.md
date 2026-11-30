@@ -37,6 +37,8 @@ step once.
    (you can add more than one, in Aurora's load order). The app remembers these next time.
 2. Choose **Join a party**, check your display name, and paste the invitation the DM copied
    from their dashboard (send it over Discord, text or email).
+   Playing from a different home or network? Install [Tailscale](https://tailscale.com/download)
+   and join the DM's tailnet first, then paste the invitation as usual.
 3. Your sheet opens in the browser and connects to the DM. The app has no window of its own:
    it keeps running in the background while the sheet is open, and quits by itself about five
    minutes after you close the sheet.
@@ -51,7 +53,9 @@ To pick up changes to your character, copy the new `.dnd5e` over the old file, t
 
 - **"Could not connect" / stays on Reconnecting:** check you are on the same Wi-Fi as the DM, and
   that the DM's Windows firewall allows the Aurora party helper (other players on PCs need the
-  same).
+  same). If you are not on the DM's network, everyone (DM included) needs to be signed in to the
+  DM's [Tailscale](https://tailscale.com/download) network, and the DM must host on the Tailscale
+  adapter. See the multiplayer section of the main [README](../README.md).
 - **"Invalid invitation" or "Incompatible party version":** ask the DM for a fresh invitation,
   and make sure your Mac app and the DM's Windows app come from the same build.
 - Errors also go to `~/Library/Application Support/Aurora Combat Tracker/player-service.log`.
