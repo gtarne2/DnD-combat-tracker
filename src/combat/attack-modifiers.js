@@ -126,9 +126,21 @@ const attackModifiers = (() => {
     label.textContent = adjustment;
     const row = card.querySelector(".option-roll");
     if (row) {
-      row.dataset.originalRoll ??= row.textContent;
+      // R97: the row draws its damage type as an icon; keep the word in the stored text.
+      const kind = row.dataset.damageIcon ??= row.querySelector(".ri")?.dataset.icon || "";
+      row.dataset.originalRoll ??= [...row.childNodes].map(node => node.nodeType === 3 ? node.textContent : node.dataset?.icon || "").join("");
       const roll = adjustment && attackRoll ? [attackRoll, damageRoll].filter(Boolean).join(" · ") : row.dataset.originalRoll;
       row.textContent = roll;
+      const at = kind ? roll.toLowerCase().search(new RegExp("\\b" + kind + "\\b")) : -1;
+      if (at >= 0 && row.firstChild) {
+        const mark = Object.assign(document.createElement("span"), {className: "ri", title: kind});
+        mark.dataset.icon = kind;
+        mark.setAttribute("role", "img");
+        mark.setAttribute("aria-label", kind);
+        const rest = row.firstChild.splitText(at);
+        rest.textContent = rest.textContent.slice(kind.length);
+        row.insertBefore(mark, rest);
+      }
       const extra = firearmActive ? "+1d8 firearm" : flatDamage && damageRoll === card.querySelector(".option-execute").dataset.baseDamage
         ? signed(flatDamage) + " damage" : "";
       if (extra) {

@@ -603,7 +603,7 @@ fn render_option_row(html: &mut String, option: &CombatOption, group: ActionGrou
         };
         write!(
             html,
-            "<span class=\"option-badge focus-badge\"{guidance}>Concentration</span>"
+            "<span class=\"option-badge focus-badge\"{guidance}><span class=\"ri\" data-icon=\"concentration\" aria-hidden=\"true\"></span>Concentration</span>"
         )
         .unwrap();
     }
@@ -671,7 +671,7 @@ fn render_option_row(html: &mut String, option: &CombatOption, group: ActionGrou
         if index != 0 {
             html.push_str(" · ");
         }
-        escape(html, value);
+        escape_with_damage_icon(html, value);
     }
     html.push_str("</span>");
     if let Some(trigger) = (group == ActionGroup::Reaction)
@@ -876,7 +876,7 @@ fn render_stats(html: &mut String, stats: &KeyStats) {
         );
         html.push_str("</p>");
         if key == "hp" {
-            html.push_str("<span class=\"hp-meter\" aria-hidden=\"true\"><span></span></span><span class=\"temp-hp\" data-temp-hp hidden></span><div class=\"hp-quick\" data-hp-quick><input type=\"number\" data-hp-amount min=\"0\" max=\"4294967295\" inputmode=\"numeric\" placeholder=\"HP\" aria-label=\"HP amount\" title=\"Type a number, then choose what it does. Leave empty to open the full form.\"><div class=\"health-actions\"><button type=\"button\" data-hp-op=\"damage\" data-dialog=\"damage-dialog\" aria-label=\"Record damage\">Damage</button><button type=\"button\" data-hp-op=\"heal\" data-dialog=\"heal-owner\">Heal</button><button type=\"button\" data-hp-op=\"set\" data-dialog=\"hp-settings\">Set HP</button><button type=\"button\" data-hp-op=\"temp\" data-dialog=\"hp-settings\" title=\"Gain temporary HP (keeps the higher amount)\">Temp HP</button></div></div><div class=\"death-saves\" data-death-saves hidden><div class=\"death-save-head\"><strong>Death saves</strong><button type=\"button\" class=\"quiet-button death-save-stable\" data-death-save=\"stable\" title=\"An ally stabilized you, for example with Spare the Dying or a Medicine check\">Stabilized</button></div><div class=\"death-save-marks\"><span class=\"death-save-tally\"><span class=\"death-save-label\">Successes</span><span data-death-marks=\"success\" role=\"img\"></span></span><span class=\"death-save-tally\"><span class=\"death-save-label\">Failures</span><span data-death-marks=\"failure\" role=\"img\"></span></span></div><div class=\"death-save-actions\"><form class=\"death-save-form\" data-death-save-form><input type=\"number\" min=\"1\" max=\"20\" inputmode=\"numeric\" placeholder=\"d20\" aria-label=\"Death save d20 result\" title=\"Type the d20 you rolled, then Record. 10 or higher succeeds; a 1 counts as two failures; a 20 brings you back with 1 HP.\"><button>Record</button></form><button type=\"button\" class=\"death-save-roll\" data-death-save=\"roll\" hidden>Roll death save</button><button type=\"button\" data-death-save=\"success\">Success</button><button type=\"button\" data-death-save=\"failure\">Failure</button></div><p class=\"death-save-state\" data-death-save-state></p></div><button type=\"button\" class=\"rest-button\" data-dialog=\"rest-picker\">Rest</button>");
+            html.push_str("<span class=\"hp-meter\" aria-hidden=\"true\"><span></span></span><span class=\"temp-hp\" data-temp-hp hidden></span><div class=\"hp-quick\" data-hp-quick><input type=\"number\" data-hp-amount min=\"0\" max=\"4294967295\" inputmode=\"numeric\" placeholder=\"HP\" aria-label=\"HP amount\" title=\"Type a number, then choose what it does. Leave empty to open the full form.\"><div class=\"health-actions\"><button type=\"button\" data-hp-op=\"damage\" data-dialog=\"damage-dialog\" aria-label=\"Record damage\">Damage</button><button type=\"button\" data-hp-op=\"heal\" data-dialog=\"heal-owner\">Heal</button><button type=\"button\" data-hp-op=\"set\" data-dialog=\"hp-settings\">Set HP</button><button type=\"button\" data-hp-op=\"temp\" data-dialog=\"hp-settings\" title=\"Gain temporary HP (keeps the higher amount)\">Temp HP</button></div></div><div class=\"death-saves\" data-death-saves hidden><div class=\"death-save-head\"><strong><span class=\"ri\" data-icon=\"death-save\" aria-hidden=\"true\"></span> Death saves</strong><button type=\"button\" class=\"quiet-button death-save-stable\" data-death-save=\"stable\" title=\"An ally stabilized you, for example with Spare the Dying or a Medicine check\">Stabilized</button></div><div class=\"death-save-marks\"><span class=\"death-save-tally\"><span class=\"death-save-label\">Successes</span><span data-death-marks=\"success\" role=\"img\"></span></span><span class=\"death-save-tally\"><span class=\"death-save-label\">Failures</span><span data-death-marks=\"failure\" role=\"img\"></span></span></div><div class=\"death-save-actions\"><form class=\"death-save-form\" data-death-save-form><input type=\"number\" min=\"1\" max=\"20\" inputmode=\"numeric\" placeholder=\"d20\" aria-label=\"Death save d20 result\" title=\"Type the d20 you rolled, then Record. 10 or higher succeeds; a 1 counts as two failures; a 20 brings you back with 1 HP.\"><button>Record</button></form><button type=\"button\" class=\"death-save-roll\" data-death-save=\"roll\" hidden>Roll death save</button><button type=\"button\" data-death-save=\"success\">Success</button><button type=\"button\" data-death-save=\"failure\">Failure</button></div><p class=\"death-save-state\" data-death-save-state></p></div><button type=\"button\" class=\"rest-button\" data-dialog=\"rest-picker\">Rest</button>");
         }
         pin_button(html, label);
         html.push_str("</article>");
@@ -1343,6 +1343,52 @@ fn render_description(html: &mut String, nodes: &[ContentNode]) {
     }
 }
 
+const DAMAGE_TYPES: [&str; 13] = [
+    "acid",
+    "bludgeoning",
+    "cold",
+    "fire",
+    "force",
+    "lightning",
+    "necrotic",
+    "piercing",
+    "poison",
+    "psychic",
+    "radiant",
+    "slashing",
+    "thunder",
+];
+
+/// R97: escapes a roll summary such as "1d8+3 piercing" with the first damage type word it
+/// names drawn as that type's icon (icons/*.svg), so the row keeps its width. The word stays
+/// as the icon's accessible name and tooltip, and in the inspector's Damage fact.
+fn escape_with_damage_icon(html: &mut String, text: &str) {
+    let lower = text.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let boundary = |at: usize| at >= bytes.len() || !bytes[at].is_ascii_alphabetic();
+    let found = lower
+        .match_indices(|c: char| c.is_ascii_alphabetic())
+        .filter(|(at, _)| *at == 0 || boundary(at - 1))
+        .find_map(|(at, _)| {
+            DAMAGE_TYPES
+                .iter()
+                .find(|name| lower[at..].starts_with(*name) && boundary(at + name.len()))
+                .map(|name| (at, *name))
+        });
+    match found {
+        Some((at, name)) => {
+            escape(html, &text[..at]);
+            write!(
+                html,
+                "<span class=\"ri\" data-icon=\"{name}\" role=\"img\" aria-label=\"{name}\" title=\"{name}\"></span>"
+            )
+            .unwrap();
+            escape(html, &text[at + name.len()..]);
+        }
+        None => escape(html, text),
+    }
+}
+
 fn escape(html: &mut String, text: &str) {
     for ch in text.chars() {
         match ch {
@@ -1353,5 +1399,23 @@ fn escape(html: &mut String, text: &str) {
             '\'' => html.push_str("&#39;"),
             _ => html.push(ch),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::escape_with_damage_icon;
+
+    #[test]
+    fn roll_summaries_draw_the_first_damage_type_as_its_icon() {
+        let mut html = String::new();
+        escape_with_damage_icon(&mut html, "1d8+3 Piercing & more");
+        assert_eq!(
+            html,
+            "1d8+3 <span class=\"ri\" data-icon=\"piercing\" role=\"img\" aria-label=\"piercing\" title=\"piercing\"></span> &amp; more"
+        );
+        let mut html = String::new();
+        escape_with_damage_icon(&mut html, "2d6 firebolt · +5 vs AC");
+        assert_eq!(html, "2d6 firebolt · +5 vs AC");
     }
 }

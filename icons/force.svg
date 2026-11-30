@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Force</title>
+  <circle cx="12" cy="12" r="2.5"/>
+  <path d="M7.5 7a7 7 0 0 0 0 10"/>
+  <path d="M16.5 7a7 7 0 0 1 0 10"/>
+  <path d="M4 4a11.5 11.5 0 0 0 0 16"/>
+  <path d="M20 4a11.5 11.5 0 0 1 0 16"/>
+</svg>
