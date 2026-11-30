@@ -232,7 +232,7 @@ const partyInitiative = (() => {
       syncAuras(state, mine, cards);
       leave.hidden = !state.combat.joined;
       correct.hidden = !sheet.progress?.partyClock?.repair;
-      const signature = JSON.stringify([state.combat.rows, state.combat.running, state.combat.current, state.combat.round, state.combat.joined, companionsAtTable()]);
+      const signature = JSON.stringify([state.combat.rows, state.combat.running, state.combat.current, state.combat.next, state.combat.round, state.combat.joined, companionsAtTable()]);
       if (signature !== order) {
         order = signature;
         document.dispatchEvent(new Event("preview-encounter-change"));

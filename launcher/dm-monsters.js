@@ -570,6 +570,7 @@ function setupMonsterLibrary(request, addToEncounter) {
     const edit = name ? {kind:"prepare",name,template,count:count.valueAsNumber,score:score.valueAsNumber}
       : {kind:"add_monsters",template,count:count.valueAsNumber,score:score.valueAsNumber};
     if (alias.value.trim()) edit.alias = alias.value.trim();
+    if (dmSettings.get("rollHp")) edit.roll_hp = true;
     if (await addToEncounter(edit)) {
       if (name) {
         // Stay open to add the next group to the same fight.

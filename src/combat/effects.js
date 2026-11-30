@@ -342,7 +342,7 @@ const effectControls = (() => {
       tags.className = "status-chips";
       if (effect.category === "condition") tags.append(chip("Condition", "condition"));
       tags.append(chip(kindLabel[effect.kind] || "Effect", effect.kind));
-      result.append(node("h3", effect.name), tags);
+      result.append(withConditionRule(node("h3", effect.name), effect.name), tags);
       if (showTarget) result.append(node("p", names.get(effect.target) || "Unavailable participant"));
       result.append(node("strong", remaining(effect)));
       const changes = describeMods(effectMods(effect));
@@ -392,7 +392,7 @@ const effectControls = (() => {
 
   function indicators(effects, limit) {
     const children = effects.slice(0, limit).map((effect) =>
-      chip(effect.name, effect.category === "condition" ? "condition" : effect.kind, effect.name));
+      withConditionRule(chip(effect.name, effect.category === "condition" ? "condition" : effect.kind, effect.name), effect.name));
     if (effects.length > limit) {
       const more = chip("+" + (effects.length - limit), "manual");
       more.title = effects.slice(limit).map((effect) => effect.name).join(", ");

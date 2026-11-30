@@ -992,3 +992,40 @@ const recapPopup = (() => {
   return {show, close: () => dialog?.open && dialog.close(), isOpen: () => Boolean(dialog?.open)};
 })();
 
+// Condition rules on hover (R99): a short summary of each standard condition, written for this
+// app from the SRD (CC BY 4.0). Both the DM dashboard and the player sheet load this file.
+// Where the 2024 rules differ in a way that matters at the table, the summary says so.
+// These are function declarations so scripts earlier in the bundle can call them while loading.
+function conditionRules() {
+  return conditionRules.table ||= {
+  blinded: "Can't see; fails checks that need sight. Attacks against it have advantage; its attacks have disadvantage.",
+  charmed: "Can't attack the charmer or target it with harmful abilities or magic. The charmer has advantage on social checks with it.",
+  deafened: "Can't hear; fails checks that need hearing.",
+  exhaustion: "2014: levels 1–6 (disadvantage on checks, speed halved, disadvantage on attacks and saves, HP max halved, speed 0, death). 2024: each level is −2 to d20 tests and −5 ft speed; level 6 is death. A long rest removes one level.",
+  frightened: "Disadvantage on checks and attacks while the source of its fear is in sight. Can't willingly move closer to it.",
+  grappled: "Speed 0. Ends if the grappler is incapacitated or it is moved out of reach. 2024: also disadvantage on attacks against anyone but the grappler.",
+  incapacitated: "Can't take actions or reactions. 2024: also no bonus actions, concentration breaks, can't speak, and disadvantage on initiative.",
+  invisible: "Can't be seen without magic or a special sense. Attacks against it have disadvantage; its attacks have advantage.",
+  paralyzed: "Incapacitated; can't move or speak. Fails Strength and Dexterity saves. Attacks against it have advantage, and hits from within 5 ft are critical hits.",
+  petrified: "Turned to stone: incapacitated, can't move or speak, unaware. Attacks against it have advantage. Fails Strength and Dexterity saves. Resistance to all damage; immune to poison and disease.",
+  poisoned: "Disadvantage on attack rolls and ability checks.",
+  prone: "Can only crawl unless it spends half its speed to stand. Its attacks have disadvantage. Attacks against it have advantage within 5 ft and disadvantage from farther away.",
+  restrained: "Speed 0. Its attacks have disadvantage; attacks against it have advantage. Disadvantage on Dexterity saves.",
+  stunned: "Incapacitated; can't move. Fails Strength and Dexterity saves. Attacks against it have advantage. 2014: can speak only falteringly.",
+  unconscious: "Incapacitated, can't move or speak, unaware; drops what it holds and falls prone. Fails Strength and Dexterity saves. Attacks against it have advantage, and hits from within 5 ft are critical hits.",
+  concentrating: "Taking damage calls for a Constitution save, DC 10 or half the damage (whichever is higher; 2024 caps it at 30). Incapacitation or casting another concentration spell ends it.",
+  };
+}
+function conditionRule(name) {
+  const key = String(name || "").trim().toLowerCase().replace(/\s*\(.*\)$/, "").replace(/\s+\d+$/, "");
+  return conditionRules()[key] || "";
+}
+// Gives a condition chip its rule as a hover tooltip. Leaves other chips alone.
+function withConditionRule(element, name) {
+  const rule = conditionRule(name);
+  if (rule) {
+    element.title = (name.trim() + ": " + rule);
+    element.classList.add("has-rule");
+  }
+  return element;
+}

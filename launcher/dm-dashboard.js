@@ -2,7 +2,7 @@
 // dmSettings.get(name) and listen for "dm-settings-change".
 const dmSettings = (() => {
   const KEY = "aurora-dm-settings-v1";
-  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true, autoRoll: false, tokenBloodied: false, tokenHpBars: false};
+  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true, autoRoll: false, rollHp: false, tokenBloodied: false, tokenHpBars: false};
   const values = {...DEFAULTS};
   try { Object.assign(values, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
   const dialog = document.getElementById("dm-settings");
@@ -167,7 +167,7 @@ const renderDmParty = (() => {
         const tags = node("div", null, "dm-tags");
         const dying = dmDeathSaves(vitals);
         if (dying) tags.append(node("span", dying, "dm-tag dm-dying"));
-        for (const condition of vitals.conditions) tags.append(node("span", condition, "dm-tag dm-condition"));
+        for (const condition of vitals.conditions) tags.append(withConditionRule(node("span", condition, "dm-tag dm-condition"), condition));
         if (vitals.concentration) {
           const focus = node("span", null, "dm-tag dm-concentration");
           focus.append(icon("magic-swirl"), node("span", vitals.concentration));

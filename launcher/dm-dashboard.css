@@ -259,6 +259,10 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 .dm-turn[data-kind=enemy] .dm-turn-score { background: #2e1a1a; border-color: #6b3934; color: #ffd6cf; }
 .dm-turn[data-kind=companion] .dm-turn-score { background: #172b28; border-color: #2f5f52; }
 .dm-turn[data-current=true] .dm-turn-score { background: var(--gold); color: #22170a; border-color: #f6d79d; }
+/* R99: who is on deck, and enemies whose turn Next Turn skips. */
+.dm-turn[data-next=true] { border-color: #efc57666; }
+.dm-turn[data-defeated=true] { opacity: .55; }
+.dm-turn[data-defeated=true] .dm-turn-name > span:first-child { text-decoration: line-through; text-decoration-color: var(--faint); }
 .dm-turn-body { display: grid; min-width: 0; }
 .dm-turn-name { display: flex; align-items: center; gap: 6px; font-weight: 650; overflow-wrap: anywhere; }
 .dm-turn-name .icon { color: var(--faint); width: 14px; height: 14px; }
@@ -727,3 +731,4 @@ h1, h2, h3, h4 { text-wrap: balance; }
   #dm-custom-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dm-custom-attack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.has-rule { cursor: help; }
