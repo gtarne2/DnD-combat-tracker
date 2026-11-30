@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lucide-icons": {
+      "command": "npx",
+      "args": ["-y", "lucide-icons-mcp@0.1.67", "--stdio"]
+    }
+  }
+}
