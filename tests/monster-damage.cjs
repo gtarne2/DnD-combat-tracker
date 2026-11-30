@@ -78,13 +78,14 @@ module.exports = async function monsterDamage({launch,pageFor,open,api}) {
   assert.equal(submit.status,200,await submit.text());
   const observerRow = (await state(dm)).combat.rows[0].id;
 
-  await button("Add enemy").click();
-  const enemy = dashboard.locator("#dm-enemy-form");
-  await enemy.getByLabel("Private name").fill("Private Juniper Mill");
+  await button("Custom enemy").click();
+  const enemy = dashboard.locator("#dm-custom-form");
+  await enemy.getByLabel("Name",{exact:true}).fill("Private Juniper Mill");
+  await enemy.locator("summary").click();
   await enemy.getByLabel("Player alias").fill("Gray silhouette");
-  await enemy.locator("[name=score]").fill("30");
-  await button("Save enemy").click();
-  await enemy.waitFor({state:"hidden"});
+  await enemy.getByLabel("Initiative",{exact:true}).fill("30");
+  await button("Add to encounter").click();
+  await enemy.waitFor({state:"hidden",timeout:5000}).catch(async error=>{throw Error((await enemy.locator("[role=status]").textContent()) || error.message);});
   const enemyId = (await state(dm)).combat.rows.find(row=>row.enemy).id;
   await dashboard.locator("#dm-order").selectOption(enemyId);
   await button("Add hand-entered action").click();

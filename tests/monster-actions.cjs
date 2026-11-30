@@ -50,12 +50,13 @@ module.exports = async function monsterActions({launch,pageFor,open,api,pkg}) {
   await command(observer,{kind:"submit",score:8,companions:[]});
   const targets = (await board()).rows.map(r => r.id);
 
-  await button("Add enemy").click();
-  const enemy = page.locator("#dm-enemy-form");
-  await enemy.getByLabel("Private name").fill("Private Copper Weaver");
+  await button("Custom enemy").click();
+  const enemy = page.locator("#dm-custom-form");
+  await enemy.getByLabel("Name",{exact:true}).fill("Private Copper Weaver");
+  await enemy.locator("summary").click();
   await enemy.getByLabel("Player alias").fill("Copper silhouette");
-  await enemy.locator("[name=score]").fill("30");
-  await button("Save enemy").click();
+  await enemy.getByLabel("Initiative",{exact:true}).fill("30");
+  await button("Add to encounter").click();
   await enemy.waitFor({state:"hidden"});
   const hand = (await board()).rows.find(r=>r.enemy).id;
   await order.selectOption(hand);
@@ -116,8 +117,8 @@ module.exports = async function monsterActions({launch,pageFor,open,api,pkg}) {
   await page.locator("#monster-add [name=count]").fill("2");
   await page.locator("#monster-add [name=score]").fill("20");
   await button("Add to encounter").click();
-  const withBeetles = await wait(board,b=>b.rows.filter(r=>r.enemy?.template).length===2,"Add two templates");
-  const [first, second] = withBeetles.rows.filter(r=>r.enemy?.template).map(r=>r.id);
+  const withBeetles = await wait(board,b=>b.rows.filter(r=>r.enemy?.template && r.enemy.template.pack.id!=="my-enemies").length===2,"Add two templates");
+  const [first, second] = withBeetles.rows.filter(r=>r.enemy?.template && r.enemy.template.pack.id!=="my-enemies").map(r=>r.id);
   await page.locator("#dm-monster-library").waitFor({state:"hidden"});
   await clickAndWait("Next Turn");
   assert.equal((await board()).current,first);
@@ -213,7 +214,7 @@ module.exports = async function monsterActions({launch,pageFor,open,api,pkg}) {
 
   await order.selectOption(first);
   await clickAndWait("Duplicate");
-  const clone = (await board()).rows.find(r=>r.enemy?.template && r.id!==first && r.id!==second);
+  const clone = (await board()).rows.find(r=>r.enemy?.template && r.enemy.template.pack.id!=="my-enemies" && r.id!==first && r.id!==second);
   assert.equal(clone.actions.legendary_left,1);
   assert.equal(beam(clone).spent,true);
   assert.equal(beam(clone).remaining,1);

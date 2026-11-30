@@ -75,7 +75,7 @@
       </div>
       <ul id="dm-concentration" class="dm-concentration" aria-live="polite" hidden></ul>
       <ol id="dm-turns" class="dm-turns" aria-hidden="true"></ol>
-      <p class="dm-turns-empty" id="dm-turns-empty">No combatants yet. Players appear here when they join the room. Add enemies from the Monster library.</p>
+      <p class="dm-turns-empty" id="dm-turns-empty">No combatants yet. Players appear here when they join the room. Add enemies from the Monster library, or make a Custom enemy with just a name and HP.</p>
       <section class="dm-waiting" id="dm-waiting" aria-labelledby="dm-waiting-title" hidden>
         <h3 id="dm-waiting-title">Not in the order yet</h3>
         <p class="dm-waiting-hint">Players can roll from their sheet, or enter the number they rolled at the table.</p>
@@ -84,7 +84,7 @@
       <label class="dm-order-picker"><span>Turn order</span> <select id="dm-order"></select></label>
       <div class="dm-toolbar" role="group" aria-label="Enemies">
         <button type="button" id="dm-open-library" class="dm-accent"><svg class="icon" aria-hidden="true"><use href="#gi-dragon-head"/></svg><span>Monster library</span></button>
-        <button data-edit="add"><svg class="icon" aria-hidden="true"><use href="#gi-wolf-head"/></svg><span>Add enemy</span></button>
+        <button type="button" id="dm-custom-open" title="A creature the library doesn't have: a name and HP is enough"><svg class="icon" aria-hidden="true"><use href="#gi-wolf-head"/></svg><span>Custom enemy</span></button>
         <button data-edit="edit"><svg class="icon" aria-hidden="true"><use href="#gi-quill-ink"/></svg><span>Edit enemy</span></button>
         <button data-edit="reveal"><svg class="icon" aria-hidden="true"><use href="#gi-eyeball"/></svg><span class="dm-label">Reveal</span></button>
         <button data-edit="reveal_group" hidden><svg class="icon" aria-hidden="true"><use href="#gi-eyeball"/></svg><span class="dm-label">Reveal all</span></button>
@@ -219,6 +219,7 @@
       </div>
       <label class="dm-field dm-matches">Matches <select id="monster-matches" size="12"></select></label>
       <div class="dm-controls">
+        <button type="button" id="monster-custom">Custom enemy</button>
         <button type="button" id="monster-new">New template</button>
         <button type="button" id="monster-edit"><svg class="icon" aria-hidden="true"><use href="#gi-quill-ink"/></svg><span>Edit template</span></button>
       </div>
@@ -329,6 +330,26 @@
     <p role="status"></p>
   </form>
 </dialog>
+<dialog id="dm-custom" aria-labelledby="dm-custom-title"><form id="dm-custom-form">
+  <h2 id="dm-custom-title"><svg class="icon" aria-hidden="true"><use href="#gi-wolf-head"/></svg>Custom enemy</h2>
+  <p class="dm-custom-hint">For a creature the library doesn't have. Only a name is needed. Anything you leave out you track by hand.</p>
+  <label class="dm-custom-name">Name <input name="name" maxlength="120" required autocomplete="off" placeholder="Thing 1"></label>
+  <label>Max HP <input type="number" min="0" max="999999" name="max_hp" placeholder="Track by hand"></label>
+  <label>AC <input type="number" min="0" max="99" name="ac"></label>
+  <label>How many <input type="number" min="1" max="100" name="count" value="1" required></label>
+  <label>Initiative bonus <input type="number" min="-20" max="40" name="bonus" placeholder="0"></label>
+  <label>Initiative <input type="number" min="-50" max="99" name="score" placeholder="Roll for me"></label>
+  <details class="dm-custom-more" id="dm-custom-more"><summary>Attacks, notes and player name (optional)</summary>
+    <div class="dm-custom-attacks" id="dm-custom-attacks" role="group" aria-label="Attacks"></div>
+    <button type="button" id="dm-custom-add-attack">Add attack</button>
+    <label>Player alias <input name="alias" maxlength="120" placeholder="Same as name"></label>
+    <label>Notes <textarea name="notes" maxlength="16000" rows="3" placeholder="Traits, spells, tactics…"></textarea></label>
+  </details>
+  <label class="dm-check"><input type="checkbox" name="keep"> Save to My enemies so I can reuse it</label>
+  <label class="dm-custom-target">Add to <select name="target"></select></label>
+  <div class="dm-dialog-actions"><button class="dm-primary" id="dm-custom-submit"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg><span>Add to encounter</span></button><button type="button" data-close>Cancel</button></div>
+  <p role="status"></p>
+</form></dialog>
 <dialog id="dm-enemy" aria-labelledby="dm-enemy-title"><form id="dm-enemy-form"><h2 id="dm-enemy-title"><svg class="icon" aria-hidden="true"><use href="#gi-wolf-head"/></svg>Enemy details</h2>
   <label>Private name <input name="name" maxlength="120" required></label>
   <label>Player alias <input name="alias" maxlength="120"></label>
