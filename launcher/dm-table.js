@@ -313,7 +313,9 @@ function setupDmTable({change, shownName, status}) {
     el("dm-difficulty").hidden = !result;
     if (!result) return;
     const line = el("dm-difficulty-line");
-    line.replaceChildren(make("strong", result.rating), " · " + result.line + (result.standing < result.count ? " · " + result.standing + " of " + result.count + " enemies standing" : ""));
+    // A one-line fold under the turn list (playtest 5): the DM checks it now and then.
+    line.replaceChildren(make("strong", result.rating), result.standing < result.count ? " · " + result.standing + " of " + result.count + " standing" : "");
+    el("dm-difficulty-xp").textContent = result.line + ".";
     line.dataset.rating = result.rating.toLowerCase().replace(/\s+/g, "-");
     el("dm-difficulty-detail").textContent = result.detail + (result.unknown ? " " + result.unknown + (result.unknown === 1 ? " enemy has" : " enemies have") + " no challenge rating and isn't counted." : "");
   }

@@ -119,6 +119,9 @@ function initiativeWriter(request) {
     damageOffers.hidden = true;
     damageOffers.append(heading, offers);
     panel.append(damageOffers);
+    // A pop-out: a click elsewhere or Escape closes it.
+    document.addEventListener("click", event => { if (damageOffers.open && !damageOffers.contains(event.target)) damageOffers.open = false; });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && damageOffers.open) damageOffers.open = false; });
   }
   const outgoing = document.createElement("p");
   if (hasSheet) panel.append(outgoing);
@@ -405,7 +408,8 @@ function initiativeWriter(request) {
     if (!hasSheet) offers.parentElement.hidden = !addressed.length;
     const open = offer => ["pending", "claimed"].includes(offer.status) || offer.reversal_requested;
     const earlier = addressed.filter(offer => !open(offer)).reverse();
-    const listed = [...addressed.filter(open), ...(showEarlier ? earlier : earlier.slice(0, 3))];
+    // The DM's pop-out scrolls, so it lists every offer (playtest 5).
+    const listed = [...addressed.filter(open), ...(showEarlier || !hasSheet ? earlier : earlier.slice(0, 3))];
     const nextOffers = JSON.stringify([state.room_id, state.ended, members, addressed, showEarlier]);
     if (nextOffers !== offersKey) {
       offersKey = nextOffers;
@@ -470,7 +474,7 @@ function initiativeWriter(request) {
         if (!open(offer)) row.dataset.earlier = "true";
         return row;
       }));
-      if (earlier.length > 3) {
+      if (hasSheet && earlier.length > 3) {
         const toggle = document.createElement("button");
         toggle.type = "button";
         toggle.className = "quiet-button party-offers-more";
