@@ -53,11 +53,15 @@ function setupDmInitiative(request, refresh) {
   function renderTurns() {
     const board = room?.combat;
     const rows = board?.rows || [];
-    const key = JSON.stringify([rows, board?.running, board?.current, order.value,
+    const key = JSON.stringify([rows, board?.running, board?.current, board?.next, order.value,
       room?.members?.map(m => [m.member_id, m.name, m.online, m.inspection?.vitals?.current_hp, m.inspection?.vitals?.max_hp, m.inspection?.vitals?.initiative_bonus, m.inspection?.vitals?.death_saves]), busy]);
     if (key === turnsKey) return;
     turnsKey = key;
     renderWaiting(rows);
+    // R99: say whose turn Next Turn moves to, defeated enemies skipped.
+    const upcoming = board?.running && rows.find(row => row.id === board.next);
+    const nextButton = document.querySelector('#dm-initiative [data-edit="next"]');
+    if (nextButton) nextButton.title = upcoming ? "Next Turn: " + shownName(upcoming) + " (N)" : "Next Turn (N)";
     el("dm-turns-empty").hidden = rows.length > 0 || waitingCount > 0;
     turns.replaceChildren(...rows.map(row => {
       const item = make("li", null, "dm-turn");
@@ -65,6 +69,10 @@ function setupDmInitiative(request, refresh) {
       const enemy = row.enemy;
       item.dataset.kind = enemy ? "enemy" : row.damage_recipient ? "player" : "companion";
       if (board.running && row.id === board.current) item.dataset.current = "true";
+      // R99: an enemy at 0 HP keeps its row but Next Turn skips it.
+      const defeated = enemy && enemy.hp === 0;
+      if (defeated) item.dataset.defeated = "true";
+      if (board.running && row.id === board.next && board.next !== board.current) item.dataset.next = "true";
       if (row.id === order.value) item.dataset.selected = "true";
       const score = make("span", row.score == null ? "—" : String(row.score), "dm-turn-score");
       const body = make("span", null, "dm-turn-body");
@@ -75,6 +83,8 @@ function setupDmInitiative(request, refresh) {
       body.append(title);
       const sub = [];
       if (board.running && row.id === board.current) sub.push("Current turn");
+      else if (board.running && row.id === board.next && board.next !== board.current) sub.push("Up next");
+      if (defeated) sub.push("Defeated · turn skipped");
       if (enemy) sub.push(enemy.revealed ? "Revealed" : "Hidden from players");
       if (enemy?.template?.pack.edition) sub.push(enemy.template.pack.edition);
       if (row.shared?.length) sub.push("with " + row.shared.join(", "));
@@ -215,7 +225,7 @@ function setupDmInitiative(request, refresh) {
         const tags = make("div", null, "dm-tags");
         const dying = dmDeathSaves(vitals);
         if (dying) tags.append(make("span", dying, "dm-tag dm-dying"));
-        for (const condition of vitals.conditions || []) tags.append(make("span", condition, "dm-tag dm-condition"));
+        for (const condition of vitals.conditions || []) tags.append(withConditionRule(make("span", condition, "dm-tag dm-condition"), condition));
         if (vitals.concentration) tags.append(make("span", "Concentrating · " + vitals.concentration, "dm-tag dm-concentration"));
         if (tags.childElementCount) card.append(tags);
       }
@@ -241,7 +251,7 @@ function setupDmInitiative(request, refresh) {
     if (conditionList(enemy).length) {
       const tags = make("div", null, "dm-tags");
       for (const condition of conditionList(enemy)) {
-        const tag = make("span", null, "dm-tag dm-condition");
+        const tag = withConditionRule(make("span", null, "dm-tag dm-condition"), condition);
         const remove = make("button", "×", "dm-timer-remove");
         remove.type = "button";
         remove.disabled = busy;
@@ -334,7 +344,7 @@ function setupDmInitiative(request, refresh) {
     const rows = room.combat.rows;
     const tags = make("div", null, "dm-tags dm-timers");
     for (const timer of row.enemy.timers || []) {
-      const tag = make("span", null, "dm-tag dm-condition dm-timer" + (timer.remaining ? "" : " dm-timer-ended"));
+      const tag = withConditionRule(make("span", null, "dm-tag dm-condition dm-timer" + (timer.remaining ? "" : " dm-timer-ended")), timer.name);
       tag.append(make("span", timerLabel(timer, rows)));
       const remove = make("button", "×", "dm-timer-remove");
       remove.type = "button";
@@ -369,7 +379,7 @@ function setupDmInitiative(request, refresh) {
       pick.disabled = busy;
       const on = have.has(name.toLowerCase());
       pick.setAttribute("aria-pressed", String(on));
-      pick.title = on ? "Clear " + name : "Add " + name + " until you clear it";
+      pick.title = (on ? "Clear " + name : "Add " + name + " until you clear it") + "\n" + conditionRule(name);
       pick.onclick = async () => {
         const list = conditionList(row.enemy);
         const next = on ? list.filter(c => c.toLowerCase() !== name.toLowerCase()) : [...list, name];

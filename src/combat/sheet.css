@@ -1105,3 +1105,9 @@ h1, h2, h3 { text-wrap: balance; }
   content: ""; position: absolute; inset: -5px -2px;
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { translate: none; } }
+
+/* R99: condition chips explain themselves on hover. */
+.has-rule { cursor: help; }
+/* R99: the player who is up next. */
+#combat-turn-order li[data-next] { box-shadow: inset 3px 0 color-mix(in srgb, var(--gold) 45%, transparent); }
+#combat-turn-order li[data-next] .initiative-name::after { content: " · next"; color: var(--muted, #a9a39a); font-size: .85em; }

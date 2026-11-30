@@ -118,7 +118,7 @@ const encounterTracker = (() => {
     const rows = watching ? sharedBoard.rows.map((row) => ({...row, rank: 3})) : turns(state);
     const undoLabel = previewEncounter.undoLabel();
     const pinnedResources = layoutPreferences.pinnedResources();
-    const signature = JSON.stringify([progress, rows, sharedBoard && [sharedBoard.running, sharedBoard.current, sharedBoard.round, sharedBoard.joined, partyInitiative.players()], byId("party-encounter-note").dataset.error, hpBaseline, undoLabel, previewEncounter.canUndo(), previewEncounter.isPersisted(), pinnedResources]);
+    const signature = JSON.stringify([progress, rows, sharedBoard && [sharedBoard.running, sharedBoard.current, sharedBoard.next, sharedBoard.round, sharedBoard.joined, partyInitiative.players()], byId("party-encounter-note").dataset.error, hpBaseline, undoLabel, previewEncounter.canUndo(), previewEncounter.isPersisted(), pinnedResources]);
     paintKeyHp(progress);
     if (signature === lastRender) return;
     lastRender = signature;
@@ -129,6 +129,10 @@ const encounterTracker = (() => {
       : rows.find((row) => row.key === progress.current) || rows[0];
     const mine = (row) => row?.key === "owner" || Boolean(row?.key?.startsWith("companion:"));
     const round = watching ? sharedBoard.round : progress.round;
+    // R99: the row after the current one, from the room (it skips defeated enemies).
+    const next = party && running && sharedBoard?.next !== sharedBoard?.current ? rows.find((row) => row.id === sharedBoard?.next) || null : null;
+    const upNext = Boolean(sharedClock && next && mine(next));
+    turnChime(party && running && active ? [sharedBoard?.id, round, active.id, mine(active) ? "turn" : upNext ? "next" : ""] : null);
     byId("round-number").textContent = running ? `Round ${round}` : party ? "Waiting for the DM" : "Encounter inactive";
     byId("current-turn").textContent = !running || !active ? "" : party
       ? (active.key === "owner" ? "Your turn" : "Turn: " + active.name)
@@ -163,6 +167,7 @@ const encounterTracker = (() => {
           && !progress.deathSaves?.stable && !progress.deathSaves?.dead
           ? "It's your turn. Make a death save on your HP card, then press End Turn."
         : mine(active) ? "It's your turn. Press End Turn when you're done."
+        : upNext ? (next.key === "owner" ? "You're up next." : next.name + " is up next.")
         : "";
       note.hidden = !note.textContent;
     }
@@ -206,6 +211,7 @@ const encounterTracker = (() => {
         item.append(hp);
       }
       if (row.key === active?.key) item.setAttribute("aria-current", "true");
+      else if (next && row.id === next.id) item.dataset.next = "true";
       if (party) item.dataset.side = mine(row) ? "you" : Array.isArray(row.shared) ? "ally" : "other";
       const compact = item.cloneNode(true);
       if (row.rank === 2) {
@@ -721,3 +727,31 @@ const encounterTracker = (() => {
   return {enterTurn,damageOwner, healOwner, temporaryHp, grantOwnerTemporaryHp, hpAdjustment, spendResource, restoreResource, recordAttack, hp: (state, baseline) => state.progress?.hp || initialHp(baseline),
     update, ownerName: baseline.dataset.owner, turns, resources: (state, includeRemoved) => resourceList(get(state), includeRemoved)};
 })();
+
+// R99: an optional soft chime (sheet Settings, off by default) when this player is up next and
+// when their turn starts. Each moment chimes once; the first render after loading never chimes.
+// A function declaration, because the tracker above renders while the bundle is still loading.
+function turnChime(moment) {
+  const key = moment && moment[3] ? JSON.stringify(moment) : null;
+  if (turnChime.primed && key === turnChime.last) return;
+  const first = !turnChime.primed;
+  turnChime.primed = true;
+  turnChime.last = key;
+  if (!key || first || !sheetSettings.get("turnChime")) return;
+  try {
+    const audio = turnChime.audio ||= new AudioContext();
+    const start = audio.currentTime + 0.02;
+    (moment[3] === "turn" ? [659, 880] : [523]).forEach((pitch, i) => {
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = "sine";
+      osc.frequency.value = pitch;
+      const at = start + i * 0.16;
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(0.12, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(at);
+      osc.stop(at + 0.55);
+    });
+  } catch {}
+}

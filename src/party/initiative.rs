@@ -387,6 +387,9 @@ pub enum Edit {
         /// The name players see once revealed. Empty or absent means the monster's name.
         #[serde(default)]
         alias: Option<String>,
+        /// Roll each monster's HP from its hit dice instead of using the average (R99).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        roll_hp: bool,
     },
     Duplicate {
         id: Uuid,
@@ -464,6 +467,8 @@ pub enum Edit {
         score: i32,
         #[serde(default)]
         alias: Option<String>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        roll_hp: bool,
     },
     /// The DM deletes a saved roster or prepared fight.
     Forget {
@@ -532,11 +537,45 @@ enum PortableActor {
 }
 
 /// Enemy rows for a group of one monster, as the DM adds them from the library.
+/// Rolls a hit dice formula such as "7d8 + 14" or "2d6-1" (R99). None when the text is not
+/// one dice term with an optional flat bonus, so the caller keeps the printed average.
+pub(super) fn roll_hit_dice(formula: &str, mut die: impl FnMut(u32) -> u32) -> Option<u32> {
+    let text: String = formula.chars().filter(|c| !c.is_whitespace()).collect();
+    let text = text.replace('\u{2212}', "-");
+    if text.is_empty() || !text.is_ascii() {
+        return None;
+    }
+    let split = text[1..]
+        .find(['+', '-'])
+        .map(|i| i + 1)
+        .unwrap_or(text.len());
+    let (dice, bonus) = text.split_at(split);
+    let (count, sides) = dice.split_once(['d', 'D'])?;
+    let count: u32 = count.parse().ok()?;
+    let sides: u32 = sides.parse().ok()?;
+    let bonus: i64 = if bonus.is_empty() {
+        0
+    } else {
+        bonus.strip_prefix('+').unwrap_or(bonus).parse().ok()?
+    };
+    if !(1..=100).contains(&count) || !(2..=100).contains(&sides) || bonus.abs() > 10_000 {
+        return None;
+    }
+    let total: i64 = (0..count).map(|_| i64::from(die(sides))).sum::<i64>() + bonus;
+    Some(total.max(1) as u32)
+}
+
+/// A uniform roll of 1..=sides from the operating system's random source.
+fn random_die(sides: u32) -> u32 {
+    (Uuid::new_v4().as_u128() % u128::from(sides)) as u32 + 1
+}
+
 fn monster_rows(
     template: &Snapshot,
     count: u32,
     score: i32,
     alias: Option<&str>,
+    roll_hp: bool,
 ) -> Result<Vec<Row>, Rejection> {
     let alias = alias
         .map(str::trim)
@@ -548,24 +587,49 @@ fn monster_rows(
     }
     let stats = &template.monster.stats;
     Ok((0..count)
-        .map(|_| Row {
-            id: Uuid::new_v4(),
-            score,
-            actor: Participant::Enemy(Enemy {
-                name: template.monster.name.clone(),
-                alias: alias.clone(),
-                revealed: false,
-                hp: stats.hp,
-                max_hp: stats.hp,
-                ac: stats.defenses.ac,
-                conditions: String::new(),
-                notes: String::new(),
-                template: Some(Box::new(template.clone())),
-                timers: vec![],
-            }),
-            actions: Actions::default(),
+        .map(|_| {
+            let hp = if roll_hp {
+                stats
+                    .hit_dice
+                    .as_deref()
+                    .and_then(|f| roll_hit_dice(f, random_die))
+                    .or(stats.hp)
+            } else {
+                stats.hp
+            };
+            Row {
+                id: Uuid::new_v4(),
+                score,
+                actor: Participant::Enemy(Enemy {
+                    name: template.monster.name.clone(),
+                    alias: alias.clone(),
+                    revealed: false,
+                    hp,
+                    max_hp: hp,
+                    ac: stats.defenses.ac,
+                    conditions: String::new(),
+                    notes: String::new(),
+                    template: Some(Box::new(template.clone())),
+                    timers: vec![],
+                }),
+                actions: Actions::default(),
+            }
         })
         .collect())
+}
+
+/// An enemy at 0 HP. Its turn is skipped (R99). Players and companions at 0 HP keep their
+/// turns, for death saves.
+fn defeated(row: &Row) -> bool {
+    matches!(&row.actor, Participant::Enemy(e) if e.hp == Some(0))
+}
+
+/// The row whose turn follows row `i`, skipping defeated enemies, and whether the order
+/// wrapped to a new round on the way. When everyone else is defeated it is the next row.
+fn next_turn(rows: &[Row], i: usize) -> (usize, bool) {
+    let n = rows.len();
+    let step = (1..=n).find(|k| !defeated(&rows[(i + k) % n])).unwrap_or(1);
+    ((i + step) % n, i + step >= n)
 }
 
 fn valid_enemy(enemy: &Enemy) -> bool {
@@ -1084,9 +1148,18 @@ impl Fight {
         }
     }
 
+    /// Whose turn comes after the current one, for "Up next" (R99). None outside a fight.
+    fn upcoming(&self) -> Option<Uuid> {
+        let rows = &self.position.rows;
+        let i = rows
+            .iter()
+            .position(|r| self.running && Some(r.id) == self.position.current)?;
+        Some(rows[next_turn(rows, i).0].id)
+    }
+
     pub fn view(&self, viewer: Uuid, dm: bool) -> Value {
         let mut view = json!({"id":self.id,"revision":self.revision,"running":self.running,"round":self.position.round,
-            "current":self.position.current,"joined":self.members().contains(&viewer),
+            "current":self.position.current,"next":self.upcoming(),"joined":self.members().contains(&viewer),
             "rows":self.position.rows.iter().map(|r| r.view(viewer,dm)).collect::<Vec<_>>()});
         if dm {
             view["saves"] = json!(self.saves.keys().collect::<Vec<_>>());
@@ -2202,9 +2275,16 @@ impl Fight {
                 count,
                 score,
                 alias,
+                roll_hp,
             } => {
                 let added = rows.len();
-                rows.extend(monster_rows(template, *count, *score, alias.as_deref())?);
+                rows.extend(monster_rows(
+                    template,
+                    *count,
+                    *score,
+                    alias.as_deref(),
+                    *roll_hp,
+                )?);
                 number_duplicates(rows, added);
             }
             Edit::Duplicate { id } => {
@@ -2348,7 +2428,8 @@ impl Fight {
                     .iter()
                     .position(|r| Some(r.id) == self.position.current)
                     .ok_or(Rejection::InvalidTransition)?;
-                wrap = i + 1 == rows.len();
+                let (to, wrapped) = next_turn(rows, i);
+                wrap = wrapped;
                 if wrap {
                     self.position.round = self
                         .position
@@ -2356,7 +2437,7 @@ impl Fight {
                         .checked_add(1)
                         .ok_or(Rejection::InvalidInput)?;
                 }
-                self.position.current = Some(rows[(i + 1) % rows.len()].id);
+                self.position.current = Some(rows[to].id);
                 phase = Phase::Step;
             }
             Edit::Advance {
@@ -2393,8 +2474,9 @@ impl Fight {
                 count,
                 score,
                 alias,
+                roll_hp,
             } if label(name) => {
-                let added = monster_rows(template, *count, *score, alias.as_deref())?;
+                let added = monster_rows(template, *count, *score, alias.as_deref(), *roll_hp)?;
                 if !self.saves.contains_key(name) && self.saves.len() >= MAX_SAVES {
                     return Err(Rejection::InvalidInput);
                 }
@@ -2557,5 +2639,23 @@ impl Fight {
             ));
         }
         Ok(deliveries)
+    }
+}
+
+#[cfg(test)]
+mod hit_dice_tests {
+    use super::roll_hit_dice;
+
+    #[test]
+    fn hit_dice_formulas_roll_or_fall_back() {
+        let max = |sides| sides;
+        assert_eq!(roll_hit_dice("7d8 + 14", max), Some(70));
+        assert_eq!(roll_hit_dice("2d6-1", |_| 1), Some(1));
+        assert_eq!(roll_hit_dice("2d6 − 1", |_| 3), Some(5));
+        assert_eq!(roll_hit_dice("4d10", max), Some(40));
+        assert_eq!(roll_hit_dice("1d4-5", |_| 1), Some(1), "never below 1 HP");
+        for bad in ["", "11", "d8", "2d", "2d8+x", "2d8+1d4", "500d8", "2d1"] {
+            assert_eq!(roll_hit_dice(bad, max), None, "{bad}");
+        }
     }
 }

@@ -50,6 +50,16 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 - **Future, wait for Grant:** Grant will upload their D&D books and expansions. The plan is a curated database per spell and ability (how an ability such as an artificer's turret activates, how much description to show, template colours per spell) and a large search across all imported rules, attacks and characters. It extends the mechanics overlay, which ships only our own mechanics data, never book text.
 - **Style:** less clutter. Primary options first, the rest under "More options"; assists behind Settings; area damage not prefilled by default; Owlbear-native looks (rings, attachments) over custom badges.
 
+## Turn flow handoff (R99)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-11-30 on `claude/project-thread-wgh0li`, branched from `dev` at `8d24770`. Open PRs #25–#29 also took R97/R98; renumber on merge if needed. |
+| Completed | Grant compared the app with free trackers (Improved Initiative, Shieldmaiden, D&D Battle Tracker, Kobold Plus Fight Club, Owlbear combat extensions, Foundry's Monk's Combat Details, Roll20) and picked: "Up next" with an optional chime, condition rules on hover, rolled monster HP, and skipping defeated enemies (never players). `next_turn`/`defeated`/`Fight::upcoming` and `roll_hit_dice` in `src/party/initiative.rs` (`next` in the room view; `roll_hp` on `add_monsters` and `prepare`); the DM list, Next Turn tooltip and **Roll monster HP from hit dice** setting in `launcher/dm-initiative.js`, `dm-dashboard.*`, `dm-monsters.js`; the player's note, turn-order mark and `turnChime` in `src/combat/turns.js` with the **turnChime** sheet setting; condition summaries (`conditionRule`, `withConditionRule`) in `src/combat/party.js`, which both the sheet and the DM dashboard load. |
+| Not built (Grant's call) | Camera following the active turn in Owlbear (Grant's fights fit one view), lair actions (not used at his table so far), encounter suggestions by XP budget (maybe later). |
+| Validation | Linux cloud: `cargo test --locked` passed, with new `tests/turn_flow.rs` (defeated enemies skipped, up next, rolled HP) and a unit test for hit dice formulas. `browser-review.cjs` passed. Harness `--dashboard`, `--initiative`, `--monster-damage`, `--monster-actions`, `--monster-assist`, `--strike-windows`, `--encounters`, `--monsters` passed. Project-files demo `turn-flow/turn-demo.cjs` (run with `AURORA_DEMO`) passed: three wolves with rolled HP, a defeated wolf skipped in both rounds, "You're up next" and the chime on the player's sheet, the Next Turn tooltip, and the Grappled rule on hover; screenshots in `turn-flow/screenshots/`. Not tried on Windows. |
+| Next action | Try a fight on Windows with the cloud zip, then merge. |
+
 ## Fewer clicks handoff (R92)
 
 | Field | Record |
