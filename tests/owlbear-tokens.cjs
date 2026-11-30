@@ -106,7 +106,7 @@ async function main() {
 
     const hidden = tokenFor("w1");
     assert(hidden.visible === false && hidden.name === "Wolf A" && hidden.text.plainText === "Wolf A", "unrevealed enemy goes in hidden, under the name players will see");
-    assert(hidden.image.url.endsWith("/token-enemy.png"), "placeholder art for a template without art");
+    assert(hidden.image.url.endsWith("/token-monster.png"), "placeholder art for a template without art");
     const big = tokenFor("o1");
     assert(big.visible && big.name === "Ogre A" && big.scale.x === 2, "revealed large enemy named and two cells");
     assert(big.image.url === "https://example.test/ogre.png", "chosen art is used for the template");
@@ -129,8 +129,12 @@ async function main() {
     scene.set("old-badge", { id: "old-badge", type: "IMAGE", metadata: { [t.MARKER]: "down-badge" }, attachedTo: tokenFor("o1").id, visible: true, position: { x: 0, y: 0 } });
     await t.syncTokens(table(rows));
     assert(!scene.has("old-label") && !scene.has("old-badge"), "old markers removed");
+    // R98: a defeated enemy is also veiled, with a skull, under its rings.
+    const veil = items().find((i) => i.metadata[t.MARKER] === "veil:down");
+    assert(veil && veil.type === "IMAGE" && veil.image.url.endsWith("/token-down.png") && veil.attachedTo === tokenFor("o1").id && veil.disableHit, "down enemy gets the skull veil");
+    assert(veil.scale.x === 2 && veil.zIndex === 0, "the veil covers the large token, under the rings");
     await t.syncTokens(table(rows));
-    assert(items().filter((i) => i.metadata[t.MARKER]).length === 1, "sync is idempotent");
+    assert(items().filter((i) => i.metadata[t.MARKER]).length === 2, "sync is idempotent");
     // Whose turn it is: a yellow ring outside any other ring, which then moves inward.
     const turnTable = { ...table(rows), encounter: { ...table(rows).encounter, current: "o1" } };
     await t.syncTokens(turnTable);
@@ -140,6 +144,7 @@ async function main() {
     assert(Math.abs(ringsOn("o1").find((i) => i.metadata[t.MARKER] === t.DOWN).scale.x - 1.8) < 1e-9, "down ring moves inside the turn ring");
     await t.syncTokens({ ...turnTable, encounter: { ...turnTable.encounter, current: "p1" } });
     assert(!ringsOn("o1").some((i) => i.metadata[t.MARKER] === t.TURN) && ringsOn("p1").length === 1, "the turn ring follows the pointer");
+    assert(ringsOn("o1").filter((i) => i.metadata[t.MARKER] === "veil:down").length === 1, "the veil stays put while rings move");
     assert(ringsOn("o1").find((i) => i.metadata[t.MARKER] === t.DOWN).scale.x === 2, "down ring returns outward");
     await t.syncTokens({ ...turnTable, encounter: { ...turnTable.encounter, current: "p1", running: false } });
     assert(!ringsOn("p1").length, "no turn ring when the encounter is not running");
@@ -436,10 +441,24 @@ async function main() {
     art[2] = { ...art[2], conditions: ["Poisoned", "Prone"] };
     await t.syncTokens(table(art));
     const conditionsOn = (id) => items().filter((i) => String(i.metadata[t.MARKER] || "").startsWith("condition:") && i.attachedTo === tokenFor(id).id);
-    assert(conditionsOn("d1").length === 1 && conditionsOn("d1")[0].image.url === poisoned.image.url && conditionsOn("d1")[0].scale.x === 2 && conditionsOn("d1")[0].layer === "ATTACHMENT", "poisoned marker sized to the large dragon; prone has no art yet");
+    const picked = conditionsOn("d1").find((i) => i.image.url === poisoned.image.url);
+    assert(conditionsOn("d1").length === 2 && picked && picked.scale.x === 2 && picked.layer === "ATTACHMENT", "poisoned marker sized to the large dragon");
+    // R98: a condition without picked art shows a bundled badge on the rim straight away.
+    const prone = conditionsOn("d1").find((i) => i.metadata[t.MARKER] === "condition:prone");
+    assert(prone && prone.image.url.endsWith("/condition-prone.png") && prone.metadata[t.MARKER + "/badge"] === 0 && prone.disableHit, "prone gets the bundled badge in the first slot");
+    assert(prone.position.x > tokenFor("d1").position.x && prone.position.y < tokenFor("d1").position.y, "the first badge sits at the top right");
     assert(JSON.stringify(t.encounterConditions(table(art))) === JSON.stringify(["Poisoned", "Prone"]), "conditions listed for the popover");
     await t.syncTokens(table(art));
-    assert(conditionsOn("d1").length === 1, "condition sync is idempotent");
+    assert(conditionsOn("d1").length === 2, "condition sync is idempotent");
+    art[2] = { ...art[2], conditions: ["Poisoned", "Prone", "Hexed by Ana"] };
+    await t.syncTokens(table(art));
+    const custom = conditionsOn("d1").find((i) => i.metadata[t.MARKER] === "condition:hexed by ana");
+    assert(custom && custom.image.url.endsWith("/condition-other.png") && custom.metadata[t.MARKER + "/badge"] === 1, "a custom condition gets the generic badge in the next slot");
+    t.saveConditionArt("Prone", poisoned);
+    await t.syncTokens(table(art));
+    assert(conditionsOn("d1").find((i) => i.metadata[t.MARKER] === "condition:prone").metadata[t.MARKER + "/badge"] === undefined
+      && conditionsOn("d1").find((i) => i.metadata[t.MARKER] === "condition:hexed by ana").metadata[t.MARKER + "/badge"] === 0, "picking art replaces the badge and the rest move up");
+    t.saveConditionArt("Prone", null);
     art[2] = { ...art[2], conditions: ["poisoned (2 rounds)"] };
     await t.syncTokens(table(art));
     assert(conditionsOn("d1").length === 1, "a timer label still matches the condition");

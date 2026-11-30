@@ -37,6 +37,18 @@ pub struct Link {
     /// The row last selected on the map or on the dashboard (R95). Each side follows the
     /// other's changes by `seq` and ignores its own, so the two never chase each other.
     selection: Arc<Mutex<Selection>>,
+    /// HP on tokens (R98), set in the DM dashboard's Settings and passed to the extension
+    /// with the table. `None` until the dashboard sends them, so the extension keeps its own.
+    markers: Arc<Mutex<Option<TokenMarkers>>>,
+}
+
+/// Which optional HP markers Owlbear tokens show. Neither shows a number.
+#[derive(Default, Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, Deserialize)]
+pub struct TokenMarkers {
+    #[serde(default)]
+    pub bloodied: bool,
+    #[serde(default)]
+    pub hp_bars: bool,
 }
 
 #[derive(Default, Clone, serde::Serialize)]
@@ -112,7 +124,7 @@ impl Link {
         let pairing = self.pairing.lock().unwrap();
         let now = Instant::now();
         json!({"port":self.port,"code":pairing.code(),"sessions":pairing.sessions(),
-            "last_seen":pairing.last_seen(now)})
+            "last_seen":pairing.last_seen(now),"markers":*self.markers.lock().unwrap()})
     }
     pub fn new_code(&self) -> Value {
         self.pairing.lock().unwrap().new_code();
@@ -131,6 +143,15 @@ impl Link {
             selection.by = by;
         }
         json!(*selection)
+    }
+    /// The HP-on-tokens choice the dashboard last sent, for its own state check.
+    pub fn markers(&self) -> Value {
+        json!(*self.markers.lock().unwrap())
+    }
+    /// The dashboard's Settings changed (or it just opened): the extension follows on its next poll.
+    pub fn set_markers(&self, markers: TokenMarkers) -> Value {
+        *self.markers.lock().unwrap() = Some(markers);
+        self.markers()
     }
     /// The dashboard selected a row: the extension selects its token.
     pub fn dashboard_select(&self, row: Option<Uuid>) -> Value {
@@ -159,6 +180,7 @@ pub async fn start(host: lan::Shared, room: Uuid, store: PathBuf) -> Result<Link
         room,
         store,
         selection: Arc::default(),
+        markers: Arc::default(),
     };
     let app = Router::new()
         .route("/obr/bridge", get(bridge))
@@ -265,6 +287,7 @@ async fn api(
         "status" => Ok(json!({"room_id": link.room, "role": "dm", "paired": true})),
         "table" => table(&host.service, link.room).map(|mut view| {
             view["selected"] = link.selection();
+            view["markers"] = link.markers();
             view
         }),
         "select" => Ok(link.select(request.row, "map")),

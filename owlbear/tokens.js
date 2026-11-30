@@ -22,6 +22,8 @@ export const RINGS = [
   { kind: DOWN, colour: "#ff4d4d", name: "Down" },
 ];
 const HP_BAR = "hp-bar";
+/** R98: a dark veil over a down token, with a skull for enemies and companions. */
+const VEIL = "veil:";
 
 /** R91: optional token markers, off by default because the table keeps HP secret. Kept in
  * this browser: a Bloodied ring on enemies at or below half HP, and HP bars on player tokens
@@ -30,6 +32,13 @@ const MARKER_SETTINGS_KEY = "aurora-obr-token-markers";
 export function loadMarkerSettings() {
   try { return { bloodied: false, hpBars: false, ...JSON.parse(localStorage.getItem(MARKER_SETTINGS_KEY) || "{}") }; }
   catch { return { bloodied: false, hpBars: false }; }
+}
+/** R98: the DM dashboard's Settings decide once the helper sends them; a helper without
+ * them leaves the choice kept in this browser. */
+export function markerSettings(table) {
+  const sent = table?.markers;
+  if (sent && typeof sent === "object") return { bloodied: Boolean(sent.bloodied), hpBars: Boolean(sent.hp_bars), fromDashboard: true };
+  return { ...loadMarkerSettings(), fromDashboard: false };
 }
 export function saveMarkerSettings(settings) {
   try { localStorage.setItem(MARKER_SETTINGS_KEY, JSON.stringify(settings)); } catch {}
@@ -107,7 +116,8 @@ export function artFor(row, art = loadArt()) {
   const group = groupKey(row);
   if (group && art[group]) return art[group];
   if (row.kind === "player" && group) return placeholder(group.slice("class:".length), `token-class-`);
-  return placeholder(row.kind);
+  // R98: the enemy default has its own name, so tokens still showing the old art pick it up.
+  return placeholder(row.kind === "enemy" ? "monster" : row.kind);
 }
 
 /** A short fingerprint of an image URL, kept in token metadata to notice art changes. */
@@ -390,8 +400,9 @@ export async function syncTokens(table) {
 
   // Read the tokens again: the updates above may have changed their visibility.
   const kept = await OBR.scene.items.getItems(linked.filter((item) => rows.has(linkOf(item, room).row)).map((item) => item.id));
-  const settings = loadMarkerSettings();
+  const settings = markerSettings(table);
   await syncRings(kept, rows, room, table.encounter, settings);
+  await syncVeils(kept, rows, room);
   await syncConditions(kept, rows, room);
   await syncHpBars(kept, rows, room, settings);
 }
@@ -418,6 +429,49 @@ export function saveConditionArt(name, download) {
   try { localStorage.setItem(CONDITION_ART_KEY, JSON.stringify(art)); } catch {}
 }
 
+/** R98: conditions with a bundled badge (owlbear/condition-<key>.png, from
+ * tools/build-token-markers.cjs). Any other condition gets condition-other.png. */
+export const CONDITION_BADGES = ["blinded", "charmed", "concentration", "deafened", "exhaustion", "frightened", "grappled", "incapacitated", "invisible", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"];
+const BADGE_SIZE = 0.36; // of one cell
+// Badges sit on the token's rim, from the top right clockwise, then fill the left side.
+const BADGE_ANGLES = [-45, 0, 45, -90, 90, -135, 180, 135];
+
+function badgeKey(key) {
+  return CONDITION_BADGES.includes(key) ? key : "other";
+}
+
+/** The token's centre and its size in scene units, from its image, grid offset and scale. */
+function tokenFrame(token, dpi) {
+  const dpiScale = dpi / (token.grid?.dpi || dpi);
+  const width = (token.image?.width || dpi) * dpiScale;
+  const height = (token.image?.height || dpi) * dpiScale;
+  const offsetX = token.grid?.offset && token.image?.width ? (token.grid.offset.x / token.image.width) * width : width / 2;
+  const offsetY = token.grid?.offset && token.image?.height ? (token.grid.offset.y / token.image.height) * height : height / 2;
+  const size = Math.min(width, height) * Math.abs(token.scale?.x || 1);
+  return { centre: { x: token.position.x - offsetX + width / 2, y: token.position.y - offsetY + height / 2 }, size };
+}
+
+function buildBadge(token, key, slot, dpi) {
+  const { centre, size } = tokenFrame(token, dpi);
+  const angle = (BADGE_ANGLES[slot % BADGE_ANGLES.length] * Math.PI) / 180;
+  const reach = (size / 2) * (slot < BADGE_ANGLES.length ? 0.86 : 0.5);
+  const pixels = 128;
+  return buildImage(
+    { url: `${BASE}condition-${badgeKey(key)}.png`, mime: "image/png", width: pixels, height: pixels },
+    { dpi: pixels / BADGE_SIZE, offset: { x: pixels / 2, y: pixels / 2 } },
+  )
+    .position({ x: centre.x + Math.cos(angle) * reach, y: centre.y + Math.sin(angle) * reach })
+    .scale({ x: Math.max(1, size / dpi), y: Math.max(1, size / dpi) })
+    .attachedTo(token.id)
+    .layer("ATTACHMENT")
+    .locked(true)
+    .disableHit(true)
+    .name(key)
+    .visible(token.visible)
+    .metadata({ [MARKER]: CONDITION + key, [MARKER + "/badge"]: slot })
+    .build();
+}
+
 function buildCondition(token, key, chosen, dpi) {
   // Owlbear's attachments are drawn to fit one cell; grow them with the token's footprint.
   const cells = Math.abs(token.scale?.x || 1) * ((token.image?.width || dpi) / (token.grid?.dpi || dpi));
@@ -436,7 +490,10 @@ function buildCondition(token, key, chosen, dpi) {
     .build();
 }
 
-/** Enemy tokens carry a marker for each condition that has art; the rest show nothing. */
+/**
+ * Enemy tokens carry a marker for each condition: the art the DM picked for it, or else a
+ * small bundled badge on the token's rim (R98), so a condition shows the moment it is added.
+ */
 async function syncConditions(tokens, rows, room) {
   const art = loadConditionArt();
   const markers = (await markersFor(tokens.map((t) => t.id))).filter((m) => String(m.metadata[MARKER]).startsWith(CONDITION));
@@ -446,15 +503,24 @@ async function syncConditions(tokens, rows, room) {
   const show = [];
   for (const token of tokens) {
     const row = rows.get(linkOf(token, room).row);
-    const wanted = new Set((row.kind === "enemy" ? row.conditions || [] : []).map(conditionKey).filter((key) => art[key]));
+    const keys = [...new Set((row.kind === "enemy" ? row.conditions || [] : []).map(conditionKey).filter(Boolean))];
+    // Badges take rim slots in the order the conditions were added; picked art covers the token.
+    const badges = keys.filter((key) => !art[key]);
+    const wanted = new Map(keys.map((key) => [key, art[key] ? null : badges.indexOf(key)]));
     const mine = markers.filter((m) => m.attachedTo === token.id);
     for (const marker of mine) {
       const key = marker.metadata[MARKER].slice(CONDITION.length);
-      if (!wanted.has(key) || mine.find((m) => m.metadata[MARKER] === marker.metadata[MARKER]) !== marker) remove.push(marker.id);
-      else if (marker.visible !== token.visible) show.push({ id: marker.id, visible: token.visible });
+      const slot = marker.metadata[MARKER + "/badge"];
+      const current = wanted.has(key) && (wanted.get(key) === null ? slot === undefined : slot === wanted.get(key))
+        && mine.find((m) => m.metadata[MARKER] === marker.metadata[MARKER]) === marker;
+      if (!current) {
+        remove.push(marker.id);
+        continue;
+      }
+      if (marker.visible !== token.visible) show.push({ id: marker.id, visible: token.visible });
       wanted.delete(key);
     }
-    for (const key of wanted) add.push(buildCondition(token, key, art[key], dpi));
+    for (const [key, slot] of wanted) add.push(slot === null ? buildCondition(token, key, art[key], dpi) : buildBadge(token, key, slot, dpi));
   }
   if (remove.length) await OBR.scene.items.deleteItems(remove);
   if (show.length) {
@@ -566,8 +632,8 @@ async function syncRings(tokens, rows, room, encounter, settings = loadMarkerSet
   const markers = await markersFor(ids);
   // Older versions drew a text label or a skull badge. Those go.
   const known = new Set(RINGS.map((ring) => ring.kind));
-  const stale = markers.filter((marker) => !known.has(marker.metadata[MARKER]) && !String(marker.metadata[MARKER]).startsWith(CONDITION)
-    && !String(marker.metadata[MARKER]).startsWith(HP_BAR));
+  const stale = markers.filter((marker) => !known.has(marker.metadata[MARKER])
+    && ![CONDITION, HP_BAR, VEIL].some((prefix) => String(marker.metadata[MARKER]).startsWith(prefix)));
   const dpi = await OBR.scene.grid.getDpi();
   const add = [];
   const remove = stale.map((marker) => marker.id);
@@ -602,6 +668,54 @@ async function syncRings(tokens, rows, room, encounter, settings = loadMarkerSet
         draft.visible = change.visible;
         draft.scale = { x: change.scale, y: change.scale };
       }
+    });
+  }
+  if (add.length) await OBR.scene.items.addItems(add);
+}
+
+// R98: a down token is veiled so it reads at a glance even under a red ring: a skull for a
+// defeated enemy or companion, a plain veil for a player at 0 HP (they may still be saved).
+function buildVeil(token, kind, dpi) {
+  const { centre, size } = tokenFrame(token, dpi);
+  const pixels = 256;
+  return buildImage(
+    { url: `${BASE}token-${kind === "down" ? "down" : "unconscious"}.png`, mime: "image/png", width: pixels, height: pixels },
+    { dpi: pixels, offset: { x: pixels / 2, y: pixels / 2 } },
+  )
+    .position(centre)
+    .scale({ x: size / dpi, y: size / dpi })
+    .attachedTo(token.id)
+    .layer("ATTACHMENT")
+    .locked(true)
+    .disableHit(true)
+    .name(kind === "down" ? "Down" : "Unconscious")
+    .zIndex(0) // under the rings and condition badges, over the token's own layer
+    .visible(token.visible)
+    .metadata({ [MARKER]: VEIL + kind })
+    .build();
+}
+
+async function syncVeils(tokens, rows, room) {
+  const markers = (await markersFor(tokens.map((t) => t.id))).filter((m) => String(m.metadata[MARKER]).startsWith(VEIL));
+  const dpi = await OBR.scene.grid.getDpi();
+  const add = [];
+  const remove = [];
+  const show = [];
+  for (const token of tokens) {
+    const row = rows.get(linkOf(token, room).row);
+    const kind = row.down ? (row.kind === "player" ? "out" : "down") : null;
+    const mine = markers.filter((m) => m.attachedTo === token.id);
+    for (const [n, marker] of mine.entries()) {
+      if (!kind || n > 0 || marker.metadata[MARKER] !== VEIL + kind) remove.push(marker.id);
+      else if (marker.visible !== token.visible) show.push(marker.id);
+    }
+    if (kind && !mine.some((m, n) => n === 0 && m.metadata[MARKER] === VEIL + kind)) add.push(buildVeil(token, kind, dpi));
+  }
+  if (remove.length) await OBR.scene.items.deleteItems(remove);
+  if (show.length) {
+    const visible = new Map(tokens.map((t) => [t.id, t.visible]));
+    await OBR.scene.items.updateItems(show, (drafts) => {
+      for (const draft of drafts) draft.visible = visible.get(draft.attachedTo);
     });
   }
   if (add.length) await OBR.scene.items.addItems(add);

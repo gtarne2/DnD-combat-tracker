@@ -2,7 +2,7 @@
 // dmSettings.get(name) and listen for "dm-settings-change".
 const dmSettings = (() => {
   const KEY = "aurora-dm-settings-v1";
-  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true};
+  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true, tokenBloodied: false, tokenHpBars: false};
   const values = {...DEFAULTS};
   try { Object.assign(values, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
   const dialog = document.getElementById("dm-settings");
@@ -275,11 +275,21 @@ function dmCharacterSections(vitals, details, {folded = false, withVitals = true
   const unpair = document.getElementById("dm-owlbear-disconnect");
   const help = panel.querySelector(".dm-owlbear-help");
   const helpMarkup = help.innerHTML;
-  async function call(action) {
-    const response = await fetch(url + "/" + action, {method:"POST", cache:"no-store", referrerPolicy:"no-referrer"});
+  async function call(action, body) {
+    const response = await fetch(url + "/" + action, {method:"POST", cache:"no-store", referrerPolicy:"no-referrer",
+      ...(body ? {headers:{"content-type":"application/json"}, body:JSON.stringify(body)} : {})});
     if (!response.ok) throw new Error(await response.text());
     return response.json();
   }
+  // R98: HP on tokens lives in Settings; the helper passes it to the extension. Sent again
+  // whenever the helper's copy differs, such as after a helper restart.
+  const markers = () => ({bloodied: dmSettings.get("tokenBloodied"), hp_bars: dmSettings.get("tokenHpBars")});
+  async function syncMarkers(link) {
+    const want = markers();
+    if (link.markers && link.markers.bloodied === want.bloodied && link.markers.hp_bars === want.hp_bars) return;
+    try { await call("owlbear_markers", want); } catch {}
+  }
+  document.addEventListener("dm-settings-change", () => { if (!stopped) call("owlbear_markers", markers()).catch(() => {}); });
   function show(link) {
     panel.hidden = false;
     code.textContent = link.code;
@@ -296,7 +306,11 @@ function dmCharacterSections(vitals, details, {folded = false, withVitals = true
   let stopped = false;
   async function refresh() {
     if (stopped) return;
-    try { show(await call("owlbear")); }
+    try {
+      const link = await call("owlbear");
+      show(link);
+      await syncMarkers(link);
+    }
     catch (error) {
       // Player rooms and older helpers have no Owlbear link: keep the panel hidden.
       if (/DM rooms|unavailable/i.test(error.message)) { stopped = true; panel.hidden = true; }

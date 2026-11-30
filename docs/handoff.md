@@ -4,7 +4,7 @@
 
 - **Branch.** Work from `dev` (at `74ece6b` on 2026-11-28, after PR #20). GitHub's default branch, `codex/dev-character-sheet`, is stale; PR #7 (`dev` into it) is still open and nobody has asked to merge it. `main` is fully merged into `dev`. Open feature branches from `dev` and open PRs into `dev`.
 - **Who uses it.** Grant is the DM for a home table of three players. Everyone uses Chrome; Grant runs the DM side on Windows, uses Owlbear Rodeo for the map, and casts the DM laptop to a projector over Chromecast. Grant has no Rust toolchain on that PC and runs ready-made zips (see [Windows builds from the cloud](development.md#windows-builds-from-the-cloud)).
-- **Agents.** Codex and Claude Code both work here and share [AGENTS.md](../AGENTS.md). Requirement IDs run R1–R94 in [requirements.md](requirements.md) (R82–R87 merged with PR #20; R81 and R88–R91 on PR #21; R92–R95 on the fewer-clicks PR #22 stacked on #21). R96 (interaction polish) is on its own PR from dev. Take the next free number (R97) and renumber on merge if two branches collide.
+- **Agents.** Codex and Claude Code both work here and share [AGENTS.md](../AGENTS.md). Requirement IDs run R1–R94 in [requirements.md](requirements.md) (R82–R87 merged with PR #20; R81 and R88–R91 on PR #21; R92–R95 on the fewer-clicks PR #22 stacked on #21). R96 (interaction polish) is on its own PR from dev. R97 (icons) is on PR #25 and R98 (Owlbear token menu and markers) on its own PR. Take the next free number (R99) and renumber on merge if two branches collide.
 - **Checks on `dev` (2026-11-28, Linux cloud).** `cargo test --locked`: 85 passed, 1 ignored (the real-file 5etools test that needs `FIVETOOLS_FILE`). On PR #21's branch: 89 passed, 1 ignored. From PR #21 on, GitHub Actions also builds and tests on Windows for every PR into `dev` and every push to `dev` ([Windows builds from GitHub](development.md#windows-builds-from-github)).
 
 ## Product baseline
@@ -49,6 +49,16 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 - **Very low priority:** dice roll effects or animations.
 - **Future, wait for Grant:** Grant will upload their D&D books and expansions. The plan is a curated database per spell and ability (how an ability such as an artificer's turret activates, how much description to show, template colours per spell) and a large search across all imported rules, attacks and characters. It extends the mechanics overlay, which ships only our own mechanics data, never book text.
 - **Style:** less clutter. Primary options first, the rest under "More options"; assists behind Settings; area damage not prefilled by default; Owlbear-native looks (rings, attachments) over custom badges.
+
+## Owlbear token menu and markers handoff (R98)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-11-30 on `claude/project-thread-v9k9dq`, from `dev` at `8d24770`. From Grant's playtest 5 notes: Damage or heal in Owlbear's token toolbar, conditions showing before a texture is picked, HP-on-tokens toggles he could not find, a better enemy token and a down marker that shows. The heart and stop-button icons belong to the icons PR #25 (R97). |
+| Completed | R98: embedded Damage or heal box in the token menu (`owlbear/hp.html?embed=1`, `background.js`); bundled condition badges and down veils (`owlbear/tokens.js`, art from `tools/build-token-markers.cjs`); DM Settings → Owlbear tokens (`launcher/dm-dashboard.*`) carried by the helper (`owlbear_markers`, `Link::markers` in `src/bin/party_runtime/owlbear.rs`, `markers` in the bridge table view); new `token-monster.png`. Extension 0.14.0. The 16 condition SVGs in `icons/` are byte-identical copies from PR #25, so the two PRs merge cleanly. |
+| Validation | Linux cloud: `cargo test --locked` 90 passed. `node tests/owlbear-tokens.cjs` passed (new veil, badge slot and re-flow checks). `AURORA_PARTY=target/debug/aurora-party node tests/owlbear-bridge.cjs` passed (new `owlbear_markers` step). Harness `--dashboard` with the project-files demo `owlbear-markers/settings-demo.cjs` passed (defaults sent on start, ticking Bloodied reaches the link). The embedded box was rendered against a stand-in SDK. |
+| Not verified | Real Owlbear: that the embed shows in the ⋯ and right-click menu at 76 px tall, that `OBR.player.getSelection` works inside an embed, badge size and rim placement, and the veil's `zIndex` under the rings. If the embed does not render, the entry still opens the R95 pop-up. Grant's earlier popover choices for HP on tokens are replaced by the dashboard's (off by default). |
+| Next action | Try it in Owlbear with the cloud zip and the extension from `dev` (it publishes only after merge). If Owlbear shows both an icon and the box, drop the icon or the embed. |
 
 ## Fewer clicks handoff (R92)
 

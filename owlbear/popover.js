@@ -2,7 +2,7 @@
 // opens the bridge window, which needs a click from the DM.
 import OBR from "./obr-sdk-3.1.0.js";
 import { DEFAULT_PORT, bridgeUrl, savePort, savedPort } from "./bridge-client.js";
-import { STANDARD_CONDITIONS, loadMarkerSettings, saveMarkerSettings, artKey, artSearch, chooseArt as rememberArt, conditionKey, encounterConditions, groupKey, loadArt, loadConditionArt, saveArt, saveConditionArt } from "./tokens.js";
+import { STANDARD_CONDITIONS, loadMarkerSettings, markerSettings, saveMarkerSettings, artKey, artSearch, chooseArt as rememberArt, conditionKey, encounterConditions, groupKey, loadArt, loadConditionArt, saveArt, saveConditionArt } from "./tokens.js";
 import { loadMatches, saveMatch } from "./players.js";
 import { KIND, rowLabel } from "./labels.js";
 
@@ -80,12 +80,6 @@ function renderConditions(table) {
   const inFight = encounterConditions(table);
   const names = [...inFight];
   for (const name of STANDARD_CONDITIONS) if (!names.some((n) => conditionKey(n) === conditionKey(name))) names.push(name);
-  const missing = inFight.filter((name) => !art[conditionKey(name)]);
-  // Open the list when an enemy has a condition without a marker yet.
-  if (missing.length && !$("condition-art").dataset.seen) {
-    $("condition-art").open = true;
-    $("condition-art").dataset.seen = "1";
-  }
   for (const name of names) {
     const item = document.createElement("li");
     const label = document.createElement("span");
@@ -94,7 +88,7 @@ function renderConditions(table) {
     const actions = document.createElement("span");
     actions.className = "actions";
     const has = Boolean(art[conditionKey(name)]);
-    actions.append(button(has ? "Marker ✓" : "Pick…", () => chooseConditionArt(name), `Pick the ${name} marker from Owlbear's attachments`));
+    actions.append(button(has ? "Owlbear art ✓" : "Badge · Pick…", () => chooseConditionArt(name), `Pick the ${name} marker from Owlbear's attachments`));
     if (has) actions.append(button("Clear", () => { saveConditionArt(name, null); render(); }));
     item.append(label, actions);
     list.append(item);
@@ -189,6 +183,7 @@ function render() {
     renderRows(state.table);
     renderPlayers(state.table);
     renderConditions(state.table);
+    renderMarkerSettings(state.table);
   }
   const mapText = state.mapError ? `Map: ${state.mapError}` : (state.mapNotes || []).join(" ");
   $("map-error").hidden = !mapText;
@@ -265,6 +260,22 @@ OBR.onReady(async () => {
   await party();
   channel.postMessage({ type: "get" });
 });
+
+// R98: once the helper passes the DM dashboard's Settings, they decide and the toggles here
+// only show them. An older helper leaves the choice to these toggles.
+function renderMarkerSettings(table) {
+  const settings = markerSettings(table);
+  const bloodied = document.getElementById("marker-bloodied");
+  const bars = document.getElementById("marker-hp-bars");
+  bloodied.disabled = bars.disabled = settings.fromDashboard;
+  document.getElementById("marker-hint").textContent = settings.fromDashboard
+    ? "Set in the DM dashboard under Settings, Owlbear tokens. Neither shows numbers."
+    : "Off by default, so HP stays secret. Neither shows numbers. Kept in this browser.";
+  if (settings.fromDashboard) {
+    bloodied.checked = settings.bloodied;
+    bars.checked = settings.hpBars;
+  }
+}
 
 // R91: HP on tokens. The background reads these on its next refresh.
 {
