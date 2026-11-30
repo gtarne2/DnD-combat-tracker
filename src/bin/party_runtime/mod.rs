@@ -321,7 +321,8 @@ async fn local_action(s: &Local, action: &str, body: &[u8]) -> Result<Value, Err
                             "owlbear_selected":s.owlbear.as_ref().map(|link| link.selection())}),
                     );
                 }
-                "owlbear" | "owlbear_code" | "owlbear_disconnect" | "owlbear_select" => {
+                "owlbear" | "owlbear_code" | "owlbear_disconnect" | "owlbear_select"
+                | "owlbear_markers" => {
                     let link = s.owlbear.as_ref().ok_or("Owlbear link is for DM rooms")?;
                     return Ok(match action {
                         "owlbear_code" => link.new_code(),
@@ -333,6 +334,7 @@ async fn local_action(s: &Local, action: &str, body: &[u8]) -> Result<Value, Err
                             let pick: Pick = serde_json::from_slice(body)?;
                             link.dashboard_select(pick.row)
                         }
+                        "owlbear_markers" => link.set_markers(serde_json::from_slice(body)?),
                         "owlbear_disconnect" => link.disconnect(),
                         _ => link.status(),
                     });

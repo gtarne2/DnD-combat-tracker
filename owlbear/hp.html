@@ -6,11 +6,13 @@
 <title>Damage or heal</title>
 <link rel="stylesheet" href="popover.css">
 </head>
-<body>
-<h1 id="who">Damage or heal</h1>
-<p id="summary" class="hint" role="status">Type the amount after resistances.</p>
+<body class="hp-page">
+<div class="hp-head">
+  <h1 id="who">Damage or heal</h1>
+  <p id="summary" class="hint" role="status">Type the amount after resistances.</p>
+</div>
 <form id="hp-form" class="hp-form">
-  <input id="amount" type="number" min="1" max="100000" inputmode="numeric" aria-label="Amount" required autofocus>
+  <input id="amount" type="number" min="1" max="100000" inputmode="numeric" aria-label="Amount" placeholder="HP" required autofocus>
   <button class="primary" value="damage">Damage</button>
   <button type="button" id="heal">Heal</button>
 </form>

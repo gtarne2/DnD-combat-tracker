@@ -235,6 +235,10 @@ Death saves (R89) are sheet state in `progress.deathSaves`, handled by `src/comb
 
 Party rests (R90) reuse the offer pipeline with a new `rest` effect rather than a room broadcast, so each player's answer is durable and visible to the DM, retries are idempotent, and a player who is offline answers when they return. The room only checks that the sender is the host. The sheet does not apply the rest from the offer: Take rest opens the existing rest dialog (choices such as Hit Dice need the player), and `playbook.js` fires `sheet-rest-taken`, after which `party.js` accepts the offer as handled.
 
+Since R98 the choice is made in the DM dashboard's Settings, not in the extension, because Grant looks for table options there. The dashboard is a different origin from the extension, so the helper carries the choice: the dashboard posts `owlbear_markers` whenever its setting changes or the helper's copy differs (such as after a helper restart), and the bridge's `table` view adds it as `markers`. `null` means the dashboard has not said, and the extension then keeps its own toggles, so an old helper still works.
+
+Token markers (R98). Owlbear 2.1 moved extension context-menu entries into the token bar's overflow (⋯) menu, so an extension cannot put a button in the bar itself. Damage or heal therefore uses a context-menu `embed`: a small page in that menu that reads the selected token's link and posts `hp` to the background page, which is one right-click away. Enemy conditions draw a bundled badge until the DM picks Owlbear art, so adding a condition always shows something; badges carry their rim slot in `com.aurora-tracker/marker/badge` so they re-flow when one ends. A down token gets an image veil at `zIndex` 0 under its rings, because a red ring alone disappears on red or busy token art.
+
 HP on tokens (R91) is decided in the DM's browser. The room's tabletop feed gives only a bloodied flag and a coarse HP fraction for players who already share vitals, and the extension draws nothing unless the DM turns each toggle on, because Owlbear shows attachments to everyone at the table.
 
 ## Aurora content import

@@ -168,6 +168,13 @@ async function main() {
     assert(chosen.by === "dashboard" && chosen.seq === picked.seq + 1, "dashboard selection recorded");
     const seen = await background().evaluate(() => window.client.table().then((t) => t.selected));
     assert(seen.by === "dashboard" && seen.seq === chosen.seq, "the extension sees the dashboard selection");
+    // R98: HP on tokens comes from the dashboard's Settings, through the table view.
+    assert((await background().evaluate(() => window.client.table().then((t) => t.markers)) === null), "no marker settings until the dashboard sends them");
+    const sentMarkers = await local(helper.url, "owlbear_markers", { bloodied: true, hp_bars: false });
+    assert(sentMarkers.bloodied === true && sentMarkers.hp_bars === false, "dashboard markers stored");
+    assert((await local(helper.url, "owlbear")).markers.bloodied === true, "the dashboard's status shows the stored markers");
+    const seenMarkers = await background().evaluate(() => window.client.table().then((t) => t.markers));
+    assert(seenMarkers.bloodied === true && seenMarkers.hp_bars === false, "the extension sees the dashboard's markers");
     // Damage from a token's menu needs a row that is in the encounter.
     const missing = await background().evaluate((row) => window.client.request("hp", { row, amount: 3 }).then(() => "ok", (e) => e.status), row);
     assert(missing === 409, "hp for an unknown row refused: " + missing);
