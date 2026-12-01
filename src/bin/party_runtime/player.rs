@@ -445,7 +445,7 @@ fn open_browser(sheet: &Path) {
 #[cfg(target_os = "macos")]
 pub fn report_failure(message: &str) {
     let _ = ask::osascript(
-        "display alert \"Aurora Combat Tracker\" message (item 1 of argv) as critical",
+        "display alert \"Roundtable: 5e Tracker\" message (item 1 of argv) as critical",
         &[message],
     );
 }
@@ -500,7 +500,7 @@ mod ask {
             .collect::<Vec<_>>()
             .join(", ");
         let script = format!(
-            "button returned of (display dialog (item 1 of argv) with title \"Aurora Combat Tracker\" \
+            "button returned of (display dialog (item 1 of argv) with title \"Roundtable: 5e Tracker\" \
              buttons {{{list}}} default button {})",
             buttons.len()
         );
@@ -512,7 +512,7 @@ mod ask {
     #[cfg(target_os = "macos")]
     pub fn text(message: &str, default: &str, ok: &str) -> Result<Option<String>, Error> {
         osascript(
-            "text returned of (display dialog (item 1 of argv) with title \"Aurora Combat Tracker\" \
+            "text returned of (display dialog (item 1 of argv) with title \"Roundtable: 5e Tracker\" \
              default answer (item 2 of argv) buttons {\"Cancel\", item 3 of argv} \
              default button 2 cancel button 1)",
             &[message, default, ok],

@@ -35,6 +35,7 @@ fn app_data() -> Result<PathBuf, Box<dyn Error + Send + Sync>> {
                 .join("share")
         }
     };
+    // Kept from the app's old name so existing rooms, libraries and bindings carry over.
     let directory = base.join("Aurora Combat Tracker");
     std::fs::create_dir_all(&directory)?;
     #[cfg(unix)]

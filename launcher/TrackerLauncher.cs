@@ -13,10 +13,10 @@ using System.Windows.Forms;
 
 // Version details for the file's Properties page. An unsigned exe with blank details looks more
 // like throwaway malware to antivirus heuristics, so the launcher says what it is.
-[assembly: AssemblyTitle("Aurora Combat Tracker")]
-[assembly: AssemblyDescription("Launcher for the Aurora Combat Tracker D&D 5e combat sheet and LAN party room")]
-[assembly: AssemblyProduct("Aurora Combat Tracker")]
-[assembly: AssemblyCompany("Aurora Combat Tracker")]
+[assembly: AssemblyTitle("Roundtable: 5e Tracker")]
+[assembly: AssemblyDescription("Launcher for the Roundtable 5e combat sheet and LAN party room")]
+[assembly: AssemblyProduct("Roundtable: 5e Tracker")]
+[assembly: AssemblyCompany("Roundtable")]
 [assembly: AssemblyCopyright("Personal project")]
 [assembly: AssemblyVersion("0.1.0.0")]
 [assembly: AssemblyFileVersion("0.1.0.0")]
@@ -26,7 +26,7 @@ internal sealed class TrackerLauncher : Form
     private static readonly string tracker = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "combat-sheet.exe");
     private readonly string appData = Path.Combine(
         Environment.GetEnvironmentVariable("LOCALAPPDATA") ??
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aurora Combat Tracker");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aurora Combat Tracker"); // old name kept so saved settings carry over
     private readonly TextBox character = new TextBox { ReadOnly = true, TabStop = false };
     private readonly ListBox content = new ListBox
     {
@@ -58,7 +58,7 @@ internal sealed class TrackerLauncher : Form
     private readonly Stopwatch lifecycleTick = Stopwatch.StartNew();
     private readonly Stopwatch hostProbe = new Stopwatch();
     private bool checkingHost;
-    private readonly NotifyIcon tray = new NotifyIcon { Text = "Aurora Combat Tracker", Icon = SystemIcons.Application };
+    private readonly NotifyIcon tray = new NotifyIcon { Text = "Roundtable: 5e Tracker", Icon = SystemIcons.Application };
     private string SettingsPath { get { return Path.Combine(appData, "last-import.txt"); } }
     private string BestiaryPath { get { return Path.Combine(appData, "bestiary-sources.txt"); } }
 
@@ -92,7 +92,7 @@ internal sealed class TrackerLauncher : Form
 
     private TrackerLauncher(EventWaitHandle activate)
     {
-        Text = "Aurora Combat Tracker";
+        Text = "Roundtable: 5e Tracker";
         ClientSize = new Size(640, 491);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96, 96);

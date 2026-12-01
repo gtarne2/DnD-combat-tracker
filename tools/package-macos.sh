@@ -6,13 +6,13 @@ set -eu
 binary="$1"
 out="$2"
 root="$(cd "$(dirname "$0")/.." && pwd)"
-app="$out/Aurora Combat Tracker.app"
+app="$out/Roundtable 5e Tracker.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$root/macos/Info.plist" "$app/Contents/Info.plist"
-cp "$root/macos/Aurora Combat Tracker" "$app/Contents/MacOS/Aurora Combat Tracker"
+cp "$root/macos/Roundtable 5e Tracker" "$app/Contents/MacOS/Roundtable 5e Tracker"
 cp "$binary" "$app/Contents/MacOS/aurora-party"
-chmod +x "$app/Contents/MacOS/Aurora Combat Tracker" "$app/Contents/MacOS/aurora-party"
+chmod +x "$app/Contents/MacOS/Roundtable 5e Tracker" "$app/Contents/MacOS/aurora-party"
 for notice in SRD-5.1-NOTICES.txt SRD-5.2.1-NOTICES.txt; do
     cp "$root/content/monster-packs/$notice" "$app/Contents/Resources/$notice"
 done

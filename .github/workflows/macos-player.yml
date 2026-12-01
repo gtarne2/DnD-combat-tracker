@@ -35,20 +35,20 @@ jobs:
         run: |
           mkdir -p target/macos/package
           tools/package-macos.sh target/macos/aurora-party target/macos/package
-          codesign --verify --deep --verbose=2 "target/macos/package/Aurora Combat Tracker.app"
+          codesign --verify --deep --verbose=2 "target/macos/package/Roundtable 5e Tracker.app"
       - name: Smoke test the packaged helper
         run: |
-          app="target/macos/package/Aurora Combat Tracker.app/Contents/MacOS/aurora-party"
+          app="target/macos/package/Roundtable 5e Tracker.app/Contents/MacOS/aurora-party"
           "$app" init "$RUNNER_TEMP/party.sqlite3"
           printf '%s\n' '{"mode":"dm","profile":"dm","name":"DM","bind":"127.0.0.1"}' \
             | HOME="$RUNNER_TEMP/home" "$app" serve | head -1 | grep '"role":"dm"'
       - name: Zip
         run: |
           cd target/macos/package
-          ditto -c -k --sequesterRsrc --keepParent "Aurora Combat Tracker.app" ../app.zip
+          ditto -c -k --sequesterRsrc --keepParent "Roundtable 5e Tracker.app" ../app.zip
           mkdir -p ../dist && mv ../app.zip ../dist/
           cp "READ ME FIRST.txt" ../dist/
       - uses: actions/upload-artifact@v4
         with:
-          name: Aurora-Combat-Tracker-macOS-${{ github.sha }}
+          name: Roundtable-5e-Tracker-macOS-${{ github.sha }}
           path: target/macos/dist/

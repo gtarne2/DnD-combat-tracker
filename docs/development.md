@@ -75,7 +75,7 @@ To exercise refresh against a running launcher, use an isolated settings directo
 
 ## Windows builds from GitHub
 
-`.github/workflows/windows-build.yml` builds on a Windows runner for every push to `dev` (not for changes only to `docs/`, `owlbear/` or Markdown): it runs `cargo test --locked`, `cargo build --release --locked --bins` and `launcher\build.cmd`, then replaces the `dev-build` pre-release with `Aurora-Combat-Tracker-Windows.zip`. The download link stays the same: `https://github.com/gtarne2/DnD-combat-tracker/releases/download/dev-build/Aurora-Combat-Tracker-Windows.zip`. Pull requests into `dev` run the same build as a check without publishing, and each run also keeps the zip as an artifact. The Mac player app builds in `.github/workflows/macos-player.yml` the same way, as a run artifact.
+`.github/workflows/windows-build.yml` builds on a Windows runner for every push to `dev` (not for changes only to `docs/`, `owlbear/` or Markdown): it runs `cargo test --locked`, `cargo build --release --locked --bins` and `launcher\build.cmd`, then replaces the `dev-build` pre-release with `Roundtable-5e-Tracker-Windows.zip`. The download link stays the same: `https://github.com/gtarne2/DnD-combat-tracker/releases/download/dev-build/Aurora-Combat-Tracker-Windows.zip`. Pull requests into `dev` run the same build as a check without publishing, and each run also keeps the zip as an artifact. The Mac player app builds in `.github/workflows/macos-player.yml` the same way, as a run artifact.
 
 ## Windows builds from the cloud
 
@@ -83,7 +83,7 @@ For a branch that is not on `dev` yet, a Linux cloud session can build the Windo
 
 1. `rustup target add x86_64-pc-windows-gnu` and `apt-get install gcc-mingw-w64-x86-64`, then `cargo build --release --locked --bins --target x86_64-pc-windows-gnu`. For a quick compile check, `cargo check --locked --target x86_64-pc-windows-gnu --bins`; a Linux build alone does not compile the `cfg(windows)` party runtime on `dev`.
 2. `apt-get install mono-mcs mono-devel`, then build the launcher with `mcs -nostdlib -noconfig -target:winexe -optimize+` and every `-r:` pointing into `/usr/lib/mono/4.8-api/` (`mscorlib`, `System`, `System.Core`, `System.Windows.Forms`, `System.Drawing`, `System.Web.Extensions`). Use the same `-resource:` list and source files as `launcher/build.cmd`. Mono's default `mscorlib` binds newer overloads that crash on .NET 4.8 with `MissingMethodException`.
-3. Zip `Aurora Combat Tracker.exe`, `combat-sheet.exe`, `aurora-party.exe` and the two `content/monster-packs/SRD-*-NOTICES.txt` files. Name the zip after the branch and short commit. Grant unzips it over `target\release`, which the desktop shortcut runs.
+3. Zip `Roundtable 5e Tracker.exe`, `combat-sheet.exe`, `aurora-party.exe` and the two `content/monster-packs/SRD-*-NOTICES.txt` files. Name the zip after the branch and short commit. Grant unzips it over `target\release`, which the desktop shortcut runs.
 
 The `mcs` output is deterministic, so a hash of the launcher can be checked against a rebuild from the same commit. The exes are unsigned, and Windows Defender has flagged the launcher as `Trojan:Win32/Wacatac.C!ml` (a false positive). Don't upload builds to public scanners without asking.
 
