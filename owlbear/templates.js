@@ -8,7 +8,8 @@ import { LOOK_NAME, artItems, outlineStyle } from "./template-art.js";
 
 export const TEMPLATE = "com.aurora-tracker/template";
 export const CHANNEL = "com.aurora-tracker/templates";
-const COLOURS = ["#ff7043", "#42a5f5", "#ab47bc", "#66bb6a", "#ffca28", "#ec407a", "#26c6da"];
+// No yellow: the gold ring marks whose turn it is, so a yellow outline read as "your turn" (playtest 6).
+const COLOURS = ["#ff7043", "#42a5f5", "#ab47bc", "#66bb6a", "#5c6bc0", "#ec407a", "#26c6da"];
 const SHAPES = new Set(["sphere", "cylinder", "cone", "cube", "line", "emanation"]);
 const CIRCLE_POINTS = 48;
 const MAX_POINTS = 64;

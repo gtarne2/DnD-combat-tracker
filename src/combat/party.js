@@ -33,7 +33,8 @@ function initiativeWriter(request) {
   const root = document.getElementById("party-controls");
   if (!root) return;
   const url = document.body.dataset.partyUrl;
-  const panel = document.createElement("details");
+  // The DM dashboard shows the panel as one header row, which a <details> can't lay out as flex.
+  const panel = document.createElement(document.body.dataset.partyLobby === "true" ? "div" : "details");
   panel.className = "party-panel";
   const title = document.createElement("summary");
   title.textContent = "Party";
@@ -562,10 +563,10 @@ function initiativeWriter(request) {
   }
 
   let last = "";
-  function button(label, action, confirmText) {
+  function button(label, action, confirmText, parent = actions) {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = label;
-    actions.append(b);
+    parent.append(b);
     b.onclick = async () => {
       if (confirmText && !window.confirm(confirmText)) return;
       b.disabled = true;
@@ -574,11 +575,33 @@ function initiativeWriter(request) {
         if (action === "invite") {
           await navigator.clipboard.writeText(result.invite);
           feedback.textContent = "Invitation copied.";
+          if (!hasSheet) setTimeout(() => { if (feedback.textContent === "Invitation copied.") feedback.textContent = ""; }, 4000);
         } else feedback.textContent = "";
         await refresh();
       } catch (error) { feedback.textContent = error.message; }
       finally { b.disabled = false; }
     };
+  }
+  function roomMenu() {
+    const menu = document.createElement("details");
+    menu.className = "party-room-menu";
+    const summary = document.createElement("summary");
+    summary.textContent = "Room";
+    const list = document.createElement("div");
+    list.className = "party-room-list";
+    menu.append(summary, list);
+    actions.append(menu);
+    list.addEventListener("click", event => { if (event.target.closest("button")) menu.open = false; });
+    return list;
+  }
+  if (!hasSheet) {
+    document.addEventListener("click", event => {
+      for (const menu of actions.querySelectorAll(".party-room-menu[open]")) if (!menu.contains(event.target)) menu.open = false;
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      for (const menu of actions.querySelectorAll(".party-room-menu[open]")) { menu.open = false; menu.querySelector("summary").focus(); }
+    });
   }
   async function loadState() {
     try {
@@ -617,9 +640,11 @@ function initiativeWriter(request) {
       if (state.role === "guest") button("Leave party","leave","Leave this party?");
       else if (state.role === "host" || state.role === "dm") {
         if (state.open) button("Copy invite","invite");
-        button(state.open ? "Replace invite" : "Open invitations","rotate");
-        if (state.open) button("Close invitations","seal");
-        button("End room","end","End membership for everyone in this room?");
+        // The DM's header keeps one row (playtest 6): the rarer room controls fold into a Room menu.
+        const menu = hasSheet ? actions : roomMenu();
+        button(state.open ? "Replace invite" : "Open invitations","rotate",undefined,menu);
+        if (state.open) button("Close invitations","seal",undefined,menu);
+        button("End room","end","End membership for everyone in this room?",menu);
       }
     } catch {
       view = null;

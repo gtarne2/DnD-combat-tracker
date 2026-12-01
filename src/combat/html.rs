@@ -68,6 +68,8 @@ pub fn render_html_with_profile(sheet: &CombatSheet, profile_key: &str) -> Strin
         html.push_str("</p>");
     }
     html.push_str("<div id=\"owner-effects\" class=\"status-chips\" role=\"group\" aria-label=\"Character effects\" hidden></div></div></div>");
+    // Undo sits at the top right of this bar, so it is there on every page (playtest 6).
+    html.push_str("<div class=\"overview-undo\"><button type=\"button\" id=\"undo-turn\" disabled>Undo</button><span id=\"undo-label\" hidden></span></div>");
     render_stats(&mut html, &sheet.profile.stats);
     html.push_str(include_str!("concentration.html"));
     render_abilities(&mut html, &sheet.profile.stats);
