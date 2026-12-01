@@ -1,14 +1,14 @@
 {
-  "name": "Aurora Combat Tracker",
+  "name": "Roundtable: 5e Tracker",
   "version": "0.14.0",
   "manifest_version": 1,
-  "description": "Links an Owlbear Rodeo room to the Aurora Combat Tracker running on the DM's Windows PC.",
-  "author": "Aurora Combat Tracker",
+  "description": "Links an Owlbear Rodeo room to Roundtable: 5e Tracker running on the DM's Windows PC.",
+  "author": "Roundtable",
   "homepage_url": "https://github.com/gtarne2/DnD-combat-tracker",
   "icon": "https://gtarne2.github.io/DnD-combat-tracker/icon.svg",
   "background_url": "https://gtarne2.github.io/DnD-combat-tracker/background.html",
   "action": {
-    "title": "Aurora Combat Tracker",
+    "title": "Roundtable: 5e Tracker",
     "icon": "https://gtarne2.github.io/DnD-combat-tracker/icon.svg",
     "popover": "https://gtarne2.github.io/DnD-combat-tracker/popover.html",
     "width": 380,
