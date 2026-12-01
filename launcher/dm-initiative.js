@@ -752,6 +752,9 @@ function setupDmInitiative(request, refresh) {
   // target's save, halves or zeroes damage on a success, and applies resistances, immunities and
   // vulnerabilities to the spell's damage type. The DM checks the table and presses Apply.
   const areaChoices = new Map();
+  // Hidden enemies the DM added to a player's area: area ID to a set of row IDs. The caster's
+  // sheet never lists hidden enemies, so only the DM can say one was caught in it.
+  const areaExtra = new Map();
   let areasKey;
   const AREA_ROLLS = "aurora-dm-area-rolls";
   let areaRolls = {};
@@ -793,8 +796,12 @@ function setupDmInitiative(request, refresh) {
   function renderAreas() {
     const board = room.combat;
     const pending = (board.areas || []).filter(area => !area.results);
+    for (const id of areaExtra.keys()) if (!pending.some(area => area.id === id)) areaExtra.delete(id);
+    // Who the map shows inside each pending area's template, for the hidden-enemy list.
+    const insideOf = area => new Set((board.templates || []).find(t => t.id === area.template)?.inside || []);
     // Zone spells that start or enter a turn inside a lasting template are in dm-table.js.
-    const key = JSON.stringify([pending, board.rows.map(r => [r.id, r.name]), room.members?.map(m => [m.member_id, m.inspection?.details?.saves]), busy]);
+    const key = JSON.stringify([pending, board.rows.map(r => [r.id, r.name, Boolean(r.enemy?.revealed)]), pending.map(area => [...insideOf(area)]),
+      [...areaExtra].map(([id, rows]) => [id, [...rows]]), room.members?.map(m => [m.member_id, m.inspection?.details?.saves]), busy]);
     if (key === areasKey) return;
     areasKey = key;
     el("dm-areas").hidden = !pending.length;
@@ -810,7 +817,8 @@ function setupDmInitiative(request, refresh) {
       table.append(head);
       const inputs = [];
       // Four wolves read as Wolf 1 to Wolf 4, in initiative order.
-      const named = board.rows.filter(r => area.targets.includes(r.id));
+      const extra = areaExtra.get(area.id) || new Set();
+      const named = board.rows.filter(r => area.targets.includes(r.id) || extra.has(r.id));
       const seen = new Map();
       const label = new Map(named.map(row => {
         const twins = named.filter(other => other.name === row.name).length;
@@ -859,6 +867,32 @@ function setupDmInitiative(request, refresh) {
         inputs.push({row: target, choice, amount});
       }
       box.append(table);
+      // Hidden enemies the caster could not pick. Ones the map shows inside come first; none is
+      // added until the DM ticks it.
+      const inside = insideOf(area);
+      const hidden = board.rows.filter(r => r.enemy && !r.enemy.revealed && !area.targets.includes(r.id))
+        .sort((a, b) => Number(inside.has(b.id)) - Number(inside.has(a.id)));
+      if (hidden.length) {
+        const pick = make("details", null, "dm-area-hidden");
+        if (extra.size || hidden.some(r => inside.has(r.id))) pick.open = true;
+        pick.append(make("summary", "Hidden creatures in it?" + (inside.size && hidden.some(r => inside.has(r.id)) ? " (" + hidden.filter(r => inside.has(r.id)).length + " inside on the map)" : "")));
+        const list = make("div", null, "dm-area-hidden-list");
+        for (const row of hidden) {
+          const tick = Object.assign(document.createElement("input"), {type: "checkbox", checked: extra.has(row.id), disabled: busy});
+          tick.onchange = () => {
+            const set = areaExtra.get(area.id) || new Set();
+            if (tick.checked) set.add(row.id); else { set.delete(row.id); areaChoices.delete(area.id + "/" + row.id); }
+            areaExtra.set(area.id, set);
+            areasKey = null;
+            renderAreas();
+          };
+          const option = make("label");
+          option.append(tick, " " + row.name + (inside.has(row.id) ? " · inside on the map" : ""));
+          list.append(option);
+        }
+        pick.append(list, make("p", "The caster's sheet doesn't show hidden creatures. Tick one to include it; the player won't see it in the outcome.", "dm-area-note"));
+        box.append(pick);
+      }
       const ready = () => inputs.every(input => input.choice.outcome);
       const actions = make("div", null, "dm-area-actions");
       const apply = make("button", "Apply", "dm-primary");
@@ -867,6 +901,7 @@ function setupDmInitiative(request, refresh) {
       apply.onclick = async () => {
         const results = inputs.map(({row, choice, amount}) => ({row, amount: Math.max(0, Math.min(100000, Math.floor(amount.valueAsNumber) || 0)), save: choice.outcome}));
         if (await change({kind: "apply_area", id: area.id, results})) {
+          areaExtra.delete(area.id);
           for (const {row} of inputs) { areaChoices.delete(area.id + "/" + row); delete areaRolls[area.id + "/" + row]; }
           try { localStorage.setItem(AREA_ROLLS, JSON.stringify(areaRolls)); } catch {}
         }

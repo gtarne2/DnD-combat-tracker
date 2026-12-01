@@ -897,6 +897,10 @@ pub struct Fight {
     calls: Vec<ReactionCall>,
     #[serde(default)]
     log: Vec<LogEntry>,
+    /// The DM ended this fight. The next Start begins a new one: round 1 from the top of the
+    /// order, with a fresh fight log, instead of resuming where the last one stopped.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    ended: bool,
 }
 
 impl Default for Fight {
@@ -915,6 +919,7 @@ impl Default for Fight {
             areas: Vec::new(),
             calls: Vec::new(),
             log: Vec::new(),
+            ended: false,
         }
     }
 }
@@ -1207,17 +1212,29 @@ impl Fight {
                 })
                 .collect::<Vec<_>>()
         );
-        // The DM sees the whole queue; a caster sees their own applications and outcomes.
+        // The DM sees the whole queue; a caster sees their own applications and outcomes, except
+        // for hidden enemies the DM chose to include.
+        let unseen = |id: &Uuid| {
+            !dm && self.position.rows.iter().any(|r| {
+                r.id == *id && matches!(&r.actor, Participant::Enemy(enemy) if !enemy.revealed)
+            })
+        };
         view["areas"] = json!(
             self.areas
                 .iter()
                 .filter(|a| dm || a.member == viewer)
                 .map(|a| {
+                    let results = a.results.as_ref().map(|results| {
+                        results
+                            .iter()
+                            .filter(|r| a.request.targets.contains(&r.row) || !unseen(&r.row))
+                            .collect::<Vec<_>>()
+                    });
                     let mut view = json!({
                         "id": a.request.id, "template": a.request.template, "spell": a.spell,
                         "amount": a.request.amount, "targets": a.request.targets,
                         "damage_type": a.damage_type, "save": a.save, "round": a.round,
-                        "results": a.results,
+                        "results": results,
                     });
                     if dm {
                         view["member_id"] = json!(a.member);
@@ -1464,9 +1481,15 @@ impl Fight {
             return Err(Rejection::InvalidTransition);
         }
         let unique: BTreeSet<Uuid> = results.iter().map(|r| r.row).collect();
+        // The caster never sees hidden enemies, so the DM may add any that the area caught.
+        let hidden = |row: Uuid| {
+            self.position.rows.iter().any(|r| {
+                r.id == row && matches!(&r.actor, Participant::Enemy(enemy) if !enemy.revealed)
+            })
+        };
         if unique.len() != results.len()
             || results.iter().any(|r| {
-                !area.request.targets.contains(&r.row)
+                !(area.request.targets.contains(&r.row) || hidden(r.row))
                     || r.amount > 100_000
                     || r.save
                         .as_deref()
@@ -2392,6 +2415,10 @@ impl Fight {
             }
             Edit::Start if !self.running && !rows.is_empty() => {
                 self.running = true;
+                if std::mem::take(&mut self.ended) {
+                    self.position.round = 1;
+                    self.position.current = None;
+                }
                 phase = if self.position.current.is_some() {
                     Phase::Position
                 } else {
@@ -2400,6 +2427,7 @@ impl Fight {
             }
             Edit::End if self.running => {
                 self.running = false;
+                self.ended = true;
                 phase = Phase::Exit;
             }
             Edit::Seat { member, score } => {
@@ -2581,6 +2609,7 @@ impl Fight {
         ) {
             self.areas.clear();
             self.log.clear();
+            self.ended = false;
         }
         // A fresh start (not a resume) begins a new fight log.
         if phase == Phase::Enter && !was_running {

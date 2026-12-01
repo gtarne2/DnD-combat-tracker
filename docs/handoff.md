@@ -50,6 +50,15 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 - **Future, wait for Grant:** Grant will upload their D&D books and expansions. The plan is a curated database per spell and ability (how an ability such as an artificer's turret activates, how much description to show, template colours per spell) and a large search across all imported rules, attacks and characters. It extends the mechanics overlay, which ships only our own mechanics data, never book text.
 - **Style:** less clutter. Primary options first, the rest under "More options"; assists behind Settings; area damage not prefilled by default; Owlbear-native looks (rings, attachments) over custom badges.
 
+## Playtest 6 combat fixes handoff (R64, R82, R86 updates)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-01 on `claude/project-thread-vhcnxm`, from `dev` at `e2bb9aa`. From Grant's playtest 6 list: reactions all said "Party request failed", the recap kept the last fight's stats, and the DM could not hit a hidden enemy with a player's AoE. Other playtest 6 items (Owlbear tokens, layout) are in other branches. |
+| Completed | Reactions: reproduced in the Linux harness. Reacting with an opportunity attack spent the reaction before the room's view showed the answer, so the sheet also auto-passed the same call and the room refused it. `answeredHere` in `src/combat/party-initiative.js` stops that; `initiativeWriter` in `src/combat/party.js` no longer reuses a refused command ID. Recap: `Fight.ended` (set by End, cleared by New/Load/Import) makes the next Start a new fight: round 1, top of the order, empty log (`src/party/initiative.rs`). Hidden AoE: `apply_area` accepts hidden enemies beyond the caster's targets; the caster's view drops them from results; the DM's area card has a "Hidden creatures in it?" list, map-inside ones first (`launcher/dm-initiative.js`, `.dm-area-hidden` CSS). |
+| Validation | Linux cloud: `cargo test --locked` all passed, with new `starting_after_an_ended_fight_starts_fresh` and `the_dm_can_add_hidden_enemies_to_a_players_area` in `tests/table_tools.rs`. Harness demos (project files `playtest6-combat/`): three reaction calls in one turn answer with no error (before the fix: two 409s and "Party request failed"); a hidden wolf ticked into Lark's Fireball took the damage and Lark's view showed only Lark's result. |
+| Not verified | Two real PCs. Resuming a fight after an accidental End is no longer possible; Start begins a new one. |
+| Next action | Grant retests reactions and back-to-back encounters with the zip. |
 ## Owlbear token menu and markers handoff (R98)
 
 | Field | Record |
