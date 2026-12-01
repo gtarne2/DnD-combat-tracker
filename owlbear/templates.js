@@ -8,13 +8,30 @@ import { LOOK_NAME, artItems, outlineStyle } from "./template-art.js";
 
 export const TEMPLATE = "com.aurora-tracker/template";
 export const CHANNEL = "com.aurora-tracker/templates";
-// No yellow: the gold ring marks whose turn it is, so a yellow outline read as "your turn" (playtest 6).
-const COLOURS = ["#ff7043", "#42a5f5", "#ab47bc", "#66bb6a", "#5c6bc0", "#ec407a", "#26c6da"];
+// No yellow or orange: the gold ring marks whose turn it is, so a yellow outline read as
+// "your turn" (playtest 6).
+const COLOURS = ["#e53935", "#42a5f5", "#ab47bc", "#66bb6a", "#5c6bc0", "#ec407a", "#26c6da"];
 const SHAPES = new Set(["sphere", "cylinder", "cone", "cube", "line", "emanation"]);
 const CIRCLE_POINTS = 48;
 const MAX_POINTS = 64;
 
 const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Whether a colour could pass for the gold current-turn ring: a strong yellow or orange. */
+export function turnLike(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  if (max - min < 0.25 || max < 0.45) return false;
+  let hue = max === r ? ((g - b) / (max - min)) % 6 : max === g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4;
+  hue = (hue * 60 + 360) % 360;
+  return hue >= 12 && hue <= 70;
+}
+
+/** The caster's outline: their own pick from the sheet's Settings, else one from their ID. */
+export function outlineFor(template) {
+  const pick = template.outline;
+  return HEX.test(pick || "") && !turnLike(pick) ? pick : colourFor(template.member_id);
+}
 
 /** One colour per caster, so a table can tell whose template is whose. */
 export function colourFor(memberId) {
@@ -94,7 +111,7 @@ export function drawSpec(room, template, place, dpi) {
     room,
     id: template.id,
     name: `${template.spell} · ${template.size} ft ${SHAPE_NAMES[template.shape] || template.shape}`,
-    colour: colourFor(template.member_id),
+    colour: outlineFor(template),
     // The spell's own colour fills the area; the outline stays the caster's.
     fill: HEX.test(template.colour || "") ? template.colour : colourFor(template.member_id),
     ...place,

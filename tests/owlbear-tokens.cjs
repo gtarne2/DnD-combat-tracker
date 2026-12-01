@@ -257,6 +257,11 @@ async function main() {
     assert(aura.attachedTo === caster.id && Math.round(aura.points[0].x) === 525, "emanation surrounds the caster's space and moves with it");
     assert(tp.pixelsPerFoot(150, { parsed: { multiplier: 10, unit: "ft" } }) === 15 && tp.pixelsPerFoot(150, null) === 30, "grid scale");
     assert(!tp.validSpec({ room: "r", id: "x", name: "n", colour: "red", position: { x: 0, y: 0 }, rotation: 0, points: [] }), "bad specs are refused");
+    // R103: no yellow or orange outlines, and the caster's own pick wins unless it could pass for the turn ring.
+    for (let i = 0; i < 200; i++) assert(!tp.turnLike(tp.colourFor("member-" + i)), "automatic outlines are never yellow or orange");
+    assert(tp.turnLike("#ffd433") && tp.turnLike("#ff7043") && !tp.turnLike("#26c6da"), "the turn-ring check");
+    assert(tp.outlineFor({ member_id: "m1", outline: "#26c6da" }) === "#26c6da", "the caster's outline pick is used");
+    assert(tp.outlineFor({ member_id: "m1", outline: "#ffca28" }) === tp.colourFor("m1"), "a yellow pick falls back to the automatic colour");
 
     const fireball = { id: "t1", caster: "p1", member_id: "m1", spell: "Fireball", shape: "sphere", size: 20, lasts: "turn", aim: "w1", look: "fire" };
     const withTemplates = (templates) => ({ ...table([casterRow, target]), encounter: { ...table([casterRow, target]).encounter, templates } });

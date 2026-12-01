@@ -1220,3 +1220,9 @@ h1, h2, h3 { text-wrap: balance; }
 /* R102: the player who is up next. */
 #combat-turn-order li[data-next] { box-shadow: inset 3px 0 color-mix(in srgb, var(--gold) 45%, transparent); }
 #combat-turn-order li[data-next] .initiative-name::after { content: " · next"; color: var(--muted, #a9a39a); font-size: .85em; }
+
+/* R103: the player's own map outline colour. */
+.settings-group label.settings-choice { display: grid; gap: 4px; }
+.outline-pick { display: inline-flex; align-items: center; gap: 8px; }
+.outline-swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+.outline-swatch.is-auto { background: conic-gradient(#e53935, #ab47bc, #42a5f5, #26c6da, #66bb6a, #e53935) !important; opacity: .7; }
