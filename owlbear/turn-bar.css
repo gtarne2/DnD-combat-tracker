@@ -1,0 +1,31 @@
+/* R106: the turn bar shown over the map, sized for a projector across the room. It keeps the
+   same dark band in Owlbear's light and dark themes so it reads the same on every screen. */
+:root { --h: 96px; --ink: #f5f3ea; --muted: #c9c6d8; --gold: #ffd433; --player: #8fd0ff; --companion: #7fe0c4; --enemy: #ff9a8a; --hidden: #c9c6d8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+[hidden] { display: none !important; }
+#bar {
+  height: var(--h); display: flex; align-items: stretch; gap: calc(var(--h) * .2);
+  padding: calc(var(--h) * .1) calc(var(--h) * .22);
+  background: rgba(18, 18, 28, .9); border: 2px solid rgba(255, 212, 51, .55); border-radius: calc(var(--h) * .22);
+}
+.label { display: block; font-size: calc(var(--h) * .16); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); line-height: 1.2; }
+.round { display: flex; flex-direction: column; justify-content: center; align-items: center; padding-right: calc(var(--h) * .2); border-right: 2px solid rgba(255, 255, 255, .15); }
+#round { font-size: calc(var(--h) * .46); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.now { flex: 0 1 auto; min-width: 0; max-width: 48%; display: flex; flex-direction: column; justify-content: center; }
+.now .label { color: var(--gold); }
+#now { font-size: calc(var(--h) * .5); font-weight: 800; line-height: 1.1; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+.next { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding-left: calc(var(--h) * .2); border-left: 2px solid rgba(255, 255, 255, .15); }
+#next { list-style: none; margin: 0; padding: 0; display: flex; gap: calc(var(--h) * .16); align-items: baseline; min-width: 0; overflow: hidden; }
+#next li { font-size: calc(var(--h) * .3); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+#next li:first-child { font-size: calc(var(--h) * .34); }
+#next li + li::before { content: "›"; color: var(--muted); margin-right: calc(var(--h) * .16); font-weight: 400; }
+#next li[data-round]::before { content: "› Round " attr(data-round) " ·"; font-size: .7em; font-weight: 600; margin-right: .4em; }
+#next li:first-child[data-round]::before { content: "Round " attr(data-round) " ·"; }
+[data-kind="player"] { color: var(--player); }
+[data-kind="companion"] { color: var(--companion); }
+[data-kind="enemy"] { color: var(--enemy); }
+[data-kind="hidden"] { color: var(--hidden); font-style: italic; }
+#now[data-kind] { color: var(--gold); }
+.down { font-size: .6em; font-weight: 700; color: var(--enemy); margin-left: .35em; letter-spacing: .04em; }
