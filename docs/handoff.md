@@ -51,6 +51,15 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 - **Future, wait for Grant:** Grant will upload their D&D books and expansions. The plan is a curated database per spell and ability (how an ability such as an artificer's turret activates, how much description to show, template colours per spell) and a large search across all imported rules, attacks and characters. It extends the mechanics overlay, which ships only our own mechanics data, never book text.
 - **Style:** less clutter. Primary options first, the rest under "More options"; assists behind Settings; area damage not prefilled by default; Owlbear-native looks (rings, attachments) over custom badges.
 
+## Damage several handoff (R105)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-01 on `claude/project-thread-lwdxt9`, from `dev` at `1d2122a`. Grant picked "tick several enemies and apply one damage roll" after playtest 6. A sibling thread (projector turn bar, R106) works in `owlbear/` at the same time. |
+| Completed | R105: `Edit::QueueDamage` with `DamageRequest` (`src/party/initiative.rs`) pushes a `QueuedArea` with `dm`, `by` (credited row) and `nonmagical`; `apply_area` credits `by` and names player offers without "(spell)". Dashboard: tick boxes on turn rows, the ticked bar and the **Damage several** dialog (`launcher/dm-initiative.js`, `dm-dashboard.html`, `dm-dashboard.css`); the area queue shows "from <credited creature>" and honours Not magical. |
+| Validation | Linux cloud: `cargo test --locked` passed, with the new `table_rules` test `the_dm_queues_one_damage_roll_for_several_creatures`. `browser-review.cjs` passed. Harness `--dashboard`, `--initiative`, `--monster-damage` passed. Project-files demo `group-damage/group-demo.cjs` (run with `AURORA_DEMO`) passed: three wolves and a fire elemental ticked, 8d6 fire with a DEX 15 save, the elemental shown immune, HP after Apply matching the reviewed amounts; screenshots in `group-damage/screenshots/`. Not tried on Windows. |
+| Next action | Try a fireball at the table with the cloud zip, then merge. Possible follow-up: tick from a multi-selection on the Owlbear map. |
+
 ## Owlbear token menu and markers handoff (R98)
 
 | Field | Record |

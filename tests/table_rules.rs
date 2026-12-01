@@ -377,3 +377,79 @@ fn the_dm_can_take_a_player_out_of_the_encounter() {
             .unwrap()
     );
 }
+
+#[test]
+fn the_dm_queues_one_damage_roll_for_several_creatures() {
+    let (_db, mut service) = open();
+    let room = Uuid::new_v4();
+    let (wolves, wren) = room_with_wolves(&mut service, room);
+    let hp = wolf_hp(&service, room);
+    let save = json!({"ability":"dexterity","dc":13,"on_success":"half"});
+    let request = Uuid::new_v4();
+    let queue = |id: Uuid, targets: Value| {
+        json!({"kind":"queue_damage","request":{"id":id,"label":"Fire breath","amount":12,
+            "targets":targets,"damage_type":"fire","save":save,"by":wolves[0]}})
+    };
+    let targets = json!([wolves[0], wolves[1], wren]);
+    // Only the DM queues damage this way.
+    assert!(try_edit(&mut service, room, PLAYER, queue(request, targets.clone())).is_err());
+    assert!(try_edit(&mut service, room, HOST, queue(request, json!([]))).is_err());
+    assert!(
+        try_edit(
+            &mut service,
+            room,
+            HOST,
+            queue(request, json!([wolves[0], wolves[0]]))
+        )
+        .is_err()
+    );
+    assert!(
+        try_edit(
+            &mut service,
+            room,
+            HOST,
+            queue(request, json!([Uuid::new_v4()]))
+        )
+        .is_err()
+    );
+    assert!(try_edit(&mut service, room, HOST, json!({"kind":"queue_damage","request":{"id":request,"label":" ","amount":1,"targets":[wolves[0]]}})).is_err());
+    assert!(try_edit(&mut service, room, HOST, json!({"kind":"queue_damage","request":{"id":request,"label":"Trap","amount":1,"targets":[wolves[0]],"by":Uuid::new_v4()}})).is_err());
+
+    edit(&mut service, room, HOST, queue(request, targets.clone()));
+    assert!(
+        try_edit(&mut service, room, HOST, queue(request, targets.clone())).is_err(),
+        "an ID is used once"
+    );
+    let queued = &board(&service, room)["areas"][0];
+    assert_eq!(queued["spell"], "Fire breath");
+    assert_eq!(queued["dm"], true);
+    assert_eq!(queued["by"], wolves[0]);
+    assert_eq!(queued["targets"], targets);
+    assert_eq!(queued["save"], save);
+    // Players never see the DM's queue.
+    for who in [PLAYER, ALLY] {
+        let view = service.poll(who, room, 0).unwrap().combat.unwrap();
+        assert!(view["areas"].as_array().unwrap().is_empty());
+    }
+
+    edit(
+        &mut service,
+        room,
+        HOST,
+        json!({"kind":"apply_area","id":request,"results":[
+            {"row":wolves[0],"amount":12,"save":"failed"},
+            {"row":wolves[1],"amount":6,"save":"succeeded"},
+            {"row":wren,"amount":6,"save":"succeeded"},
+        ]}),
+    );
+    assert_eq!(
+        wolf_hp(&service, room),
+        vec![hp[0].saturating_sub(12), hp[1].saturating_sub(6)]
+    );
+    let offers = serde_json::to_value(service.poll(ALLY, room, 0).unwrap().offers).unwrap();
+    assert_eq!(offers[0]["effect"], json!({"kind":"damage","amount":6}));
+    assert_eq!(offers[0]["source"], "Fire breath (fire, saved)");
+    // The log credits the creature the DM named.
+    let log = board(&service, room)["log"].to_string();
+    assert!(log.contains("Fire breath"), "{log}");
+}

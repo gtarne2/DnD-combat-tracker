@@ -77,6 +77,7 @@
       </div>
       <ul id="dm-concentration" class="dm-concentration" aria-live="polite" hidden></ul>
       <ol id="dm-turns" class="dm-turns" aria-hidden="true"></ol>
+      <div id="dm-ticked" class="dm-ticked" hidden><span id="dm-ticked-count"></span><button type="button" id="dm-ticked-damage" class="dm-primary">Damage them…</button><button type="button" id="dm-ticked-clear">Clear ticks</button></div>
       <p class="dm-turns-empty" id="dm-turns-empty">No combatants yet. Players appear here when they join the room. Add enemies from the Monster library, or make a Custom enemy with just a name and HP.</p>
       <section class="dm-waiting" id="dm-waiting" aria-labelledby="dm-waiting-title" hidden>
         <h3 id="dm-waiting-title">Not in the order yet</h3>
@@ -89,6 +90,7 @@
         <button type="button" id="dm-custom-open" title="A creature the library doesn't have: a name and HP is enough"><svg class="icon" aria-hidden="true"><use href="#gi-wolf-head"/></svg><span>Custom enemy</span></button>
         <button data-edit="edit"><svg class="icon" aria-hidden="true"><use href="#gi-quill-ink"/></svg><span>Edit enemy</span></button>
         <button data-edit="reveal"><svg class="icon" aria-hidden="true"><use href="#gi-eyeball"/></svg><span class="dm-label">Reveal</span></button>
+        <button type="button" id="dm-group-open" title="One damage roll for several creatures, such as a fireball or a dragon's breath. Tick them in the turn list or in the form."><span class="icon ri" data-icon="fire" aria-hidden="true"></span><span>Damage several</span></button>
         <button data-edit="reveal_group" hidden><svg class="icon" aria-hidden="true"><use href="#gi-eyeball"/></svg><span class="dm-label">Reveal all</span></button>
       </div>
       <details id="dm-difficulty" class="dm-difficulty" hidden>
@@ -373,6 +375,25 @@
   <label>Conditions <input name="conditions" maxlength="2000"></label>
   <label>Action notes <textarea name="notes" maxlength="16000"></textarea></label>
   <div class="dm-dialog-actions"><button class="dm-primary">Save enemy</button><button id="dm-cancel" type="button">Cancel</button></div><p role="status"></p>
+</form></dialog>
+<!-- R105: one damage roll for several creatures. It queues into "Area spells to resolve", where saves and defenses are settled. -->
+<dialog id="dm-group" aria-labelledby="dm-group-title"><form id="dm-group-form">
+  <h2 id="dm-group-title"><span class="icon ri" data-icon="fire" aria-hidden="true"></span>Damage several</h2>
+  <p class="dm-custom-hint">One roll for everyone ticked. Each creature's save, resistances and immunities are worked out before anything is applied.</p>
+  <fieldset class="dm-group-targets"><legend>Who it hits</legend>
+    <div class="dm-group-quick"><button type="button" id="dm-group-enemies">All enemies</button><button type="button" id="dm-group-none">None</button></div>
+    <div id="dm-group-list" class="dm-group-list"></div>
+  </fieldset>
+  <label class="dm-group-what">What it is <input name="label" maxlength="80" autocomplete="off" placeholder="Fireball"></label>
+  <label>Damage <input name="amount" required autocomplete="off" placeholder="28 or 8d6" title="A number, or dice such as 8d6 or 2d10+4 to roll it here"></label>
+  <label>Type <select name="type"></select></label>
+  <label>Save <select name="ability"><option value="">No save</option><option value="strength">Strength</option><option value="dexterity">Dexterity</option><option value="constitution">Constitution</option><option value="intelligence">Intelligence</option><option value="wisdom">Wisdom</option><option value="charisma">Charisma</option></select></label>
+  <label class="dm-group-save">DC <input type="number" name="dc" min="1" max="40" placeholder="15"></label>
+  <label class="dm-group-save">On a success <select name="success"><option value="half">Half damage</option><option value="none">No damage</option></select></label>
+  <label>Credit to <select name="by"></select></label>
+  <label class="dm-check dm-group-magic"><input type="checkbox" name="nonmagical"> Not magical</label>
+  <div class="dm-dialog-actions"><button class="dm-primary"><span class="icon ri" data-icon="fire" aria-hidden="true"></span><span>Roll saves and review</span></button><button type="button" data-close>Cancel</button></div>
+  <p role="status"></p>
 </form></dialog>
 <dialog id="dm-inspector" class="dm-wide-dialog" aria-labelledby="dm-inspector-title">
   <header class="panel-heading">

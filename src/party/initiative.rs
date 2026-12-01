@@ -184,6 +184,29 @@ pub struct SpellRequest {
     pub save: Option<AreaSave>,
 }
 
+/// R105: the DM's own damage for several creatures at once, such as a dragon's breath or a
+/// trap, typed or rolled on the dashboard. It joins the same queue as players' area spells,
+/// so saves and damage defenses are settled there.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DamageRequest {
+    pub id: Uuid,
+    /// What the damage is, such as "Fire breath". Shown in the queue, the log and players' offers.
+    pub label: String,
+    pub amount: u32,
+    pub targets: Vec<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub damage_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save: Option<AreaSave>,
+    /// The row the fight log credits, usually the creature whose turn it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<Uuid>,
+    /// Damage that isn't magical, so "from nonmagical attacks" defenses apply.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub nonmagical: bool,
+}
+
 /// One target's final damage, decided on the DM dashboard.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -208,6 +231,13 @@ pub(super) struct QueuedArea {
     round: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     results: Option<Vec<AreaResult>>,
+    /// R105: queued by the DM, crediting this row in the log instead of a player.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    by: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    dm: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    nonmagical: bool,
 }
 
 /// Resolved applications kept for the record. Pending ones are always kept.
@@ -323,6 +353,10 @@ pub enum Edit {
     ApplyArea {
         id: Uuid,
         results: Vec<AreaResult>,
+    },
+    /// R105: the DM queues one damage roll for several creatures.
+    QueueDamage {
+        request: DamageRequest,
     },
     /// The DM drops an area from the queue without applying it.
     DismissArea {
@@ -1221,6 +1255,11 @@ impl Fight {
                     });
                     if dm {
                         view["member_id"] = json!(a.member);
+                        if a.dm {
+                            view["dm"] = json!(true);
+                            view["by"] = json!(a.by);
+                            view["nonmagical"] = json!(a.nonmagical);
+                        }
                     }
                     view
                 })
@@ -1477,26 +1516,36 @@ impl Fight {
         }
         // The offer's source on the player's sheet: an area from the map, or a spell aimed
         // from the sheet.
-        let how = if area.request.template.is_nil() {
-            "spell"
+        let how = if area.dm {
+            None
+        } else if area.request.template.is_nil() {
+            Some("spell")
         } else {
-            "area"
+            Some("area")
         };
         let damage_type = area.damage_type.clone();
         let spell_name = area.spell.clone();
         let source = |save: Option<&str>| {
-            let mut parts = vec![how.to_string()];
+            let mut parts: Vec<String> = how.map(String::from).into_iter().collect();
             parts.extend(damage_type.clone());
             match save {
                 Some("succeeded") => parts.push("saved".into()),
                 Some("failed") => parts.push("failed save".into()),
                 _ => {}
             }
-            format!("{} ({})", spell_name, parts.join(", "))
+            if parts.is_empty() {
+                spell_name.clone()
+            } else {
+                format!("{} ({})", spell_name, parts.join(", "))
+            }
         };
         let mut offers = Vec::new();
-        let caster = player_row(&self.position.rows, area.member)
-            .and_then(|row| named(&self.position.rows, row));
+        let caster = if area.dm {
+            area.by.and_then(|row| named(&self.position.rows, row))
+        } else {
+            player_row(&self.position.rows, area.member)
+                .and_then(|row| named(&self.position.rows, row))
+        };
         let what = Some(area.spell.clone());
         let round = self.position.round;
         for result in results {
@@ -1933,6 +1982,9 @@ impl Fight {
                     save: placed.template.save.clone(),
                     round: self.position.round,
                     results: None,
+                    by: None,
+                    dm: false,
+                    nonmagical: false,
                 });
             }
             Edit::SendSpell { request } => {
@@ -1974,6 +2026,55 @@ impl Fight {
                     save: request.save.clone(),
                     round: self.position.round,
                     results: None,
+                    by: None,
+                    dm: false,
+                    nonmagical: false,
+                });
+            }
+            Edit::QueueDamage { request } => {
+                let unique: BTreeSet<Uuid> = request.targets.iter().copied().collect();
+                if request.targets.is_empty()
+                    || unique.len() != request.targets.len()
+                    || request.targets.len() > MAX_TEMPLATE_TARGETS
+                    || request.amount > 100_000
+                    || !label(&request.label)
+                    || request.label.chars().count() > 80
+                    || request.damage_type.as_deref().is_some_and(|kind| {
+                        kind.is_empty()
+                            || kind.len() > 20
+                            || !kind.chars().all(|c| c.is_ascii_lowercase())
+                    })
+                    || request.save.as_ref().is_some_and(|save| {
+                        !ABILITY_NAMES.contains(&save.ability.as_str())
+                            || !(1..=40).contains(&save.dc)
+                    })
+                    || request
+                        .by
+                        .is_some_and(|by| !rows.iter().any(|r| r.id == by))
+                    || !request
+                        .targets
+                        .iter()
+                        .all(|t| rows.iter().any(|r| r.id == *t))
+                    || self.areas.iter().any(|a| a.request.id == request.id)
+                {
+                    return Err(Rejection::InvalidInput);
+                }
+                self.areas.push(QueuedArea {
+                    member: actor,
+                    spell: request.label.trim().to_string(),
+                    request: AreaRequest {
+                        id: request.id,
+                        template: Uuid::nil(),
+                        amount: request.amount,
+                        targets: request.targets.clone(),
+                    },
+                    damage_type: request.damage_type.clone(),
+                    save: request.save.clone(),
+                    round: self.position.round,
+                    results: None,
+                    by: request.by,
+                    dm: true,
+                    nonmagical: request.nonmagical,
                 });
             }
             Edit::QueueZone {
@@ -2011,6 +2112,9 @@ impl Fight {
                     save: placed.template.save.clone(),
                     round: self.position.round,
                     results: None,
+                    by: None,
+                    dm: false,
+                    nonmagical: false,
                 });
             }
             Edit::CallReaction { call } if self.running => {
