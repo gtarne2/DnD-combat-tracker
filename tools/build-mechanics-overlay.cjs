@@ -141,7 +141,7 @@ const spells = [...entries.values()].filter((entry) => entry.area || entry.colou
   .sort((a, b) => a.name.localeCompare(b.name) || a.edition.localeCompare(b.edition));
 const overlay = {
   schema: 1,
-  about: "Aurora Combat Tracker mechanics overlay. Names, book codes and measurements only; no rules text. Used only for spells the player has imported.",
+  about: "Roundtable mechanics overlay. Names, book codes and measurements only; no rules text. Used only for spells the player has imported.",
   generated_from: "5etools-src data/spells (structure only) and content/mechanics/curated.json",
   damage_colours: curated.damage_colours,
   // Map template looks (textures) for spells whose damage type does not say, by name.

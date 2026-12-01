@@ -1,10 +1,10 @@
-Aurora Combat Tracker — SRD 5.2.1 monster pack
+Roundtable — SRD 5.2.1 monster pack
 
 This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 Structured data adapted from Borealis. https://github.com/TeamBorealis/borealis/tree/609b818ab4f911a64bacfd1c1377300e919d0a5a/content/srd-5.2.1-monsters
 
-Borealis structured the SRD stat blocks. Aurora Combat Tracker adapted that data to its pack format, normalized display text, and restored selected labels and rule boundaries using the official PDF. Action rules are for manual adjudication.
+Borealis structured the SRD stat blocks. Roundtable adapted that data to its pack format, normalized display text, and restored selected labels and rule boundaries using the official PDF. Action rules are for manual adjudication.
 
 The upstream pack notice records normalization of hyphenation and line breaks. The CC BY 4.0 Section 5 disclaimer of warranties and limitation of liability applies.
 

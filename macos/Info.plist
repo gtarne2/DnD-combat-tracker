@@ -3,13 +3,14 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Aurora Combat Tracker</string>
+    <string>Roundtable</string>
     <key>CFBundleDisplayName</key>
-    <string>Aurora Combat Tracker</string>
+    <string>Roundtable 5e Tracker</string>
     <key>CFBundleIdentifier</key>
+    <!-- Kept from the old name so macOS treats it as the same app. -->
     <string>io.github.gtarne2.aurora-combat-tracker</string>
     <key>CFBundleExecutable</key>
-    <string>Aurora Combat Tracker</string>
+    <string>Roundtable 5e Tracker</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

@@ -1,4 +1,4 @@
-# Aurora Combat Tracker
+# Roundtable: 5e Tracker
 
 A personal Windows companion app for D&D 5e characters built in Aurora. It brings attacks, spells, scrolls, and companion abilities together on a combat sheet and keeps encounter state between sessions. A DM can host a home Wi-Fi party with a dashboard, monster library and shared initiative, and link it to an Owlbear Rodeo map.
 
@@ -8,13 +8,13 @@ Current development happens on the `dev` branch. Start with the [handoff](docs/h
 - [Architecture](docs/architecture.md)
 - [Windows development and workflow](docs/development.md)
 - [Multiplayer UI handoff](docs/multiplayer-ui.md)
-- Latest Windows build of `dev`: [Aurora-Combat-Tracker-Windows.zip](https://github.com/gtarne2/DnD-combat-tracker/releases/download/dev-build/Aurora-Combat-Tracker-Windows.zip) (rebuilt by GitHub Actions on every push to `dev`)
+- Latest Windows build of `dev`: [Roundtable-5e-Tracker-Windows.zip](https://github.com/gtarne2/DnD-combat-tracker/releases/download/dev-build/Roundtable-5e-Tracker-Windows.zip) (rebuilt by GitHub Actions on every push to `dev`)
 - [Owlbear Rodeo extension](owlbear/) · manifest `https://gtarne2.github.io/DnD-combat-tracker/manifest.json`
 - [Shared agent instructions](AGENTS.md) · [Current development handoff](docs/handoff.md)
 
 ## Open the tracker on Windows
 
-Extract the Windows package and double-click **Aurora Combat Tracker.exe**.
+Extract the Windows package and double-click **Roundtable 5e Tracker.exe**.
 If you are running from source, first run `cargo build --release --bins`
 and `.\launcher\build.cmd`, then open the launcher in `target\release`.
 
@@ -55,7 +55,7 @@ backups. To move an existing tracker session to an Aurora copy, open that copy a
 
 ## Play on a Mac
 
-Players on a Mac can open their sheet and join a Windows DM's party with `Aurora Combat Tracker.app`. GitHub Actions builds it ("macOS player build" workflow, under the run's Artifacts). It is unsigned, so the first launch needs one extra step. See [Aurora Combat Tracker for Mac](docs/mac-player.md).
+Players on a Mac can open their sheet and join a Windows DM's party with `Roundtable 5e Tracker.app`. GitHub Actions builds it ("macOS player build" workflow, under the run's Artifacts). It is unsigned, so the first launch needs one extra step. See [Roundtable for Mac](docs/mac-player.md).
 
 ## Generate a sheet from the command line
 

@@ -305,7 +305,7 @@ function dmCharacterSections(vitals, details, {folded = false, withVitals = true
     state.dataset.linked = String(linked);
     state.textContent = linked ? "Linked" : link.sessions > 0 ? "Paired, bridge window closed" : "Not linked";
     // A pairing is remembered on this PC (R93), so a code is only needed the first time.
-    if (link.sessions > 0) help.textContent = "Owlbear stays paired on this PC. If it isn't linked, open the Aurora Combat Tracker extension in Owlbear and click Open bridge window. The code is only for pairing another browser.";
+    if (link.sessions > 0) help.textContent = "Owlbear stays paired on this PC. If it isn't linked, open the Roundtable extension in Owlbear and click Open bridge window. The code is only for pairing another browser.";
     else if (help.innerHTML !== helpMarkup) help.innerHTML = helpMarkup;
     unpair.hidden = link.sessions === 0;
     port.hidden = link.port === 47831;

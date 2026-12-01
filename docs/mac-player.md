@@ -1,4 +1,4 @@
-# Aurora Combat Tracker for Mac (players)
+# Roundtable: 5e Tracker for Mac (players)
 
 This app lets a player on a Mac open their Aurora character sheet and join the DM's party.
 The DM still hosts from the Windows app. Hosting a room from a Mac is not supported.
@@ -16,17 +16,17 @@ The DM still hosts from the Windows app. Hosting a room from a Mac is not suppor
 
 ## Install and first launch
 
-1. Unzip `Aurora Combat Tracker.app` and drag it to your Applications folder.
+1. Unzip `Roundtable 5e Tracker.app` and drag it to your Applications folder.
 2. Double-click it. The app is not signed by Apple, so macOS says it "cannot be opened" or that
    Apple "cannot check it for malicious software". Click **Done** or **OK** (not Move to Trash).
 3. Allow it once:
    - **macOS 15 (Sequoia) and later:** open **System Settings → Privacy & Security**, scroll down
-     to the message about Aurora Combat Tracker, and click **Open Anyway**. Then open the app
+     to the message about Roundtable 5e Tracker, and click **Open Anyway**. Then open the app
      again and click **Open Anyway** once more.
    - **macOS 14 (Sonoma) and earlier:** Control-click (or right-click) the app, choose **Open**,
      then click **Open** in the dialog.
 
-   Alternatively, in Terminal: `xattr -dr com.apple.quarantine "/Applications/Aurora Combat Tracker.app"`
+   Alternatively, in Terminal: `xattr -dr com.apple.quarantine "/Applications/Roundtable 5e Tracker.app"`
 
 macOS remembers this, so later launches open normally. A new version of the app needs the same
 step once.
@@ -60,5 +60,5 @@ To pick up changes to your character, copy the new `.dnd5e` over the old file, t
   and make sure your Mac app and the DM's Windows app come from the same build.
 - Errors also go to `~/Library/Application Support/Aurora Combat Tracker/player-service.log`.
 - Your party bindings, previews and settings live in
-  `~/Library/Application Support/Aurora Combat Tracker`. Unlike Windows, macOS has no DPAPI
-  here, so the party binding file is protected by file permissions (only your user can read it).
+  `~/Library/Application Support/Aurora Combat Tracker` (the folder keeps the app's old name).
+  Unlike Windows, macOS has no DPAPI here, so the party binding file is protected by file permissions (only your user can read it).

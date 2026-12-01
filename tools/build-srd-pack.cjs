@@ -7,7 +7,7 @@ const categories = ["traits","actions","bonus_actions","reactions","legendary_ac
 const abilities = {str:"Strength",dex:"Dexterity",con:"Constitution",int:"Intelligence",wis:"Wisdom",cha:"Charisma"};
 const license = {name:"Creative Commons Attribution 4.0 International (CC BY 4.0)",
   url:"https://creativecommons.org/licenses/by/4.0/legalcode"};
-const modifications = "Borealis structured the SRD stat blocks. Aurora Combat Tracker adapted that data to its pack format, normalized display text, and restored selected labels and rule boundaries using the official PDF. Action rules are for manual adjudication.";
+const modifications = "Borealis structured the SRD stat blocks. Roundtable adapted that data to its pack format, normalized display text, and restored selected labels and rule boundaries using the official PDF. Action rules are for manual adjudication.";
 const upstreamNotice = "The upstream pack notice records normalization of hyphenation and line breaks. The CC BY 4.0 Section 5 disclaimer of warranties and limitation of liability applies.";
 
 function readPinnedFiles(input, manifest) {
@@ -199,7 +199,7 @@ function buildSrdPack({folder,edition,version,sectionInfo,officialAttribution}) 
   const pack = {schema_version:2,info:{id:manifestData.id,edition,source:"System Reference Document " + version,
     source_version:version,attribution,license},monsters};
   const notices = [
-    "Aurora Combat Tracker — SRD " + version + " monster pack",attribution,
+    "Roundtable — SRD " + version + " monster pack",attribution,
     "Official English Creative Commons PDF\n" + manifest.official_pdf.url + "\nSHA-256 " + manifest.official_pdf.sha256,
     "Borealis revision " + manifest.borealis_revision,
     "Borealis SRD " + version + " monster pack notice (as published)\n\n" + files["ATTRIBUTION.md"].trim()
