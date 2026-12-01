@@ -330,14 +330,14 @@ impl RoomService {
                     row["hp_fraction"] = serde_json::json!(fraction);
                 }
                 if let Some(vitals) = vitals {
-                    // R103: a player at 0 HP is down on the map, dying until stable or dead.
+                    // R104: a player at 0 HP is down on the map, dying until stable or dead.
                     if vitals.current_hp == Some(0) {
                         let saves = vitals.death_saves.clone().unwrap_or_default();
                         row["down"] = serde_json::json!(true);
                         row["stable"] = serde_json::json!(saves.stable && !saves.dead);
                         row["dead"] = serde_json::json!(saves.dead);
                     }
-                    // R103: the conditions the sheet shows, as token badges. Concentrating on
+                    // R104: the conditions the sheet shows, as token badges. Concentrating on
                     // Invisibility makes the caster invisible, the usual way it is cast.
                     let mut conditions: Vec<String> = vitals.conditions.clone();
                     let invisible = vitals

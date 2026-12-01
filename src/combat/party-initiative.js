@@ -392,7 +392,7 @@ const partyInitiative = (() => {
   // around, as a template centred on the cannon's token. Its inside list picks the allies a
   // Protector activation reaches.
   const AURA = "Protector aura";
-  // R103: a calm sea green, never the yellow of the turn ring.
+  // R104: a calm sea green, never the yellow of the turn ring.
   const AURA_COLOUR = "#4db6ac";
   const auraPending = new Set();
   const isProtector = card => /ELDRITCH_CANNON_PROTECTOR$/i.test(card.templateId || "") || /^Eldritch Cannon\b.*Protector\b/i.test(card.name || "");

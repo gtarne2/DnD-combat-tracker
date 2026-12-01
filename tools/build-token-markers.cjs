@@ -7,10 +7,10 @@
 // - token-monster.png: the default enemy token, in the style of the class tokens
 //   (tools/build-class-tokens.cjs) with a steel ring, so the red Down and yellow turn rings read on it.
 // - token-down.png: a dark veil and a skull laid over a defeated enemy or companion.
-// - token-dying.png: a red veil with a faltering heart, for a player at 0 HP making death saves (R103).
-// - token-stable.png: a blue veil with a whole heart, for a player at 0 HP who is stable (R103).
+// - token-dying.png: a red veil with a faltering heart, for a player at 0 HP making death saves (R104).
+// - token-stable.png: a blue veil with a whole heart, for a player at 0 HP who is stable (R104).
 // - condition-<name>.png: a small badge per condition, drawn from icons/<name>.svg and coloured
-//   by what the condition does (R103). condition-other.png covers any other name.
+//   by what the condition does (R104). condition-other.png covers any other name.
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -25,7 +25,7 @@ const DARK = "#1b1f27";
 const CONDITIONS = ["blinded", "charmed", "concentration", "deafened", "exhaustion", "frightened", "grappled", "incapacitated", "invisible", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"];
 
 /**
- * R103: badge colours by what a condition does, so a glance says what kind of trouble it is.
+ * R104: badge colours by what a condition does, so a glance says what kind of trouble it is.
  * None of them is the yellow, orange or red of the turn, Bloodied and Down rings.
  */
 const GROUPS = {

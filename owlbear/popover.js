@@ -57,7 +57,7 @@ async function chooseArt(row) {
 }
 
 /**
- * R103: Owlbear won't take an image straight from the tracker, so the player's portrait goes
+ * R104: Owlbear won't take an image straight from the tracker, so the player's portrait goes
  * into the DM's Owlbear storage through Owlbear's own upload, and the picker then opens on it.
  * One pick puts it on the token and is remembered for that player.
  */

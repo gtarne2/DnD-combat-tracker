@@ -8,7 +8,7 @@ import { LOOK_NAME, artItems, outlineStyle } from "./template-art.js";
 
 export const TEMPLATE = "com.aurora-tracker/template";
 export const CHANNEL = "com.aurora-tracker/templates";
-// R103: no yellow, orange or red, which mean the current turn, Bloodied and Down on a token.
+// R104: no yellow, orange or red, which mean the current turn, Bloodied and Down on a token.
 // A yellow Protector aura read as the cannon's turn.
 const COLOURS = ["#42a5f5", "#ab47bc", "#66bb6a", "#26c6da", "#5c6bc0", "#26a69a", "#f06292"];
 const SHAPES = new Set(["sphere", "cylinder", "cone", "cube", "line", "emanation"]);

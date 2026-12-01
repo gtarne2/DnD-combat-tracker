@@ -24,10 +24,10 @@ export const RINGS = [
 const HP_BAR = "hp-bar";
 /** R98: a dark veil over a down token, with a skull for enemies and companions. */
 const VEIL = "veil:";
-/** R103: the token's name, drawn by us on Owlbear's Text layer so it sits above every marker. */
+/** R104: the token's name, drawn by us on Owlbear's Text layer so it sits above every marker. */
 const NAME = "name";
 /**
- * R103: the stacking order of markers on Owlbear's Attachment layer, bottom first: the veil,
+ * R104: the stacking order of markers on Owlbear's Attachment layer, bottom first: the veil,
  * the rings (turn, Bloodied, Down), the HP bar, then condition badges on top. Names are on the
  * Text layer, above all of them.
  */
@@ -107,7 +107,7 @@ export function artSearch(row) {
 }
 
 /**
- * Remember art the DM picked for one row (one monster template, player or companion). R103: a
+ * Remember art the DM picked for one row (one monster template, player or companion). R104: a
  * pick no longer becomes a default for its creature type, so a second monster of the same type
  * keeps its own art. `portrait` marks a pick that is the player's uploaded portrait.
  */
@@ -118,7 +118,7 @@ export function chooseArt(row, download, portrait = null) {
 /**
  * The art a row's token should have, best first: the DM's pick for this row (which may be the
  * player's uploaded portrait), the bundled class icon, a placeholder. Owlbear refuses inline
- * images, so a player's portrait reaches the map only through Owlbear's own upload (R103).
+ * images, so a player's portrait reaches the map only through Owlbear's own upload (R104).
  */
 export function artFor(row, art = loadArt()) {
   if (art[artKey(row)]) return art[artKey(row)];
@@ -129,7 +129,7 @@ export function artFor(row, art = loadArt()) {
 }
 
 /**
- * R103: whether the player's portrait should be offered for upload: they share one, and the
+ * R104: whether the player's portrait should be offered for upload: they share one, and the
  * DM has not already put this same portrait on their token.
  */
 export function portraitWaiting(row, art = loadArt()) {
@@ -199,7 +199,7 @@ function buildToken(row, room, position, art, forceHidden = false) {
   const hidden = row.kind === "enemy" && (forceHidden || !row.revealed);
   return buildImage(chosen.image, chosen.grid)
     .name(name)
-    // R103: the name is our own label above the markers (syncNames), not Owlbear's, which
+    // R104: the name is our own label above the markers (syncNames), not Owlbear's, which
     // draws under every attachment.
     .plainText("")
     .textItemType("LABEL")
@@ -313,7 +313,7 @@ async function unlinkOrDelete(items, room) {
     if (markers.length) await OBR.scene.items.deleteItems(markers.map((m) => m.id));
     await OBR.scene.items.updateItems(adopted, (drafts) => {
       for (const draft of drafts) {
-        // R103: give back the Owlbear label the token had before we drew its name.
+        // R104: give back the Owlbear label the token had before we drew its name.
         const label = draft.metadata[LINK]?.label;
         if (label && draft.text && !draft.text.plainText) Object.assign(draft.text, textFor(label));
         delete draft.metadata[LINK];
@@ -327,7 +327,7 @@ export async function linkToken(itemId, room, row) {
   const revealed = row.kind !== "enemy" || Boolean(row.revealed);
   await OBR.scene.items.updateItems([itemId], (drafts) => {
     for (const draft of drafts) {
-      // R103: the token's own label moves into our name marker, above the rings and badges.
+      // R104: the token's own label moves into our name marker, above the rings and badges.
       const label = draft.text?.plainText || draft.name || "";
       draft.metadata[LINK] = { room, row: row.id, kind: row.kind, created: false, revealed, ...(label ? { label } : {}) };
       if (draft.text?.plainText) Object.assign(draft.text, textFor(""));
@@ -420,7 +420,7 @@ export async function syncTokens(table) {
   await orderMarkers(kept);
 }
 
-/** R103: put markers in their stacking order, including ones drawn by older versions. */
+/** R104: put markers in their stacking order, including ones drawn by older versions. */
 async function orderMarkers(tokens) {
   const markers = await markersFor(tokens.map((t) => t.id));
   const wrong = markers.filter((m) => markerZ(m.metadata[MARKER]) !== null && m.zIndex !== markerZ(m.metadata[MARKER]));
@@ -463,7 +463,7 @@ function buildName(token, text, dpi) {
 }
 
 /**
- * R103: every linked token's name is our label on the Text layer, above the rings, veil, HP bar
+ * R104: every linked token's name is our label on the Text layer, above the rings, veil, HP bar
  * and badges, which Owlbear would otherwise draw over its own label. A name typed into Owlbear
  * later is taken into the label: the tracker's name for tokens we placed, the typed one for
  * tokens the DM or a player placed.
@@ -498,7 +498,7 @@ async function syncNames(tokens, rows, room) {
   if (add.length) await OBR.scene.items.addItems(add);
 }
 
-// Condition markers are our own colour-coded badges on the token's rim (R98, R103). Owlbear's
+// Condition markers are our own colour-coded badges on the token's rim (R98, R104). Owlbear's
 // own Attachments used to be offered too, but they cover the whole token and stack on top of
 // each other, so they were dropped.
 const CONDITION = "condition:";
@@ -552,7 +552,7 @@ function buildBadge(token, key, slot, dpi) {
 }
 
 /** Conditions a row's token shows: every one on an enemy, and the rules conditions a player's
- * sheet shares (R103), so buffs such as Bless don't pile up as badges. */
+ * sheet shares (R104), so buffs such as Bless don't pile up as badges. */
 function tokenConditions(row) {
   const keys = (row.conditions || []).map(conditionKey).filter(Boolean);
   const shown = row.kind === "enemy" ? keys : row.kind === "player" ? keys.filter((key) => key !== "concentration" && CONDITION_BADGES.includes(key)) : [];
@@ -560,7 +560,7 @@ function tokenConditions(row) {
 }
 
 /**
- * Tokens carry a small colour-coded badge on the rim for each condition (R98, R103), so a
+ * Tokens carry a small colour-coded badge on the rim for each condition (R98, R104), so a
  * condition shows the moment it is added.
  */
 async function syncConditions(tokens, rows, room) {
@@ -668,7 +668,7 @@ function buildRing(token, ring, index, dpi) {
     .name(ring.name)
     .metadata({ [MARKER]: ring.kind })
     .layer("ATTACHMENT")
-    .zIndex(Z.ring) // under the HP bar and condition badges (R103)
+    .zIndex(Z.ring) // under the HP bar and condition badges (R104)
     .disableHit(true)
     .visible(token.visible)
     .build();
@@ -722,7 +722,7 @@ async function syncRings(tokens, rows, room, encounter, settings = loadMarkerSet
 }
 
 // R98: a down token is veiled so it reads at a glance even under a red ring: a skull for a
-// defeated enemy or companion. R103: a player at 0 HP is dying (a red veil with a faltering
+// defeated enemy or companion. R104: a player at 0 HP is dying (a red veil with a faltering
 // heart) or stable (a calm blue veil with a whole heart), and a dead player gets the skull.
 const VEIL_NAMES = { down: "Down", dying: "Dying", stable: "Stable" };
 export function veilKind(row) {
@@ -792,7 +792,7 @@ function buildHpBar(token, fraction, part, dpi) {
   const barWidth = size * 0.8;
   const barHeight = Math.max(6, size * 0.08);
   const fill = part === "fill";
-  // R103: below the name label, which hangs across the token's bottom edge, so neither hides the other.
+  // R104: below the name label, which hangs across the token's bottom edge, so neither hides the other.
   const below = labelMetrics(dpi).height / 2 + barHeight * 0.3;
   return buildShape()
     .width(fill ? Math.max(1, barWidth * fraction) : barWidth)
