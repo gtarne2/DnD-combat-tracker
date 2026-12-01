@@ -52,7 +52,7 @@ To pick up changes to your character, copy the new `.dnd5e` over the old file, t
 ## If something goes wrong
 
 - **"Could not connect" / stays on Reconnecting:** check you are on the same Wi-Fi as the DM, and
-  that the DM's Windows firewall allows the Aurora party helper (other players on PCs need the
+  that the DM's Windows firewall allows the Roundtable party helper (other players on PCs need the
   same). If you are not on the DM's network, everyone (DM included) needs to be signed in to the
   DM's [Tailscale](https://tailscale.com/download) network, and the DM must host on the Tailscale
   adapter. See the multiplayer section of the main [README](../README.md).
