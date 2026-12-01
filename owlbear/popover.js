@@ -1,8 +1,8 @@
 // Popover UI. The background page owns the connection; this page only shows its state and
 // opens the bridge window, which needs a click from the DM.
-import OBR from "./obr-sdk-3.1.0.js";
+import OBR, { buildImageUpload } from "./obr-sdk-3.1.0.js";
 import { DEFAULT_PORT, bridgeUrl, savePort, savedPort } from "./bridge-client.js";
-import { STANDARD_CONDITIONS, loadMarkerSettings, markerSettings, saveMarkerSettings, artKey, artSearch, chooseArt as rememberArt, conditionKey, encounterConditions, groupKey, loadArt, loadConditionArt, saveArt, saveConditionArt } from "./tokens.js";
+import { loadMarkerSettings, markerSettings, saveMarkerSettings, artKey, artSearch, artTag, chooseArt as rememberArt, loadArt, portraitFile, portraitWaiting, saveArt } from "./tokens.js";
 import { loadMatches, saveMatch } from "./players.js";
 import { KIND, rowLabel } from "./labels.js";
 
@@ -56,43 +56,33 @@ async function chooseArt(row) {
   }
 }
 
-function forgetArt(row) {
-  saveArt(artKey(row), null);
-  ask("art", { row: row.id });
-}
-
-async function chooseConditionArt(name) {
+/**
+ * R103: Owlbear won't take an image straight from the tracker, so the player's portrait goes
+ * into the DM's Owlbear storage through Owlbear's own upload, and the picker then opens on it.
+ * One pick puts it on the token and is remembered for that player.
+ */
+async function usePortrait(row) {
+  const upload = portraitFile(row);
+  if (!upload) {
+    showError("That portrait isn't an image Owlbear can take.");
+    return;
+  }
   try {
-    const picked = await OBR.assets.downloadImages(false, name, "ATTACHMENT");
+    const image = buildImageUpload(upload.file).name(upload.name).dpi(160).offset({ x: 80, y: 80 }).build();
+    await OBR.assets.uploadImages([image], "CHARACTER");
+    const picked = await OBR.assets.downloadImages(false, upload.name, "CHARACTER");
     if (picked && picked[0]) {
-      saveConditionArt(name, picked[0]);
-      render();
+      rememberArt(row, picked[0], artTag(row.look.portrait));
+      ask("art", { row: row.id });
     }
   } catch (error) {
     showError(error.message || String(error));
   }
 }
 
-function renderConditions(table) {
-  const list = $("conditions");
-  list.replaceChildren();
-  const art = loadConditionArt();
-  const inFight = encounterConditions(table);
-  const names = [...inFight];
-  for (const name of STANDARD_CONDITIONS) if (!names.some((n) => conditionKey(n) === conditionKey(name))) names.push(name);
-  for (const name of names) {
-    const item = document.createElement("li");
-    const label = document.createElement("span");
-    label.className = "name";
-    label.textContent = name + (inFight.includes(name) ? " · in this fight" : "");
-    const actions = document.createElement("span");
-    actions.className = "actions";
-    const has = Boolean(art[conditionKey(name)]);
-    actions.append(button(has ? "Owlbear art ✓" : "Badge · Pick…", () => chooseConditionArt(name), `Pick the ${name} marker from Owlbear's attachments`));
-    if (has) actions.append(button("Clear", () => { saveConditionArt(name, null); render(); }));
-    item.append(label, actions);
-    list.append(item);
-  }
+function forgetArt(row) {
+  saveArt(artKey(row), null);
+  ask("art", { row: row.id });
 }
 
 function setSummary(text, tone) {
@@ -122,9 +112,12 @@ function renderRows(table) {
     const actions = document.createElement("span");
     actions.className = "actions";
     const hasArt = Boolean(art[artKey(row)]);
-    const group = groupKey(row);
-    const shared = group ? ` New ${group.slice(group.indexOf(":") + 1)} tokens use it too, until you pick another.` : "";
-    const artTitle = (row.kind === "enemy" && row.template ? `Art for every ${row.template.name}.` : "Token art.") + shared;
+    const artTitle = row.kind === "enemy" && row.template ? `Art for every ${row.template.name}. Other monsters keep their own.` : "Token art.";
+    if (portraitWaiting(row, art)) {
+      const fresh = art[artKey(row)]?.portrait;
+      actions.append(button(fresh ? "New portrait…" : "Portrait…", () => usePortrait(row),
+        "Upload this player's portrait to your Owlbear storage, then pick it for their token."));
+    }
     actions.append(button(hasArt ? "Art ✓" : "Art…", () => chooseArt(row), artTitle));
     if (hasArt) actions.append(button("×", () => forgetArt(row), "Go back to the default art"));
     if (onMap[row.id]) {
@@ -182,7 +175,6 @@ function render() {
   if (state.table) {
     renderRows(state.table);
     renderPlayers(state.table);
-    renderConditions(state.table);
     renderMarkerSettings(state.table);
   }
   const mapText = state.mapError ? `Map: ${state.mapError}` : (state.mapNotes || []).join(" ");

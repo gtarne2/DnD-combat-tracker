@@ -392,6 +392,8 @@ const partyInitiative = (() => {
   // around, as a template centred on the cannon's token. Its inside list picks the allies a
   // Protector activation reaches.
   const AURA = "Protector aura";
+  // R103: a calm sea green, never the yellow of the turn ring.
+  const AURA_COLOUR = "#4db6ac";
   const auraPending = new Set();
   const isProtector = card => /ELDRITCH_CANNON_PROTECTOR$/i.test(card.templateId || "") || /^Eldritch Cannon\b.*Protector\b/i.test(card.name || "");
   function syncAuras(state, mine, cards) {
@@ -402,7 +404,7 @@ const partyInitiative = (() => {
     for (const card of wanted) {
       if (auras.some(t => t.anchor === card.id) || auraPending.has(card.id)) continue;
       auraPending.add(card.id);
-      templateEdit({kind:"place_template", template:{id:crypto.randomUUID(), spell:AURA, shape:"emanation", size:10, lasts:"removed", anchor:card.id}})
+      templateEdit({kind:"place_template", template:{id:crypto.randomUUID(), spell:AURA, shape:"emanation", size:10, lasts:"removed", anchor:card.id, colour:AURA_COLOUR}})
         .catch(() => {}).finally(() => setTimeout(() => auraPending.delete(card.id), 5000));
     }
     for (const aura of auras) {

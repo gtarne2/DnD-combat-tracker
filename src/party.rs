@@ -329,6 +329,32 @@ impl RoomService {
                         (f64::from(current.min(max)) / f64::from(max) * 20.0).round() / 20.0;
                     row["hp_fraction"] = serde_json::json!(fraction);
                 }
+                if let Some(vitals) = vitals {
+                    // R103: a player at 0 HP is down on the map, dying until stable or dead.
+                    if vitals.current_hp == Some(0) {
+                        let saves = vitals.death_saves.clone().unwrap_or_default();
+                        row["down"] = serde_json::json!(true);
+                        row["stable"] = serde_json::json!(saves.stable && !saves.dead);
+                        row["dead"] = serde_json::json!(saves.dead);
+                    }
+                    // R103: the conditions the sheet shows, as token badges. Concentrating on
+                    // Invisibility makes the caster invisible, the usual way it is cast.
+                    let mut conditions: Vec<String> = vitals.conditions.clone();
+                    let invisible = vitals
+                        .concentration
+                        .as_deref()
+                        .is_some_and(|spell| spell.to_lowercase().contains("invisibility"));
+                    if invisible
+                        && !conditions
+                            .iter()
+                            .any(|c| c.trim().eq_ignore_ascii_case("invisible"))
+                    {
+                        conditions.push("Invisible".into());
+                    }
+                    if !conditions.is_empty() {
+                        row["conditions"] = serde_json::json!(conditions);
+                    }
+                }
             }
         }
         Ok(serde_json::json!({"room_id": room_id, "encounter": encounter}))

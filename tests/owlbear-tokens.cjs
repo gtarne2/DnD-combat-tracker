@@ -105,7 +105,7 @@ async function main() {
     assert((await t.addTokens(table(rows), ["w1"])) === 0, "a row with a token is not added twice");
 
     const hidden = tokenFor("w1");
-    assert(hidden.visible === false && hidden.name === "Wolf A" && hidden.text.plainText === "Wolf A", "unrevealed enemy goes in hidden, under the name players will see");
+    assert(hidden.visible === false && hidden.name === "Wolf A" && hidden.text.plainText === "", "unrevealed enemy goes in hidden, under the name players will see, with no Owlbear label");
     assert(hidden.image.url.endsWith("/token-monster.png"), "placeholder art for a template without art");
     const big = tokenFor("o1");
     assert(big.visible && big.name === "Ogre A" && big.scale.x === 2, "revealed large enemy named and two cells");
@@ -119,7 +119,13 @@ async function main() {
     rows[0] = { ...rows[0], revealed: true, name: "Wolf A" };
     rows[1] = { ...rows[1], down: true };
     await t.syncTokens(table(rows));
-    assert(tokenFor("w1").visible && tokenFor("w1").name === "Wolf A" && tokenFor("w1").text.plainText === "Wolf A", "reveal shows and names the token");
+    assert(tokenFor("w1").visible && tokenFor("w1").name === "Wolf A", "reveal shows and names the token");
+    // R103: the name is our label on the Text layer, above every marker, and shows with the token.
+    const nameOf = (id) => items().filter((i) => i.metadata[t.MARKER] === "name" && i.attachedTo === tokenFor(id).id);
+    assert(nameOf("w1").length === 1 && nameOf("w1")[0].type === "LABEL" && nameOf("w1")[0].layer === "TEXT" && nameOf("w1")[0].text.plainText === "Wolf A"
+      && nameOf("w1")[0].visible && nameOf("w1")[0].disableHit && nameOf("w1")[0].pointerDirection === "UP", "the name label sits on the Text layer");
+    assert(nameOf("p1")[0].text.plainText === "Lark" && nameOf("c1")[0].text.plainText === "Steel Defender", "players and companions get name labels");
+    const markersOf = () => items().filter((i) => i.metadata[t.MARKER] && i.metadata[t.MARKER] !== "name");
     const down = items().filter((i) => i.metadata[t.MARKER] === t.DOWN);
     assert(down.length === 1 && down[0].attachedTo === tokenFor("o1").id && down[0].layer === "ATTACHMENT", "down marker attached");
     assert(down[0].type === "SHAPE" && down[0].shapeType === "CIRCLE" && down[0].strokeColor === "#ff4d4d" && down[0].fillOpacity === 0 && down[0].disableHit, "down marker is a red ring");
@@ -134,13 +140,14 @@ async function main() {
     assert(veil && veil.type === "IMAGE" && veil.image.url.endsWith("/token-down.png") && veil.attachedTo === tokenFor("o1").id && veil.disableHit, "down enemy gets the skull veil");
     assert(veil.scale.x === 2 && veil.zIndex === 0, "the veil covers the large token, under the rings");
     await t.syncTokens(table(rows));
-    assert(items().filter((i) => i.metadata[t.MARKER]).length === 2, "sync is idempotent");
+    assert(markersOf().length === 2 && items().filter((i) => i.metadata[t.MARKER] === "name").length === 4, "sync is idempotent");
     // Whose turn it is: a yellow ring outside any other ring, which then moves inward.
     const turnTable = { ...table(rows), encounter: { ...table(rows).encounter, current: "o1" } };
     await t.syncTokens(turnTable);
-    const ringsOn = (id) => items().filter((i) => i.metadata[t.MARKER] && i.attachedTo === tokenFor(id).id);
+    const ringsOn = (id) => items().filter((i) => i.metadata[t.MARKER] && i.metadata[t.MARKER] !== "name" && i.attachedTo === tokenFor(id).id);
     const turn = ringsOn("o1").find((i) => i.metadata[t.MARKER] === t.TURN);
     assert(turn && turn.strokeColor === "#ffd433" && turn.scale.x === 2, "current turn gets the outer yellow ring");
+    assert(turn.zIndex === 1 && ringsOn("o1").find((i) => i.metadata[t.MARKER] === "veil:down").zIndex === 0, "R103: rings stack above the veil and below badges");
     assert(Math.abs(ringsOn("o1").find((i) => i.metadata[t.MARKER] === t.DOWN).scale.x - 1.8) < 1e-9, "down ring moves inside the turn ring");
     await t.syncTokens({ ...turnTable, encounter: { ...turnTable.encounter, current: "p1" } });
     assert(!ringsOn("o1").some((i) => i.metadata[t.MARKER] === t.TURN) && ringsOn("p1").length === 1, "the turn ring follows the pointer");
@@ -160,6 +167,9 @@ async function main() {
     const bars = ringsOn("p1");
     const fill = bars.find((i) => i.metadata[t.MARKER] === "hp-bar:fill");
     assert(bars.length === 2 && fill && fill.shapeType === "RECTANGLE" && fill.fillColor === "#f0b429" && Math.abs(fill.width - 48) < 1e-9, "a player sharing vitals gets an amber bar at 40%");
+    const label = nameOf("p1")[0];
+    const labelBottom = label.position.y + (150 * 0.15 * 1.5 + 150 * 0.035 * 2);
+    assert(fill.position.y >= labelBottom && fill.zIndex > bars.find((i) => i !== fill).zIndex, "R103: the bar sits below the name label, fill over track");
     assert(!bars.some((i) => /\d/.test(i.name)), "the bar shows no numbers");
     await t.syncTokens(table(rows));
     assert(ringsOn("p1").length === 2, "the bar sync is idempotent");
@@ -172,11 +182,14 @@ async function main() {
     rows[0] = { ...rows[0], bloodied: false };
     delete rows[2].hp_fraction;
 
-    scene.set("mine", { id: "mine", type: "IMAGE", name: "My goblin", visible: true, metadata: { other: 1 }, position: { x: 0, y: 0 } });
+    scene.set("mine", { id: "mine", type: "IMAGE", name: "My goblin", text: { plainText: "Gobbo", richText: [] }, visible: true, metadata: { other: 1 }, position: { x: 0, y: 0 } });
     rows.push({ id: "g1", kind: "enemy", revealed: false, name: "Goblin", down: false, template: null });
     await t.linkToken("mine", ROOM, rows[4]);
     await t.syncTokens(table(rows));
     assert(scene.get("mine").name === "My goblin" && !scene.get("mine").visible, "a hand-placed token keeps its name and hides with its hidden row");
+    const mineName = () => items().filter((i) => i.metadata[t.MARKER] === "name" && i.attachedTo === "mine");
+    assert(scene.get("mine").text.plainText === "" && mineName().length === 1 && mineName()[0].text.plainText === "Gobbo" && !mineName()[0].visible,
+      "R103: a hand-placed token's own label moves into our name label");
     rows[4] = { ...rows[4], revealed: true };
     await t.syncTokens(table(rows));
     assert(scene.get("mine").visible, "a linked hand-placed token shows on reveal");
@@ -192,7 +205,7 @@ async function main() {
     // A downed hidden enemy's marker hides and shows with its token.
     rows[0] = { ...rows[0], down: true };
     await t.syncTokens(table(rows));
-    const marker = () => items().find((i) => i.metadata[t.MARKER] && i.attachedTo === tokenFor("w1").id);
+    const marker = () => items().find((i) => i.metadata[t.MARKER] && i.metadata[t.MARKER] !== "name" && i.attachedTo === tokenFor("w1").id);
     assert(marker() && marker().visible === false, "marker on a hidden token is hidden");
     rows[0] = { ...rows[0], revealed: true };
     await t.syncTokens(table(rows));
@@ -203,10 +216,11 @@ async function main() {
     rows[1] = { ...rows[1], down: false };
     rows = rows.filter((r) => r.id !== "o1" && r.id !== "g1");
     rows[0] = { ...rows[0] };
-    scene.get(tokenFor("o1").id); // still there before sync
+    const ogreId = tokenFor("o1").id;
     await t.syncTokens(table(rows));
-    assert(!tokenFor("o1") && !items().some((i) => i.metadata[t.MARKER]), "removed row loses its token and marker");
+    assert(!tokenFor("o1") && !items().some((i) => i.attachedTo === ogreId || i.attachedTo === "mine"), "removed row loses its token and markers");
     assert(scene.has("mine") && !scene.get("mine").metadata[t.LINK] && scene.get("mine").metadata.other === 1, "hand-placed token unlinked, not deleted");
+    assert(scene.get("mine").text.plainText === "Gobbo", "an unlinked token gets its own label back");
 
     await t.removeTokens(ROOM, ["p1"]);
     assert(!tokenFor("p1") && tokenFor("c1"), "remove takes only the named rows");
@@ -387,7 +401,7 @@ async function main() {
     assert(hex.reports.length === 0 && /square grids/.test(hex.note), "hex grids are not supported yet");
     sdk.party.gridType = "SQUARE";
 
-    // Art: class icons, player portraits, type defaults and live updates (playtest 4).
+    // Art: class icons, player portraits and live updates (playtest 4, R103).
     scene.clear();
     memory.clear();
     assert(t.classSlug("Artificer (Battle Smith) / Wizard") === "artificer" && t.classSlug("Blood Hunter") === "blood-hunter" && t.classSlug("") === null, "class from the Aurora class field");
@@ -400,10 +414,18 @@ async function main() {
     ];
     await t.addTokens(table(art), ["p1", "p2", "d1"]);
     assert(tokenFor("p1").image.url.endsWith("/token-class-artificer.png"), "a player without a portrait gets their class icon");
-    assert(tokenFor("p2").image.url === PORTRAIT && tokenFor("p2").image.mime === "image/webp" && tokenFor("p2").grid.dpi === 160, "a shared portrait becomes the token");
+    // R103: Owlbear refuses inline images, so a portrait waits for the DM to upload it.
+    assert(tokenFor("p2").image.url.endsWith("/token-class-wizard.png"), "a shared portrait is never put on the token inline");
+    assert(t.portraitWaiting(art[1]) && !t.portraitWaiting(art[0]) && !t.portraitWaiting(art[2]), "the portrait is offered for upload");
+    const upload = t.portraitFile(art[1]);
+    assert(upload.name === "Ash portrait" && upload.file.type === "image/webp" && upload.file.name === "Ash portrait.webp" && upload.file.size === 4, "the portrait becomes a file for Owlbear's upload");
+    const uploaded = { image: { url: "https://owlbear.test/ash.webp", mime: "image/webp", width: 160, height: 160 }, grid: { dpi: 160, offset: { x: 80, y: 80 } }, scale: { x: 1, y: 1 } };
+    t.chooseArt(art[1], uploaded, t.artTag(PORTRAIT));
+    await t.syncTokens(table(art));
+    assert(tokenFor("p2").image.url === uploaded.image.url && !t.portraitWaiting(art[1]), "the uploaded portrait goes on the token and is no longer offered");
     assert(t.artSearch(art[2]) === "Dragon" && t.artSearch(art[0]) === "artificer", "Owlbear's picker opens on the creature type or class");
 
-    // The DM picks Owlbear art for one dragon: that template and, as the first pick, every dragon.
+    // The DM picks Owlbear art for one dragon template.
     const red = { image: { url: "https://owlbear.test/dragon.png", mime: "image/png", width: 300, height: 300 }, grid: { dpi: 300, offset: { x: 150, y: 150 } }, scale: { x: 1, y: 1 } };
     t.chooseArt(art[2], red);
     await t.syncTokens(table(art));
@@ -411,12 +433,11 @@ async function main() {
     const blue = { id: "d2", kind: "enemy", revealed: true, name: "Blue", down: false, template: { ...dragon, key: "pack/BLUE", name: "Young Blue Dragon" }, conditions: [] };
     art.push(blue);
     await t.addTokens(table(art), ["d2"]);
-    assert(tokenFor("d2").image.url === red.image.url, "another dragon uses the dragon default");
+    assert(tokenFor("d2").image.url.endsWith("/token-monster.png") && !t.loadArt()[t.artKey(blue)], "R103: another monster of the same type keeps its own art");
 
-    // The player changes their portrait; then Owlbear's own Replace image is left alone.
+    // The player changes their portrait: offered again. Owlbear's own Replace image is left alone.
     art[1] = { ...art[1], look: { ...art[1].look, portrait: "data:image/webp;base64,AAAA" } };
-    await t.syncTokens(table(art));
-    assert(tokenFor("p2").image.url === "data:image/webp;base64,AAAA", "a new portrait reaches the token");
+    assert(t.portraitWaiting(art[1]), "a new portrait is offered again");
     const p2 = tokenFor("p2");
     scene.set(p2.id, { ...p2, image: { ...p2.image, url: "https://owlbear.test/replaced.png" } });
     art[1] = { ...art[1], look: { ...art[1].look, portrait: PORTRAIT } };
@@ -435,30 +456,44 @@ async function main() {
     const cannon = tokenFor("c1").position;
     assert(cannon.x === ownerSpot.x - 150 && cannon.y === ownerSpot.y, "the cannon goes left of its owner when the right is taken: " + JSON.stringify([ownerSpot, cannon]));
 
-    // Condition markers use Owlbear attachment art the DM picked, and follow the tracker.
-    const poisoned = { image: { url: "https://owlbear.test/poisoned.png", mime: "image/png", width: 300, height: 300 }, grid: { dpi: 300, offset: { x: 150, y: 150 } }, scale: { x: 1, y: 1 } };
-    t.saveConditionArt("Poisoned", poisoned);
-    art[2] = { ...art[2], conditions: ["Poisoned", "Prone"] };
+    // Conditions show as our colour-coded badges on the rim (R98, R103) and follow the tracker.
+    art[2] = { ...art[2], conditions: ["Prone", "Poisoned"] };
+    // An older version's full-token Owlbear attachment for a condition is replaced by the badge.
+    scene.set("old-art", { id: "old-art", type: "IMAGE", metadata: { [t.MARKER]: "condition:poisoned" }, attachedTo: tokenFor("d1").id, visible: true, position: { x: 0, y: 0 } });
     await t.syncTokens(table(art));
     const conditionsOn = (id) => items().filter((i) => String(i.metadata[t.MARKER] || "").startsWith("condition:") && i.attachedTo === tokenFor(id).id);
-    const picked = conditionsOn("d1").find((i) => i.image.url === poisoned.image.url);
-    assert(conditionsOn("d1").length === 2 && picked && picked.scale.x === 2 && picked.layer === "ATTACHMENT", "poisoned marker sized to the large dragon");
-    // R98: a condition without picked art shows a bundled badge on the rim straight away.
+    assert(!scene.has("old-art") && conditionsOn("d1").length === 2, "picked Owlbear art from older versions goes");
     const prone = conditionsOn("d1").find((i) => i.metadata[t.MARKER] === "condition:prone");
-    assert(prone && prone.image.url.endsWith("/condition-prone.png") && prone.metadata[t.MARKER + "/badge"] === 0 && prone.disableHit, "prone gets the bundled badge in the first slot");
+    assert(prone && prone.image.url.endsWith("/condition-prone.png") && prone.metadata[t.MARKER + "/badge"] === 0 && prone.disableHit && prone.zIndex === 4, "prone gets the bundled badge in the first slot, on top");
     assert(prone.position.x > tokenFor("d1").position.x && prone.position.y < tokenFor("d1").position.y, "the first badge sits at the top right");
-    assert(JSON.stringify(t.encounterConditions(table(art))) === JSON.stringify(["Poisoned", "Prone"]), "conditions listed for the popover");
     await t.syncTokens(table(art));
     assert(conditionsOn("d1").length === 2, "condition sync is idempotent");
-    art[2] = { ...art[2], conditions: ["Poisoned", "Prone", "Hexed by Ana"] };
+    art[2] = { ...art[2], conditions: ["Prone", "Poisoned", "Hexed by Ana"] };
     await t.syncTokens(table(art));
     const custom = conditionsOn("d1").find((i) => i.metadata[t.MARKER] === "condition:hexed by ana");
-    assert(custom && custom.image.url.endsWith("/condition-other.png") && custom.metadata[t.MARKER + "/badge"] === 1, "a custom condition gets the generic badge in the next slot");
-    t.saveConditionArt("Prone", poisoned);
+    assert(custom && custom.image.url.endsWith("/condition-other.png") && custom.metadata[t.MARKER + "/badge"] === 2, "a custom condition gets the generic badge in the next slot");
+    // R103: a ring drawn by an older version over the badges is moved under them.
+    await t.syncTokens({ ...table(art), encounter: { ...table(art).encounter, current: "d1" } });
+    const turnRing = items().find((i) => i.metadata[t.MARKER] === t.TURN && i.attachedTo === tokenFor("d1").id);
+    scene.set(turnRing.id, { ...turnRing, zIndex: Date.now() });
+    await t.syncTokens({ ...table(art), encounter: { ...table(art).encounter, current: "d1" } });
+    assert(scene.get(turnRing.id).zIndex === 1, "the turn ring goes back under the badges");
+    // R103: players show the rules conditions their sheet shares, not buffs, and go down
+    // dying, then stable, then dead.
+    art[0] = { ...art[0], conditions: ["Invisible", "Blessed", "Concentration"], down: true, stable: false };
     await t.syncTokens(table(art));
-    assert(conditionsOn("d1").find((i) => i.metadata[t.MARKER] === "condition:prone").metadata[t.MARKER + "/badge"] === undefined
-      && conditionsOn("d1").find((i) => i.metadata[t.MARKER] === "condition:hexed by ana").metadata[t.MARKER + "/badge"] === 0, "picking art replaces the badge and the rest move up");
-    t.saveConditionArt("Prone", null);
+    assert(conditionsOn("p1").map((i) => i.metadata[t.MARKER]).join() === "condition:invisible", "a player shows Invisible only");
+    const veilOn = (id) => items().filter((i) => String(i.metadata[t.MARKER] || "").startsWith("veil:") && i.attachedTo === tokenFor(id).id);
+    assert(veilOn("p1").length === 1 && veilOn("p1")[0].image.url.endsWith("/token-dying.png") && veilOn("p1")[0].name === "Dying", "a dying player gets the dying veil");
+    art[0] = { ...art[0], stable: true };
+    await t.syncTokens(table(art));
+    assert(veilOn("p1").length === 1 && veilOn("p1")[0].image.url.endsWith("/token-stable.png"), "a stable player gets the stable veil");
+    art[0] = { ...art[0], stable: false, dead: true };
+    await t.syncTokens(table(art));
+    assert(veilOn("p1")[0].image.url.endsWith("/token-down.png"), "a dead player gets the skull");
+    art[0] = { ...art[0], down: false, dead: false, conditions: [] };
+    await t.syncTokens(table(art));
+    assert(!veilOn("p1").length && !conditionsOn("p1").length, "back up: no veil or badges");
     art[2] = { ...art[2], conditions: ["poisoned (2 rounds)"] };
     await t.syncTokens(table(art));
     assert(conditionsOn("d1").length === 1, "a timer label still matches the condition");
