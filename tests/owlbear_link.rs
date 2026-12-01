@@ -260,13 +260,12 @@ fn table_view_shows_only_what_players_may_see() {
         .unwrap();
     assert_eq!(player(&service)["hp_fraction"], 0.35);
     assert!(player(&service).get("down").is_none());
-    // R104: a player at 0 HP is down on the map, dying or stable; Invisibility shows.
+    // R104: a player at 0 HP is down on the map, dying or stable; their conditions show.
     let down = |stable: bool, dead: bool| Publication::Vitals {
         vitals: Vitals {
             current_hp: Some(0),
             max_hp: Some(20),
-            conditions: vec!["Prone".into()],
-            concentration: Some("Greater Invisibility".into()),
+            conditions: vec!["Prone".into(), "Invisible".into()],
             death_saves: Some(DeathSaves {
                 stable,
                 dead,

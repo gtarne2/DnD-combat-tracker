@@ -61,11 +61,23 @@ const effectControls = (() => {
     return total;
   }
   /** The stat changes as a party buff offer carries them. */
+  // R104: conditions a buff spell can put on its target (BuffCondition on the wire), and the
+  // name the target's effect takes, so the sheet shows the condition and shares it.
+  const BUFF_CONDITIONS = {invisible: "Invisible"};
+  function buffCondition(value) {
+    const key = String(value || "").trim().toLowerCase();
+    return Object.hasOwn(BUFF_CONDITIONS, key) ? key : null;
+  }
+  function conditionNote(condition, mods) {
+    const text = {invisible: "Can't be seen without magic or a special sense. Ends early if the target attacks or casts a spell (Invisibility)."}[condition] || "";
+    return [text, describeMods(mods)].filter(Boolean).join(" · ");
+  }
   function wireBuff(effect) {
     const mods = cleanMods(effect.mods);
-    if (!mods) return null;
-    return {speed: mods.speed || 0, ac: mods.ac || 0, attack: mods.attack || 0, attack_die: mods.attackDie || 0,
-      damage: mods.damage || 0, save: mods.save || 0, save_die: mods.saveDie || 0};
+    const condition = buffCondition(effect.condition);
+    if (!mods && !condition) return null;
+    return {speed: mods?.speed || 0, ac: mods?.ac || 0, attack: mods?.attack || 0, attack_die: mods?.attackDie || 0,
+      damage: mods?.damage || 0, save: mods?.save || 0, save_die: mods?.saveDie || 0, ...(condition ? {condition} : {})};
   }
   function fromWire(amount) {
     return cleanMods({speed: amount.speed, ac: amount.ac, attack: amount.attack, attackDie: amount.attack_die,
@@ -178,11 +190,15 @@ const effectControls = (() => {
     progress.effects ||= [];
     const current = progress.effects.filter((effect) => active(effect) && effect.linkedFocus === focus.id);
     for (const effect of current) if (!targets.includes(effect.target)) effect.ended = true;
+    // R104: a spell such as Invisibility gives each target a condition, named so the sheet
+    // shows its icon and shares it with the DM's map.
+    const condition = buffCondition(focus.trackedSpell.condition);
     for (const target of new Set(targets)) {
       if (current.some((effect) => effect.target === target)) continue;
-      progress.effects.push({id: ++progress.sequence, name: focus.name, notes: focus.trackedSpell.notes, target,
-        kind: "manual", category: "effect", linkedFocus: focus.id, spellKind: focus.trackedSpell.kind,
-        source: focus.trackedSpell.source, ...(cleanMods(focus.trackedSpell.mods) ? {mods: cleanMods(focus.trackedSpell.mods)} : {})});
+      progress.effects.push({id: ++progress.sequence, name: condition ? BUFF_CONDITIONS[condition] : focus.name, notes: focus.trackedSpell.notes, target,
+        kind: "manual", category: condition ? "condition" : "effect", linkedFocus: focus.id, spellKind: focus.trackedSpell.kind,
+        source: focus.trackedSpell.source, ...(condition ? {condition} : {}),
+        ...(cleanMods(focus.trackedSpell.mods) ? {mods: cleanMods(focus.trackedSpell.mods)} : {})});
     }
     return true;
   }
@@ -591,5 +607,5 @@ const effectControls = (() => {
   render();
   return { boundary, advanceRounds, advanceTime, tickRoundEffects, displayTime, endForRemovedTarget, removeParticipant, indicators,
     view, entries, active, spellParticipants, setSpellTargets, recordShield, applyBuff, cleanMods, describeMods, modsFor,
-    wireBuff, fromWire };
+    wireBuff, fromWire, buffCondition, conditionNote, conditionName: (key) => BUFF_CONDITIONS[buffCondition(key)] || null };
 })();

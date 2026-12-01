@@ -198,13 +198,17 @@ function initiativeWriter(request) {
         if (buff) {
           // R79: the caster's buff lands on this sheet as an effect with its stat changes.
           const mods = effectControls.fromWire(buff);
-          if (!mods) return false;
+          // R104: Invisibility arrives as a condition, so this sheet shows and shares it.
+          const condition = effectControls.buffCondition(buff.condition);
+          if (!mods && !condition) return false;
           const sender = (view?.members || []).find(member => member.member_id === offer.sender);
           const seconds = Number.isInteger(buff.seconds) && buff.seconds > 0 ? buff.seconds : null;
           progress.effects ||= [];
-          progress.effects.push({id: ++progress.sequence, name: offer.source, target: "owner", category: "effect",
-            kind: seconds ? "seconds" : "manual", remaining: seconds, mods, partyOffer: offer_id,
-            notes: effectControls.describeMods(mods) + (sender ? " · From " + sender.name : "")});
+          progress.effects.push({id: ++progress.sequence, name: condition ? effectControls.conditionName(condition) : offer.source, target: "owner",
+            category: condition ? "condition" : "effect", kind: seconds ? "seconds" : "manual", remaining: seconds,
+            ...(mods ? {mods} : {}), ...(condition ? {condition} : {}), partyOffer: offer_id,
+            notes: (condition ? effectControls.conditionNote(condition, mods) + " · " + offer.source : effectControls.describeMods(mods))
+              + (sender ? " · From " + sender.name : "")});
           previewEncounter.log(draft, "action", "Received " + offer.source + (sender ? " from " + sender.name : ""));
           return "applying " + offer.source;
         }
@@ -430,7 +434,7 @@ function initiativeWriter(request) {
         const grant = offer.effect.kind === "grant" && offer.effect.amount;
         const buff = offer.effect.kind === "buff" && offer.effect.amount;
         const rest = offer.effect.kind === "rest" && offer.effect.amount;
-        const mechanics = rest ? (rest === "long" ? "Long rest" : "Short rest") : buff ? effectControls.describeMods(effectControls.fromWire(buff)) || "Buff" : grant ? `${grant.category} attack · ${grant.attack} to hit · ${grant.damage} damage · ${{short_rest: "ends on short or long rest", long_rest: "ends on long rest", source_ends: "ends with source"}[grant.end_rule]}` : `${offer.effect.amount} ${effect}`;
+        const mechanics = rest ? (rest === "long" ? "Long rest" : "Short rest") : buff ? effectControls.describeMods(effectControls.fromWire(buff)) || effectControls.conditionName(buff.condition) || "Buff" : grant ? `${grant.category} attack · ${grant.attack} to hit · ${grant.damage} damage · ${{short_rest: "ends on short or long rest", long_rest: "ends on long rest", source_ends: "ends with source"}[grant.end_rule]}` : `${offer.effect.amount} ${effect}`;
         heading.textContent = `${offer.source} · ${mechanics}${names} · ${offer.status[0].toUpperCase() + offer.status.slice(1)}`;
         row.append(heading);
         function action(label, work) {

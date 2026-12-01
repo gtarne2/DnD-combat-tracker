@@ -170,8 +170,10 @@ const concentrationControls = (() => {
           const mods = proposal.buff?.mods || (proposal.effect === "bless" ? {attackDie: 4, saveDie: 4} : null);
           const notes = proposal.effect === "bless" ? "+1d4 to attack rolls and saving throws."
             : proposal.effect === "moonbeam" ? ["At start of turn: Constitution save", proposal.dc ? "DC " + proposal.dc : "", roll || proposal.damage].filter(Boolean).join(" · ")
+            : proposal.buff?.condition ? effectControls.conditionNote(proposal.buff.condition, mods)
             : effectControls.describeMods(mods);
-          active.trackedSpell = {kind: proposal.effect || "buff", limit, notes, source, ...(mods ? {mods} : {})};
+          active.trackedSpell = {kind: proposal.effect || "buff", limit, notes, source, ...(mods ? {mods} : {}),
+            ...(proposal.buff?.condition ? {condition: proposal.buff.condition} : {})};
           if (!effectControls.setSpellTargets(state, active, proposal.targets || [])) {
             status.textContent = "The target list changed. Open the spell again.";
             return false;
@@ -357,7 +359,9 @@ const concentrationControls = (() => {
     const values = Object.fromEntries(text.split(",").map((part) => part.split("=")).filter(([, value]) => /^-?\d+$/.test(value || ""))
       .map(([key, value]) => [key, Number(value)]));
     const mods = effectControls.cleanMods(values);
-    return mods ? {mods, seconds: values.seconds > 0 ? values.seconds : null} : null;
+    // R104: a condition the spell puts on its targets, such as Invisibility's invisible.
+    const condition = effectControls.buffCondition(text.split(",").find((part) => part.startsWith("condition="))?.slice(10));
+    return mods || condition ? {mods, seconds: values.seconds > 0 ? values.seconds : null, ...(condition ? {condition} : {})} : null;
   }
   function targetFields(host, state, selected = []) {
     host.replaceChildren(...[...effectControls.spellParticipants(state)].map(([key, name]) => {

@@ -432,19 +432,47 @@ async function orderMarkers(tokens) {
 
 /** Name label size in scene units, so it reads the same on any grid. */
 function labelMetrics(dpi) {
-  const fontSize = dpi * 0.15;
-  const padding = dpi * 0.035;
+  // R104: big enough to read on a projector.
+  const fontSize = dpi * 0.21;
+  const padding = dpi * 0.04;
   return { fontSize, padding, height: fontSize * 1.5 + padding * 2 };
+}
+
+/**
+ * R104: a long name wraps onto more lines rather than spreading over the next token. Returns
+ * the label width to set (null for one line) and how many lines it takes, roughly.
+ */
+function labelWrap(text, size, dpi) {
+  const m = labelMetrics(dpi);
+  const width = Math.max(size, dpi) * 1.6;
+  const perLine = Math.max(6, Math.floor((width - m.padding * 2) / (m.fontSize * 0.56)));
+  if (String(text).length <= perLine) return { width: null, lines: 1 };
+  let lines = 1;
+  let used = 0;
+  for (const word of String(text).split(/\s+/)) {
+    const need = (used ? 1 : 0) + word.length;
+    if (used && used + need > perLine) { lines += 1; used = word.length; } else used += need;
+  }
+  return { width, lines };
+}
+
+/** The name a linked token shows: the tracker's for tokens we placed, the token's own otherwise. */
+function nameFor(token, row, room) {
+  const link = linkOf(token, room);
+  return link.created ? publicName(row) : (link.label || token.name || publicName(row));
 }
 
 function buildName(token, text, dpi) {
   const { centre, size } = tokenFrame(token, dpi);
   const m = labelMetrics(dpi);
-  return buildLabel()
+  const wrap = labelWrap(text, size, dpi);
+  let label = buildLabel();
+  if (wrap.width) label = label.width(wrap.width);
+  return label
     .plainText(text)
     .fontSize(m.fontSize)
     .padding(m.padding)
-    .fontWeight(600)
+    .fontWeight(700)
     .backgroundColor("#1b1f27")
     .backgroundOpacity(0.85)
     // The pointer points up at the token, so the label hangs down across its bottom edge.
@@ -485,9 +513,7 @@ async function syncNames(tokens, rows, room) {
   const add = [];
   const remove = [];
   for (const token of tokens) {
-    const link = linkOf(token, room);
-    const row = rows.get(link.row);
-    const text = link.created ? publicName(row) : (link.label || token.name || publicName(row));
+    const text = nameFor(token, rows.get(linkOf(token, room).row), room);
     const mine = markers.filter((m) => m.attachedTo === token.id);
     const keep = mine.length === 1 && mine[0].metadata[MARKER + "/text"] === text && mine[0].visible === token.visible;
     if (keep) continue;
@@ -510,9 +536,11 @@ export function conditionKey(name) {
 /** R98: conditions with a bundled badge (owlbear/condition-<key>.png, from
  * tools/build-token-markers.cjs). Any other condition gets condition-other.png. */
 export const CONDITION_BADGES = ["blinded", "charmed", "concentration", "deafened", "exhaustion", "frightened", "grappled", "incapacitated", "invisible", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"];
-const BADGE_SIZE = 0.36; // of one cell
-// Badges sit on the token's rim, from the top right clockwise, then fill the left side.
-const BADGE_ANGLES = [-45, 0, 45, -90, 90, -135, 180, 135];
+// R104: sized to read on a projector across the room.
+const BADGE_SIZE = 0.5; // of one cell
+// Badges sit on the token's rim, 60 degrees apart so the bigger badges don't overlap: top right,
+// top, top left, then the lower sides. The bottom stays clear for the name.
+const BADGE_ANGLES = [-30, -90, -150, 30, 150];
 
 function badgeKey(key) {
   return CONDITION_BADGES.includes(key) ? key : "other";
@@ -532,7 +560,7 @@ function tokenFrame(token, dpi) {
 function buildBadge(token, key, slot, dpi) {
   const { centre, size } = tokenFrame(token, dpi);
   const angle = (BADGE_ANGLES[slot % BADGE_ANGLES.length] * Math.PI) / 180;
-  const reach = (size / 2) * (slot < BADGE_ANGLES.length ? 0.86 : 0.5);
+  const reach = (size / 2) * (slot < BADGE_ANGLES.length ? 1 : 0.4);
   const pixels = 128;
   return buildImage(
     { url: `${BASE}condition-${badgeKey(key)}.png`, mime: "image/png", width: pixels, height: pixels },
@@ -661,7 +689,7 @@ function buildRing(token, ring, index, dpi) {
     .fillOpacity(0)
     .strokeColor(ring.colour)
     .strokeOpacity(1)
-    .strokeWidth(5)
+    .strokeWidth(Math.max(5, dpi * 0.06)) // R104: thick enough for a projector
     .shapeType("CIRCLE")
     .attachedTo(token.id)
     .locked(true)
@@ -781,7 +809,7 @@ async function syncVeils(tokens, rows, room) {
 function hpColour(fraction) {
   return fraction > 0.5 ? "#4cc26a" : fraction > 0.25 ? "#f0b429" : "#ff4d4d";
 }
-function buildHpBar(token, fraction, part, dpi) {
+function buildHpBar(token, fraction, part, dpi, name = "") {
   const dpiScale = dpi / (token.grid?.dpi || dpi);
   const width = (token.image?.width || dpi) * dpiScale;
   const height = (token.image?.height || dpi) * dpiScale;
@@ -790,10 +818,12 @@ function buildHpBar(token, fraction, part, dpi) {
   const size = Math.min(width, height) * Math.abs(token.scale?.x || 1);
   const centre = { x: token.position.x - offsetX + width / 2, y: token.position.y - offsetY + height / 2 };
   const barWidth = size * 0.8;
-  const barHeight = Math.max(6, size * 0.08);
+  const barHeight = Math.max(8, size * 0.12);
   const fill = part === "fill";
   // R104: below the name label, which hangs across the token's bottom edge, so neither hides the other.
-  const below = labelMetrics(dpi).height / 2 + barHeight * 0.3;
+  const m = labelMetrics(dpi);
+  const lines = labelWrap(name, size, dpi).lines;
+  const below = m.height / 2 + (lines - 1) * m.fontSize * 1.5 + barHeight * 0.3;
   return buildShape()
     .width(fill ? Math.max(1, barWidth * fraction) : barWidth)
     .height(barHeight)
@@ -828,7 +858,8 @@ async function syncHpBars(tokens, rows, room, settings) {
     const current = mine.length === 2 && mine.every((m) => m.metadata[MARKER + "/fraction"] === fraction && m.visible === token.visible);
     if (current) continue;
     remove.push(...mine.map((m) => m.id));
-    if (fraction !== null) add.push(buildHpBar(token, fraction, "track", dpi), buildHpBar(token, fraction, "fill", dpi));
+    const name = nameFor(token, row, room);
+    if (fraction !== null) add.push(buildHpBar(token, fraction, "track", dpi, name), buildHpBar(token, fraction, "fill", dpi, name));
   }
   if (remove.length) await OBR.scene.items.deleteItems(remove);
   if (add.length) await OBR.scene.items.addItems(add);

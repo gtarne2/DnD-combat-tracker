@@ -168,7 +168,7 @@ async function main() {
     const fill = bars.find((i) => i.metadata[t.MARKER] === "hp-bar:fill");
     assert(bars.length === 2 && fill && fill.shapeType === "RECTANGLE" && fill.fillColor === "#f0b429" && Math.abs(fill.width - 48) < 1e-9, "a player sharing vitals gets an amber bar at 40%");
     const label = nameOf("p1")[0];
-    const labelBottom = label.position.y + (150 * 0.15 * 1.5 + 150 * 0.035 * 2);
+    const labelBottom = label.position.y + (150 * 0.21 * 1.5 + 150 * 0.04 * 2);
     assert(fill.position.y >= labelBottom && fill.zIndex > bars.find((i) => i !== fill).zIndex, "R104: the bar sits below the name label, fill over track");
     assert(!bars.some((i) => /\d/.test(i.name)), "the bar shows no numbers");
     await t.syncTokens(table(rows));

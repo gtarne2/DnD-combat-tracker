@@ -4,6 +4,7 @@ import OBR, { buildImageUpload } from "./obr-sdk-3.1.0.js";
 import { DEFAULT_PORT, bridgeUrl, savePort, savedPort } from "./bridge-client.js";
 import { loadMarkerSettings, markerSettings, saveMarkerSettings, artKey, artSearch, artTag, chooseArt as rememberArt, loadArt, portraitFile, portraitWaiting, saveArt } from "./tokens.js";
 import { loadMatches, saveMatch } from "./players.js";
+import { describeToken, renderKey, renderToken } from "./conditions.js";
 import { KIND, rowLabel } from "./labels.js";
 
 const $ = (id) => document.getElementById(id);
@@ -167,6 +168,7 @@ function render() {
   $("player-view").hidden = gm;
   if (!gm) {
     setSummary("Player view");
+    showSelected();
     return;
   }
   $("step-bridge").dataset.done = String(state.connected);
@@ -239,7 +241,22 @@ $("pair-form").addEventListener("submit", (event) => {
 
 $("forget").addEventListener("click", () => channel.postMessage({ type: "forget" }));
 
+// R104: the token a player has selected, and what its badges mean.
+let selection = [];
+async function showSelected() {
+  const described = selection.length === 1 ? await describeToken(selection[0]).catch(() => null) : null;
+  $("selected-name").textContent = described ? described.name : "Selected token";
+  renderToken($("selected-rules"), described);
+}
+renderKey($("badge-key-player"));
+renderKey($("badge-key-dm"));
+
 OBR.onReady(async () => {
+  try {
+    selection = (await OBR.player.getSelection()) || [];
+    OBR.player.onChange((player) => { selection = player.selection || []; if (state?.role !== "GM") showSelected(); });
+    OBR.scene.items.onChange(() => { if (state?.role !== "GM") showSelected(); });
+  } catch {}
   try {
     document.documentElement.dataset.theme = (await OBR.theme.getTheme()).mode;
     OBR.theme.onChange((theme) => { document.documentElement.dataset.theme = theme.mode; });

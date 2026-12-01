@@ -167,7 +167,13 @@ pub struct BuffMechanics {
     pub targets: Option<u32>,
     #[serde(default)]
     pub per_slot: u32,
+    /// R104: a rules condition the spell puts on each target, such as `invisible`.
+    #[serde(default)]
+    pub condition: Option<String>,
 }
+
+/// Conditions a buff spell may put on its targets; they must match `BuffCondition` on the wire.
+const BUFF_CONDITIONS: [&str; 1] = ["invisible"];
 
 impl BuffMechanics {
     /// Compact form for the sheet, such as `speed=10,seconds=3600`.
@@ -189,6 +195,9 @@ impl BuffMechanics {
         if let Some(seconds) = self.seconds {
             parts.push(format!("seconds={seconds}"));
         }
+        if let Some(condition) = &self.condition {
+            parts.push(format!("condition={condition}"));
+        }
         parts.join(",")
     }
 
@@ -204,6 +213,10 @@ impl BuffMechanics {
                 .is_none_or(|seconds| (1..=864_000).contains(&seconds))
             && self.targets.is_none_or(|count| (1..=20).contains(&count))
             && self.per_slot <= 5
+            && self
+                .condition
+                .as_deref()
+                .is_none_or(|condition| BUFF_CONDITIONS.contains(&condition))
     }
 
     /// Targets for each slot level 1 to 9, given the spell's own level.

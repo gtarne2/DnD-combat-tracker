@@ -169,6 +169,23 @@ channel.onmessage = async (event) => {
   }
 };
 
+// R104: everyone at the table can right-click a linked token to read what its badges mean,
+// without switching to their sheet.
+function createRulesMenu() {
+  OBR.contextMenu.create({
+    id: "com.aurora-tracker/conditions",
+    icons: [{
+      icon: `${BASE}icon-rules.svg`,
+      label: "Conditions",
+      filter: { max: 1, every: [{ key: ["metadata", LINK], value: undefined, operator: "!=" }] },
+    }],
+    embed: { url: `${BASE}conditions.html?embed=1`, height: 160 },
+    onClick(context, elementId) {
+      OBR.popover.open({ id: "com.aurora-tracker/conditions", url: `${BASE}conditions.html`, width: 320, height: 300, anchorElementId: elementId });
+    },
+  });
+}
+
 function createMenus() {
   OBR.contextMenu.create({
     id: "com.aurora-tracker/link",
@@ -231,6 +248,7 @@ function createMenus() {
 
 OBR.onReady(async () => {
   state.role = await OBR.player.getRole();
+  createRulesMenu();
   if (state.role === "GM") {
     client = new BridgeClient({ onChange: () => refresh() });
     createMenus();
