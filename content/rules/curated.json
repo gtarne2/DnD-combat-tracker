@@ -1,0 +1,130 @@
+{
+  "format": "roundtable-rules-curated/1",
+  "about": "Roundtable's own notes layered over any rules source. Keys are kind:name-slug (every source and edition) or source/kind:name-slug (one source). Fields: aliases (extra search words), summary (one line in our own words, shown above the text), show ('summary' folds the full text behind a button; default 'full'), use (what it costs to activate: Action, Bonus action, Reaction...), colour (template or chip colour, #rrggbb), mech (replaces the save/damage read from the text: save, dice, type, on_success, per_slot; null drops it). Never paste book text here.",
+  "entries": {
+    "spell:web": {
+      "mech": null
+    },
+    "spell:bestow-curse": {
+      "mech": null
+    },
+    "spell:control-water": {
+      "mech": null
+    },
+    "spell:dream": {
+      "mech": null
+    },
+    "spell:geas": {
+      "mech": null
+    },
+    "spell:prismatic-spray": {
+      "mech": null
+    },
+    "spell:prismatic-wall": {
+      "mech": null
+    },
+    "spell:symbol": {
+      "mech": null
+    },
+    "spell:storm-of-vengeance": {
+      "mech": null
+    },
+    "spell:feeblemind": {
+      "mech": null
+    },
+    "spell:ice-storm": {
+      "mech": null
+    },
+    "spell:flame-strike": {
+      "mech": null
+    },
+    "spell:meteor-swarm": {
+      "mech": null
+    },
+    "spell:contact-other-plane": {
+      "mech": null
+    },
+    "spell:heat-metal": {
+      "mech": null
+    },
+    "spell:earthquake": {
+      "mech": null
+    },
+    "spell:conjure-animals": {
+      "mech": null
+    },
+    "spell:conjure-woodland-beings": {
+      "mech": null
+    },
+    "spell:conjure-celestial": {
+      "mech": null
+    },
+    "spell:faithful-hound": {
+      "mech": null
+    },
+    "spell:giant-insect": {
+      "mech": null
+    },
+    "spell:arcane-hand": {
+      "mech": null
+    },
+    "spell:contagion": {
+      "mech": null
+    },
+    "spell:ensnaring-strike": {
+      "mech": null
+    },
+    "spell:searing-smite": {
+      "mech": null
+    },
+    "spell:phantasmal-force": {
+      "mech": null
+    },
+    "spell:delayed-blast-fireball": {
+      "mech": {
+        "save": "dexterity",
+        "dice": "12d6",
+        "type": "fire",
+        "on_success": "half",
+        "per_slot": 1
+      },
+      "summary": "Base 12d6 when it explodes; +1d6 for each of your turns it waits."
+    },
+    "srd-5.2.1/spell:vitriolic-sphere": {
+      "mech": {
+        "save": "dexterity",
+        "dice": "10d4",
+        "type": "acid",
+        "on_success": "half",
+        "per_slot": 2
+      },
+      "summary": "Failed save also takes 5d4 acid at the end of its next turn."
+    },
+    "rule:opportunity-attacks": {
+      "aliases": [
+        "aoo",
+        "oa",
+        "attack of opportunity"
+      ]
+    },
+    "condition:prone": {
+      "summary": "Crawl or spend half your speed to stand. Melee attacks against you have advantage, ranged ones disadvantage; your attacks have disadvantage."
+    },
+    "condition:grappled": {
+      "summary": "Speed 0. Ends if the grappler is incapacitated or you are moved out of reach."
+    },
+    "condition:frightened": {
+      "summary": "Disadvantage on checks and attacks while you can see the source; you can't willingly move closer to it."
+    },
+    "spell:healing-word": {
+      "aliases": [
+        "heal"
+      ]
+    },
+    "spell:cure-wounds": {
+      "aliases": [
+        "heal"
+      ]
+    }
+  }
+}

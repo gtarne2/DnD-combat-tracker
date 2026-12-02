@@ -8,6 +8,8 @@ use crate::aurora::{
 use super::{ActionGroup, CombatOption, CombatSheet, ConsumableAmount, OptionKind, moxie};
 
 /// Sets the saved colour palette (R107) on `<html>`. The DM dashboard has the same line.
+/// R108: built by tools/build-rules-db.cjs; JSON with `</` escaped, safe inside a script block.
+const RULES_DB: &str = include_str!("../../content/rules/srd-rules.json");
 const PALETTE_EARLY: &str = r#"<script>try{const p=localStorage.getItem("roundtable-palette-v1");if(p&&p!=="midnight")document.documentElement.dataset.palette=p}catch{}</script>"#;
 
 /// Renders a standalone preview without a network connection or client-side dependencies.
@@ -24,6 +26,7 @@ pub fn render_html_with_profile(sheet: &CombatSheet, profile_key: &str) -> Strin
     );
     html.push_str(include_str!("sheet.css"));
     html.push_str(include_str!("character-sheet.css"));
+    html.push_str(include_str!("rules-search.css"));
     html.push_str("</style>");
     // R107: the colour palette, before the body draws, so the page never flashes the default.
     html.push_str(PALETTE_EARLY);
@@ -36,7 +39,7 @@ pub fn render_html_with_profile(sheet: &CombatSheet, profile_key: &str) -> Strin
     }
     html.push_str("\" data-session-page=\"combat\"><header class=\"command-bar\"><a class=\"brand\" href=\"#character-dialog\" data-session-nav=\"character\" aria-label=\"Roundtable: 5e Tracker, go to character overview\"><span class=\"brand-mark\" aria-hidden=\"true\">R</span><span><strong>Roundtable</strong><small>5e Tracker</small></span></a>\
         <nav class=\"command-nav\" aria-label=\"Tracker\"><a href=\"#combat\" id=\"combat-nav\" data-session-nav=\"combat\" aria-current=\"page\">Combat</a><button type=\"button\" id=\"character-nav\" data-session-nav=\"character\">Character</button><button type=\"button\" data-session-nav=\"features\">Features &amp; Traits</button><button type=\"button\" id=\"companions-nav\" data-session-nav=\"companions\">Companions</button><button type=\"button\" data-session-nav=\"inventory\">Inventory</button><button type=\"button\" data-session-nav=\"journal\">Journal</button></nav>\
-        <p id=\"encounter-status\" class=\"focus-feedback\" role=\"status\"></p><div class=\"command-tools\" role=\"group\" aria-label=\"Sheet tools\"><button type=\"button\" id=\"review-consumables\" hidden>Review consumables</button><button type=\"button\" id=\"sheet-find\" aria-haspopup=\"dialog\" aria-keyshortcuts=\"Control+K Meta+K /\">Find on sheet <kbd>/</kbd></button><button type=\"button\" id=\"party-chip\" class=\"party-chip\" data-dialog=\"session-files\" hidden><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#gi-tabletop-players\"/></svg><span class=\"party-chip-text\">Party</span><span class=\"party-chip-count\" hidden></span></button><button type=\"button\" data-dialog=\"session-files\">Session</button><button type=\"button\" class=\"settings-trigger\" data-dialog=\"sheet-settings\" aria-label=\"Settings\" title=\"Settings\">⚙</button><button type=\"button\" class=\"layout-trigger\" data-dialog=\"layout-dialog\">Layout</button></div></header><main class=\"dashboard\">");
+        <p id=\"encounter-status\" class=\"focus-feedback\" role=\"status\"></p><div class=\"command-tools\" role=\"group\" aria-label=\"Sheet tools\"><button type=\"button\" id=\"review-consumables\" hidden>Review consumables</button><button type=\"button\" id=\"sheet-find\" aria-haspopup=\"dialog\" aria-keyshortcuts=\"Control+K Meta+K /\" title=\"Find on your sheet and in the rules (spells, conditions, items, class features)\">Find <kbd>/</kbd></button><button type=\"button\" id=\"party-chip\" class=\"party-chip\" data-dialog=\"session-files\" hidden><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#gi-tabletop-players\"/></svg><span class=\"party-chip-text\">Party</span><span class=\"party-chip-count\" hidden></span></button><button type=\"button\" data-dialog=\"session-files\">Session</button><button type=\"button\" class=\"settings-trigger\" data-dialog=\"sheet-settings\" aria-label=\"Settings\" title=\"Settings\">⚙</button><button type=\"button\" class=\"layout-trigger\" data-dialog=\"layout-dialog\">Layout</button></div></header><main class=\"dashboard\">");
     render_companions(&mut html, sheet);
     html.push_str("<section class=\"overview\" id=\"character-overview\" aria-label=\"Character overview\"><div class=\"identity\"><span class=\"identity-mark\" aria-hidden=\"true\">");
     let name = sheet.character_name.as_deref().unwrap_or("Character");
@@ -284,7 +287,10 @@ pub fn render_html_with_profile(sheet: &CombatSheet, profile_key: &str) -> Strin
     html.push_str(include_str!("session-files.html"));
     html.push_str(include_str!("combat-tools.html"));
     render_import_report(&mut html, sheet);
-    html.push_str("</main><script>");
+    // R108: the SRD rules database for Find. Parsed only when the player first searches.
+    html.push_str("</main><script type=\"application/json\" id=\"roundtable-rules\">");
+    html.push_str(RULES_DB.trim_end());
+    html.push_str("</script><script>");
     html.push_str(include_str!("session-view.js"));
     html.push_str(include_str!("preferences.js"));
     html.push_str(include_str!("settings.js"));
@@ -307,6 +313,7 @@ pub fn render_html_with_profile(sheet: &CombatSheet, profile_key: &str) -> Strin
     html.push_str(include_str!("reference-pages.js"));
     html.push_str(include_str!("rolls.js"));
     html.push_str(include_str!("stat-effects.js"));
+    html.push_str(include_str!("rules-search.js"));
     html.push_str(include_str!("sheet-reference.js"));
     html.push_str(include_str!("feature-groups.js"));
     html.push_str(include_str!("dashboard.js"));

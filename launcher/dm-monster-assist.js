@@ -117,6 +117,24 @@ const monsterAssist = (() => {
     "delayed blast fireball": [7, "12d6", 1, "fire", "dexterity", "half"],
     "sacred flame": [0, "1d8", 0, "radiant", "dexterity", "none"],
   };
+  // R108: the rules database (SRD 5.1 and 5.2.1, matching the monster's edition) knows every
+  // damaging save spell; the short table above is the fallback while it loads or if it can't.
+  function saveSpellTable(edition) {
+    const table = new Map();
+    const db = typeof rulesSearch !== "undefined" && rulesSearch.loaded() ? rulesSearch.saveSpells(edition) : null;
+    if (db) {
+      for (const [key, spell] of db) {
+        if (!spell.save || !spell.dice || !spell.type) continue;
+        table.set(key, {name: spell.name, level: spell.level, dice: spell.dice, per: spell.per_slot || 0, type: spell.type,
+          ability: spell.save, success: spell.on_success === "half" ? "half" : "none"});
+      }
+    }
+    for (const [spell, [level, dice, per, type, ability, success]] of Object.entries(SAVE_SPELLS)) {
+      if (!table.has(spell)) table.set(spell, {name: spell.replace(/\b\w/g, c => c.toUpperCase()).replace(/ Of /g, " of "),
+        level, dice, per, type, ability, success});
+    }
+    return table;
+  }
   function parseSave(text) {
     const t = String(text || "");
     // An attack with a save rider hits one creature; its damage is the hit's, not the save's.
@@ -140,14 +158,14 @@ const monsterAssist = (() => {
       if (/spellcasting/i.test(block.name || "")) {
         const dc = /spell save DC\s*(\d+)/i.exec(block.text || "");
         if (!dc) continue;
-        for (const [spell, [level, dice, per, type, ability, success]] of Object.entries(SAVE_SPELLS)) {
-          const found = new RegExp("\\b" + spell + "\\b(?:\\s*\\((?:level|\\d+(?:st|nd|rd|th)[- ]level)\\s*(\\d*)[^)]*\\))?", "i").exec(block.text);
+        for (const [spell, {name, level, dice, per, type, ability, success}] of saveSpellTable(template?.pack?.edition)) {
+          const found = new RegExp("\\b" + spell.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b(?:\\s*\\((?:level|\\d+(?:st|nd|rd|th)[- ]level)\\s*(\\d*)[^)]*\\))?", "i").exec(block.text);
           if (!found) continue;
           const cast = Number(found[1]) || Number((/(\d+)(?:st|nd|rd|th)[- ]level/i.exec(found[0]) || [])[1]) || level;
-          const [count, sides] = dice.split("d").map(Number);
-          const total = count + Math.max(0, cast - level) * per;
-          const title = spell.replace(/\b\w/g, c => c.toUpperCase()).replace(/ Of /g, " of ");
-          out.push({label: title + (cast > level ? " (level " + cast + ")" : ""), dice: total + "d" + sides, type,
+          const [, count, sides, flat] = /^(\d+)d(\d+)(\+\d+)?$/.exec(dice) || [];
+          if (!count) continue;
+          const total = Number(count) + Math.max(0, cast - level) * per;
+          out.push({label: name + (cast > level ? " (level " + cast + ")" : ""), dice: total + "d" + sides + (flat || ""), type,
             save: {ability, dc: Number(dc[1]), on_success: success}});
         }
         continue;
@@ -161,5 +179,5 @@ const monsterAssist = (() => {
     return out;
   }
 
-  return {die, damageTerms, rollDamage, armor, compare, branch, amount, defense, DAMAGE_TYPES, parseSave, savePresets};
+  return {die, damageTerms, rollDamage, armor, compare, branch, amount, defense, DAMAGE_TYPES, parseSave, savePresets, saveSpellTable};
 })();
