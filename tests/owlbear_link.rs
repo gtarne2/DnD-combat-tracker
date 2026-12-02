@@ -259,6 +259,30 @@ fn table_view_shows_only_what_players_may_see() {
         )
         .unwrap();
     assert_eq!(player(&service)["hp_fraction"], 0.35);
+    assert!(player(&service).get("down").is_none());
+    // R104: a player at 0 HP is down on the map, dying or stable; their conditions show.
+    let down = |stable: bool, dead: bool| Publication::Vitals {
+        vitals: Vitals {
+            current_hp: Some(0),
+            max_hp: Some(20),
+            conditions: vec!["Prone".into(), "Invisible".into()],
+            death_saves: Some(DeathSaves {
+                stable,
+                dead,
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+    };
+    service.publish(PLAYER, room, down(false, false)).unwrap();
+    let row = player(&service);
+    assert_eq!(row["down"], true);
+    assert_eq!(row["stable"], false);
+    assert_eq!(row["conditions"], serde_json::json!(["Prone", "Invisible"]));
+    service.publish(PLAYER, room, down(true, false)).unwrap();
+    assert_eq!(player(&service)["stable"], true);
+    service.publish(PLAYER, room, down(false, true)).unwrap();
+    assert_eq!(player(&service)["dead"], true);
     service
         .publish(PLAYER, room, Publication::PartyNameOnly)
         .unwrap();

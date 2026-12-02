@@ -3,7 +3,7 @@
 // it over a BroadcastChannel, because they close often.
 import OBR from "./obr-sdk-3.1.0.js";
 import { BridgeClient } from "./bridge-client.js";
-import { LINK, addTokens, linkOf, adoptPlayerTokens, applyPickedArt, linkToken, linkedRows, placeNewRows, refused, removeTokens, syncTokens, unlinkToken } from "./tokens.js";
+import { LINK, addTokens, linkOf, adoptPlayerTokens, applyPickedArt, linkToken, linkedRows, placeNewRows, removeTokens, syncTokens, unlinkToken } from "./tokens.js";
 import { autoMatch } from "./players.js";
 import { insideReports, listenForDraws, syncTemplates } from "./template-sync.js";
 
@@ -44,7 +44,6 @@ async function syncMap() {
     const matches = autoMatch(state.table.room_id, await OBR.party.getPlayers(), state.table.encounter.rows);
     if (await adoptPlayerTokens(state.table, matches)) state.onMap = await linkedRows(state.table.room_id);
     state.mapNotes = await syncTemplates(state.table);
-    if (refused.portraits.size) state.mapNotes.push("Owlbear would not take a player portrait as a token, so the class icon is used. Pick art with Art… instead.");
     await reportInside();
     state.mapError = null;
   } catch (error) {
@@ -170,6 +169,23 @@ channel.onmessage = async (event) => {
   }
 };
 
+// R104: everyone at the table can right-click a linked token to read what its badges mean,
+// without switching to their sheet.
+function createRulesMenu() {
+  OBR.contextMenu.create({
+    id: "com.aurora-tracker/conditions",
+    icons: [{
+      icon: `${BASE}icon-rules.svg`,
+      label: "Conditions",
+      filter: { max: 1, every: [{ key: ["metadata", LINK], value: undefined, operator: "!=" }] },
+    }],
+    embed: { url: `${BASE}conditions.html?embed=1`, height: 160 },
+    onClick(context, elementId) {
+      OBR.popover.open({ id: "com.aurora-tracker/conditions", url: `${BASE}conditions.html`, width: 320, height: 300, anchorElementId: elementId });
+    },
+  });
+}
+
 function createMenus() {
   OBR.contextMenu.create({
     id: "com.aurora-tracker/link",
@@ -232,6 +248,7 @@ function createMenus() {
 
 OBR.onReady(async () => {
   state.role = await OBR.player.getRole();
+  createRulesMenu();
   if (state.role === "GM") {
     client = new BridgeClient({ onChange: () => refresh() });
     createMenus();

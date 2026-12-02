@@ -293,12 +293,23 @@ fn buff_offers_validate_and_end_with_their_source() {
         save: 0,
         save_die: 0,
         seconds: std::num::NonZeroU32::new(3600),
+        condition: None,
     };
     let parsed: Effect = serde_json::from_value(json!({
         "kind": "buff", "amount": {"grant_id": grant_id, "speed": 10, "seconds": 3600}
     }))
     .unwrap();
     assert_eq!(parsed, Effect::Buff(buff));
+    // R104: Invisibility sends only the condition.
+    let invisible: Effect = serde_json::from_value(json!({
+        "kind": "buff", "amount": {"grant_id": grant_id, "condition": "invisible"}
+    }))
+    .unwrap();
+    assert!(matches!(invisible, Effect::Buff(StatBuff { condition: Some(BuffCondition::Invisible), .. })));
+    assert!(serde_json::from_value::<Effect>(json!({
+        "kind": "buff", "amount": {"grant_id": grant_id, "condition": "dead"}
+    }))
+    .is_err());
     let send = |effect| Send {
         action_id: Uuid::new_v4(),
         recipient,

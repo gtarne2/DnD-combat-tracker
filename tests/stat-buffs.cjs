@@ -18,11 +18,15 @@ const spell = `<element id="ID_TEST_SPELL_LONGSTRIDER" name="Longstrider" type="
     <description><p>You touch a creature. The target's speed increases by 10 feet until the spell ends.</p></description>
     <setters><set name="level">1</set><set name="time">1 action</set><set name="duration">1 hour</set><set name="range">Touch</set></setters>
   </element>
+  <element id="ID_TEST_SPELL_INVISIBILITY" name="Invisibility" type="Spell" source="Player's Handbook">
+    <description><p>A creature you touch becomes invisible until the spell ends.</p></description>
+    <setters><set name="level">2</set><set name="time">1 action</set><set name="duration">Concentration, up to 1 hour</set><set name="range">Touch</set><set name="isConcentration">true</set></setters>
+  </element>
 </elements>`;
 fs.writeFileSync(path.join(directory, "content.xml"),
   fs.readFileSync(path.join(fixtures, "combat-sheet.xml"), "utf8").replace("</elements>", spell));
 fs.writeFileSync(path.join(directory, "hero.dnd5e"), fs.readFileSync(path.join(fixtures, "combat-sheet.dnd5e"), "utf8")
-  .replace('<spell id="ID_TEST_SPELL_FLARE"', '<spell id="ID_TEST_SPELL_LONGSTRIDER" name="Longstrider" level="1" prepared="true" /><spell id="ID_TEST_SPELL_FLARE"'));
+  .replace('<spell id="ID_TEST_SPELL_FLARE"', '<spell id="ID_TEST_SPELL_LONGSTRIDER" name="Longstrider" level="1" prepared="true" /><spell id="ID_TEST_SPELL_INVISIBILITY" name="Invisibility" level="2" prepared="true" /><spell id="ID_TEST_SPELL_FLARE"'));
 
 async function main() {
   const url = pathToFileURL(execFileSync(importer, ["--preview-dir", directory,
@@ -71,6 +75,16 @@ async function main() {
     await longstrider.getByRole("button", {name: "End effect"}).click();
     await page.waitForFunction(() => document.querySelector("#key-stats [data-stat=speed]").textContent === "40 ft. walk · 40 ft. swim");
     assert.equal(await page.locator("#key-stats .stat-boost-note").count(), 1);
+
+    // R104: Invisibility puts the Invisible condition on its target (here the caster), which the
+    // sheet shares, so the DM's map shows the badge on that token.
+    await row("Invisibility").locator("[data-cast-spell]").click();
+    await page.locator("#cast-target-feedback").filter({hasText: "Choose up to 1 target."}).waitFor();
+    assert.equal(await cast.locator("#cast-targets input:checked").count(), 1);
+    await cast.getByRole("button", {name: "Confirm cast"}).click();
+    const invisible = page.locator("#effect-list article").filter({hasText: "Invisible"});
+    await invisible.waitFor();
+    assert.match(await invisible.textContent(), /Can't be seen/);
     if (process.env.AURORA_SHOTS) await page.screenshot({path: path.join(process.env.AURORA_SHOTS, "r78-custom-effect.png")});
     assert.deepEqual(errors, []);
     console.log("Longstrider speed, custom effect AC, attack and save changes passed.");

@@ -13,7 +13,13 @@
 </header>
 
 <section id="player-view" hidden>
-  <p>Your DM links this room to Roundtable. There is nothing to set up on your side yet.</p>
+  <p class="hint">Your DM links this room to Roundtable. Keep this open to read what token badges mean, or right-click a token and choose Conditions.</p>
+  <h2 id="selected-name">Selected token</h2>
+  <ol id="selected-rules" class="rules"></ol>
+  <details class="art-list">
+    <summary>Badge key</summary>
+    <ol id="badge-key-player" class="rules"></ol>
+  </details>
 </section>
 
 <section id="gm-view" hidden>
@@ -51,10 +57,10 @@
       <label class="check"><input type="checkbox" id="marker-bloodied"> Bloodied ring on enemies at half HP or less</label>
       <label class="check"><input type="checkbox" id="marker-hp-bars"> HP bars under player tokens (players who share vitals)</label>
     </details>
-    <details id="condition-art" class="art-list">
-      <summary>Condition markers</summary>
-      <p class="hint">Enemy tokens show a small badge for each condition right away. Pick a look from Owlbear's own Attachments to use that instead.</p>
-      <ol id="conditions" class="rows"></ol>
+    <details class="art-list">
+      <summary>Badge key</summary>
+      <p class="hint">Players can read this too: right-click a token and choose Conditions, or open this panel.</p>
+      <ol id="badge-key-dm" class="rules"></ol>
     </details>
     <h2 class="gap">Players</h2>
     <p class="hint">Which tracker character each Owlbear player controls. Kept in this browser only.</p>

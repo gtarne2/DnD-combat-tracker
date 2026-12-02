@@ -140,6 +140,16 @@ pub struct StatBuff {
     /// Game seconds the buff lasts on its own; none while its source lasts.
     #[serde(default)]
     pub seconds: Option<NonZeroU32>,
+    /// R104: a rules condition the spell puts on its target, such as Invisibility's invisible.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<BuffCondition>,
+}
+
+/// R104: conditions a buff spell can put on its target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BuffCondition {
+    Invisible,
 }
 
 impl StatBuff {

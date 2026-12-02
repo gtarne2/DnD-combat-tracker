@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditions</title>
+<link rel="stylesheet" href="popover.css">
+</head>
+<body class="rules-page">
+<h1 id="who">Conditions</h1>
+<ol id="token-rules" class="rules"></ol>
+<script type="module">
+  // R104: the token menu's Conditions entry: what the badges on the selected token mean.
+  import OBR from "./obr-sdk-3.1.0.js";
+  import { describeToken, renderToken } from "./conditions.js";
+  if (new URLSearchParams(location.search).has("embed")) document.documentElement.dataset.embed = "true";
+  async function show(selection) {
+    const described = selection?.length === 1 ? await describeToken(selection[0]) : null;
+    document.getElementById("who").textContent = described ? described.name : "Conditions";
+    renderToken(document.getElementById("token-rules"), described);
+  }
+  OBR.onReady(async () => {
+    try { document.documentElement.dataset.theme = (await OBR.theme.getTheme()).mode; } catch {}
+    await show(await OBR.player.getSelection());
+    OBR.player.onChange((player) => show(player.selection));
+    OBR.scene.items.onChange(async () => show(await OBR.player.getSelection()));
+  });
+</script>
+</body>
+</html>
