@@ -13,14 +13,20 @@
 </header>
 
 <section id="player-view" hidden>
-  <p>Your DM links this room to Roundtable. There is nothing to set up on your side yet.</p>
+  <p class="hint">Your DM links this room to Roundtable. Keep this open to read what token badges mean, or right-click a token and choose Conditions.</p>
+  <h2 id="selected-name">Selected token</h2>
+  <ol id="selected-rules" class="rules"></ol>
+  <details class="art-list">
+    <summary>Badge key</summary>
+    <ol id="badge-key-player" class="rules"></ol>
+  </details>
 </section>
 
 <section id="gm-view" hidden>
   <ol class="steps">
     <li id="step-bridge">
       <h2>Open the bridge window</h2>
-      <p class="hint">Start the DM session from the Aurora launcher first. The bridge is a small window that stays open while you play. You can minimize it.</p>
+      <p class="hint">Start the DM session from the Roundtable launcher first. The bridge is a small window that stays open while you play. You can minimize it.</p>
       <button id="open-bridge" type="button" class="primary">Open bridge window</button>
       <details>
         <summary>Different port</summary>
@@ -51,10 +57,10 @@
       <label class="check"><input type="checkbox" id="marker-bloodied"> Bloodied ring on enemies at half HP or less</label>
       <label class="check"><input type="checkbox" id="marker-hp-bars"> HP bars under player tokens (players who share vitals)</label>
     </details>
-    <details id="condition-art" class="art-list">
-      <summary>Condition markers</summary>
-      <p class="hint">Enemy tokens show a small badge for each condition right away. Pick a look from Owlbear's own Attachments to use that instead.</p>
-      <ol id="conditions" class="rows"></ol>
+    <details class="art-list">
+      <summary>Badge key</summary>
+      <p class="hint">Players can read this too: right-click a token and choose Conditions, or open this panel.</p>
+      <ol id="badge-key-dm" class="rules"></ol>
     </details>
     <h2 class="gap">Players</h2>
     <p class="hint">Which tracker character each Owlbear player controls. Kept in this browser only.</p>
@@ -63,6 +69,17 @@
   </section>
   <p id="error" class="error" role="alert" hidden></p>
 </section>
+<details id="turn-bar-settings" class="art-list" hidden>
+  <summary>Turn bar on the map</summary>
+  <p class="hint">A big strip over the map with the round, whose turn it is and who is next, for a projector or TV. It shows while the DM's fight runs. Each screen chooses for itself.</p>
+  <label class="pick-row">On this screen
+    <select id="turn-bar-place"><option value="top">Top</option><option value="bottom">Bottom</option><option value="off">Hidden</option></select>
+  </label>
+  <label class="pick-row">Size
+    <select id="turn-bar-size"><option value="large">Large</option><option value="huge">Extra large</option></select>
+  </label>
+  <label class="check" id="turn-bar-share-row" hidden><input type="checkbox" id="turn-bar-share"> Share the turn bar with the table. Hidden enemies show as "DM turn".</label>
+</details>
 <script type="module" src="popover.js"></script>
 </body>
 </html>

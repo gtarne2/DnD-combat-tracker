@@ -4,7 +4,7 @@
 // every player, so it holds IDs and the last applied reveal state, never names or stats.
 // Token names are the player-facing alias even while hidden: Owlbear does not show hidden
 // items to players, and the name is what they will see on reveal.
-import OBR, { buildImage, buildShape } from "./obr-sdk-3.1.0.js";
+import OBR, { buildImage, buildLabel, buildShape } from "./obr-sdk-3.1.0.js";
 
 export const LINK = "com.aurora-tracker/link";
 export const MARKER = "com.aurora-tracker/marker";
@@ -24,6 +24,23 @@ export const RINGS = [
 const HP_BAR = "hp-bar";
 /** R98: a dark veil over a down token, with a skull for enemies and companions. */
 const VEIL = "veil:";
+/** R104: the token's name, drawn by us on Owlbear's Text layer so it sits above every marker. */
+const NAME = "name";
+/**
+ * R104: the stacking order of markers on Owlbear's Attachment layer, bottom first: the veil,
+ * the rings (turn, Bloodied, Down), the HP bar, then condition badges on top. Names are on the
+ * Text layer, above all of them.
+ */
+const Z = { veil: 0, ring: 1, track: 2, fill: 3, badge: 4 };
+function markerZ(kind) {
+  const text = String(kind || "");
+  if (text.startsWith(VEIL)) return Z.veil;
+  if (text.startsWith(CONDITION)) return Z.badge;
+  if (text === HP_BAR + ":track") return Z.track;
+  if (text === HP_BAR + ":fill") return Z.fill;
+  if (RINGS.some((ring) => ring.kind === text)) return Z.ring;
+  return null;
+}
 
 /** R91: optional token markers, off by default because the table keeps HP secret. Kept in
  * this browser: a Bloodied ring on enemies at or below half HP, and HP bars on player tokens
@@ -89,35 +106,45 @@ export function artSearch(row) {
   return row.name || "";
 }
 
-/** Remember art the DM picked for a row; it also becomes the default for its type or class if there is none. */
-export function chooseArt(row, download) {
-  saveArt(artKey(row), download);
-  const group = groupKey(row);
-  if (group && !loadArt()[group]) saveArt(group, download);
-}
-
-function portraitArt(url) {
-  const mime = url.slice(5, url.indexOf(";"));
-  return {
-    image: { url, mime, width: 160, height: 160 },
-    grid: { dpi: 160, offset: { x: 80, y: 80 } },
-    scale: { x: 1, y: 1 },
-    portrait: true,
-  };
+/**
+ * Remember art the DM picked for one row (one monster template, player or companion). R104: a
+ * pick no longer becomes a default for its creature type, so a second monster of the same type
+ * keeps its own art. `portrait` marks a pick that is the player's uploaded portrait.
+ */
+export function chooseArt(row, download, portrait = null) {
+  saveArt(artKey(row), download, portrait);
 }
 
 /**
- * The art a row's token should have, best first: the DM's pick for this row, the player's own
- * portrait, the DM's pick for its creature type or class, the bundled class icon, a placeholder.
+ * The art a row's token should have, best first: the DM's pick for this row (which may be the
+ * player's uploaded portrait), the bundled class icon, a placeholder. Owlbear refuses inline
+ * images, so a player's portrait reaches the map only through Owlbear's own upload (R104).
  */
 export function artFor(row, art = loadArt()) {
   if (art[artKey(row)]) return art[artKey(row)];
-  if (row.kind === "player" && row.look?.portrait && !refused.portraits.has(row.member_id)) return portraitArt(row.look.portrait);
   const group = groupKey(row);
-  if (group && art[group]) return art[group];
   if (row.kind === "player" && group) return placeholder(group.slice("class:".length), `token-class-`);
   // R98: the enemy default has its own name, so tokens still showing the old art pick it up.
   return placeholder(row.kind === "enemy" ? "monster" : row.kind);
+}
+
+/**
+ * R104: whether the player's portrait should be offered for upload: they share one, and the
+ * DM has not already put this same portrait on their token.
+ */
+export function portraitWaiting(row, art = loadArt()) {
+  if (row.kind !== "player" || !row.look?.portrait) return false;
+  return art[artKey(row)]?.portrait !== artTag(row.look.portrait);
+}
+
+/** The portrait as a file for Owlbear's upload, and the name to find it by in the picker. */
+export function portraitFile(row) {
+  const url = String(row.look?.portrait || "");
+  const match = /^data:(image\/(png|jpeg|webp));base64,(.*)$/.exec(url);
+  if (!match) return null;
+  const bytes = Uint8Array.from(atob(match[3]), (c) => c.charCodeAt(0));
+  const name = `${row.name || "Player"} portrait`;
+  return { name, file: new File([bytes], `${name}.${match[2] === "jpeg" ? "jpg" : match[2]}`, { type: match[1] }) };
 }
 
 /** A short fingerprint of an image URL, kept in token metadata to notice art changes. */
@@ -131,10 +158,10 @@ export function loadArt() {
   try { return JSON.parse(localStorage.getItem(ART_KEY) || "{}"); } catch { return {}; }
 }
 
-export function saveArt(key, download) {
+export function saveArt(key, download, portrait = null) {
   const art = loadArt();
   if (download) {
-    art[key] = { image: download.image, grid: download.grid, scale: download.scale };
+    art[key] = { image: download.image, grid: download.grid, scale: download.scale, ...(portrait ? { portrait } : {}) };
   } else {
     delete art[key];
   }
@@ -172,7 +199,9 @@ function buildToken(row, room, position, art, forceHidden = false) {
   const hidden = row.kind === "enemy" && (forceHidden || !row.revealed);
   return buildImage(chosen.image, chosen.grid)
     .name(name)
-    .plainText(name)
+    // R104: the name is our own label above the markers (syncNames), not Owlbear's, which
+    // draws under every attachment.
+    .plainText("")
     .textItemType("LABEL")
     .position(position)
     .scale({ x: base.x * cells, y: base.y * cells })
@@ -259,31 +288,8 @@ export async function addTokens(table, rowIds, { hidden = false, near = null } =
       x += cells * dpi;
     }
   }
-  await addWithFallback(items, rows, room, art, hidden);
+  await OBR.scene.items.addItems(items);
   return items.length;
-}
-
-/**
- * Owlbear may refuse an inline portrait. Then the tokens go in with the class icon instead,
- * and the error is kept so the popover can say so.
- */
-export const refused = { portraits: new Set() };
-async function addWithFallback(items, rows, room, art, hidden) {
-  try {
-    await OBR.scene.items.addItems(items);
-  } catch (error) {
-    const portraits = items.filter((item) => item.image?.url?.startsWith("data:"));
-    if (!portraits.length) throw error;
-    for (const item of portraits) {
-      const row = rows.find((r) => r.id === item.metadata[LINK].row);
-      refused.portraits.add(row.member_id);
-      const chosen = artFor({ ...row, look: { ...row.look, portrait: null } }, art);
-      item.image = chosen.image;
-      item.grid = chosen.grid;
-      item.metadata[LINK].art = artTag(chosen.image.url);
-    }
-    await OBR.scene.items.addItems(items);
-  }
 }
 
 /** Remove the tokens this extension created for the rows; unlink the DM's own tokens. */
@@ -306,7 +312,12 @@ async function unlinkOrDelete(items, room) {
     const markers = await markersFor(adopted);
     if (markers.length) await OBR.scene.items.deleteItems(markers.map((m) => m.id));
     await OBR.scene.items.updateItems(adopted, (drafts) => {
-      for (const draft of drafts) delete draft.metadata[LINK];
+      for (const draft of drafts) {
+        // R104: give back the Owlbear label the token had before we drew its name.
+        const label = draft.metadata[LINK]?.label;
+        if (label && draft.text && !draft.text.plainText) Object.assign(draft.text, textFor(label));
+        delete draft.metadata[LINK];
+      }
     });
   }
 }
@@ -316,7 +327,10 @@ export async function linkToken(itemId, room, row) {
   const revealed = row.kind !== "enemy" || Boolean(row.revealed);
   await OBR.scene.items.updateItems([itemId], (drafts) => {
     for (const draft of drafts) {
-      draft.metadata[LINK] = { room, row: row.id, kind: row.kind, created: false, revealed };
+      // R104: the token's own label moves into our name marker, above the rings and badges.
+      const label = draft.text?.plainText || draft.name || "";
+      draft.metadata[LINK] = { room, row: row.id, kind: row.kind, created: false, revealed, ...(label ? { label } : {}) };
+      if (draft.text?.plainText) Object.assign(draft.text, textFor(""));
       if (row.kind === "enemy") draft.visible = revealed;
     }
   });
@@ -387,10 +401,7 @@ export async function syncTokens(table) {
     await OBR.scene.items.updateItems(changes.map((change) => change.id), (drafts) => {
       for (const draft of drafts) {
         const change = byId.get(draft.id);
-        if (change.rename || (change.reveal && draft.metadata[LINK].created)) {
-          draft.name = change.name;
-          if (draft.text) Object.assign(draft.text, textFor(change.name));
-        }
+        if (change.rename || (change.reveal && draft.metadata[LINK].created)) draft.name = change.name;
         // Reveal and hide follow the tracker for every linked token, placed or adopted.
         if (change.reveal) draft.visible = change.revealed;
         draft.metadata[LINK] = { ...draft.metadata[LINK], revealed: change.revealed };
@@ -405,36 +416,131 @@ export async function syncTokens(table) {
   await syncVeils(kept, rows, room);
   await syncConditions(kept, rows, room);
   await syncHpBars(kept, rows, room, settings);
+  await syncNames(await OBR.scene.items.getItems(kept.map((item) => item.id)), rows, room);
+  await orderMarkers(kept);
 }
 
-// Condition markers use art the DM picks once per condition from Owlbear's asset library
-// (its default Attachments, such as Poisoned or Prone), kept in this browser.
-const CONDITION_ART_KEY = "aurora-obr-condition-art";
+/** R104: put markers in their stacking order, including ones drawn by older versions. */
+async function orderMarkers(tokens) {
+  const markers = await markersFor(tokens.map((t) => t.id));
+  const wrong = markers.filter((m) => markerZ(m.metadata[MARKER]) !== null && m.zIndex !== markerZ(m.metadata[MARKER]));
+  if (!wrong.length) return;
+  await OBR.scene.items.updateItems(wrong.map((m) => m.id), (drafts) => {
+    for (const draft of drafts) draft.zIndex = markerZ(draft.metadata[MARKER]);
+  });
+}
+
+/** Name label size in scene units, so it reads the same on any grid. */
+function labelMetrics(dpi) {
+  // R104: big enough to read on a projector.
+  const fontSize = dpi * 0.21;
+  const padding = dpi * 0.04;
+  return { fontSize, padding, height: fontSize * 1.5 + padding * 2 };
+}
+
+/**
+ * R104: a long name wraps onto more lines rather than spreading over the next token. Returns
+ * the label width to set (null for one line) and how many lines it takes, roughly.
+ */
+function labelWrap(text, size, dpi) {
+  const m = labelMetrics(dpi);
+  const width = Math.max(size, dpi) * 1.6;
+  const perLine = Math.max(6, Math.floor((width - m.padding * 2) / (m.fontSize * 0.56)));
+  if (String(text).length <= perLine) return { width: null, lines: 1 };
+  let lines = 1;
+  let used = 0;
+  for (const word of String(text).split(/\s+/)) {
+    const need = (used ? 1 : 0) + word.length;
+    if (used && used + need > perLine) { lines += 1; used = word.length; } else used += need;
+  }
+  return { width, lines };
+}
+
+/** The name a linked token shows: the tracker's for tokens we placed, the token's own otherwise. */
+function nameFor(token, row, room) {
+  const link = linkOf(token, room);
+  return link.created ? publicName(row) : (link.label || token.name || publicName(row));
+}
+
+function buildName(token, text, dpi) {
+  const { centre, size } = tokenFrame(token, dpi);
+  const m = labelMetrics(dpi);
+  const wrap = labelWrap(text, size, dpi);
+  let label = buildLabel();
+  if (wrap.width) label = label.width(wrap.width);
+  return label
+    .plainText(text)
+    .fontSize(m.fontSize)
+    .padding(m.padding)
+    .fontWeight(700)
+    .backgroundColor("#1b1f27")
+    .backgroundOpacity(0.85)
+    // The pointer points up at the token, so the label hangs down across its bottom edge.
+    .pointerDirection("UP")
+    .pointerWidth(0)
+    .pointerHeight(0)
+    .position({ x: centre.x, y: centre.y + size / 2 - m.height / 2 })
+    .attachedTo(token.id)
+    .layer("TEXT")
+    .locked(true)
+    .disableHit(true)
+    .name(text)
+    .visible(token.visible)
+    .metadata({ [MARKER]: NAME, [MARKER + "/text"]: text })
+    .build();
+}
+
+/**
+ * R104: every linked token's name is our label on the Text layer, above the rings, veil, HP bar
+ * and badges, which Owlbear would otherwise draw over its own label. A name typed into Owlbear
+ * later is taken into the label: the tracker's name for tokens we placed, the typed one for
+ * tokens the DM or a player placed.
+ */
+async function syncNames(tokens, rows, room) {
+  const typed = tokens.filter((token) => token.text?.plainText);
+  if (typed.length) {
+    const labels = new Map(typed.map((token) => [token.id, token.text.plainText]));
+    await OBR.scene.items.updateItems(typed.map((token) => token.id), (drafts) => {
+      for (const draft of drafts) {
+        if (!draft.metadata[LINK].created) draft.metadata[LINK] = { ...draft.metadata[LINK], label: labels.get(draft.id) };
+        Object.assign(draft.text, textFor(""));
+      }
+    });
+    for (const token of typed) if (!linkOf(token, room).created) token.metadata[LINK] = { ...token.metadata[LINK], label: labels.get(token.id) };
+  }
+  const markers = (await markersFor(tokens.map((t) => t.id))).filter((m) => m.metadata[MARKER] === NAME);
+  const dpi = await OBR.scene.grid.getDpi();
+  const add = [];
+  const remove = [];
+  for (const token of tokens) {
+    const text = nameFor(token, rows.get(linkOf(token, room).row), room);
+    const mine = markers.filter((m) => m.attachedTo === token.id);
+    const keep = mine.length === 1 && mine[0].metadata[MARKER + "/text"] === text && mine[0].visible === token.visible;
+    if (keep) continue;
+    remove.push(...mine.map((m) => m.id));
+    if (text) add.push(buildName(token, text, dpi));
+  }
+  if (remove.length) await OBR.scene.items.deleteItems(remove);
+  if (add.length) await OBR.scene.items.addItems(add);
+}
+
+// Condition markers are our own colour-coded badges on the token's rim (R98, R104). Owlbear's
+// own Attachments used to be offered too, but they cover the whole token and stack on top of
+// each other, so they were dropped.
 const CONDITION = "condition:";
-/** The conditions of the rules, offered in the popover even before any enemy has them. */
-export const STANDARD_CONDITIONS = ["Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious", "Concentration", "Blessed", "Hasted"];
 
 export function conditionKey(name) {
   return String(name || "").trim().toLowerCase().replace(/\s*\(.*\)\s*$/, "").replace(/\s+\d+$/, "");
 }
 
-export function loadConditionArt() {
-  try { return JSON.parse(localStorage.getItem(CONDITION_ART_KEY) || "{}"); } catch { return {}; }
-}
-
-export function saveConditionArt(name, download) {
-  const art = loadConditionArt();
-  if (download) art[conditionKey(name)] = { image: download.image, grid: download.grid, scale: download.scale };
-  else delete art[conditionKey(name)];
-  try { localStorage.setItem(CONDITION_ART_KEY, JSON.stringify(art)); } catch {}
-}
-
 /** R98: conditions with a bundled badge (owlbear/condition-<key>.png, from
  * tools/build-token-markers.cjs). Any other condition gets condition-other.png. */
 export const CONDITION_BADGES = ["blinded", "charmed", "concentration", "deafened", "exhaustion", "frightened", "grappled", "incapacitated", "invisible", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"];
-const BADGE_SIZE = 0.36; // of one cell
-// Badges sit on the token's rim, from the top right clockwise, then fill the left side.
-const BADGE_ANGLES = [-45, 0, 45, -90, 90, -135, 180, 135];
+// R104: sized to read on a projector across the room.
+const BADGE_SIZE = 0.5; // of one cell
+// Badges sit on the token's rim, 60 degrees apart so the bigger badges don't overlap: top right,
+// top, top left, then the lower sides. The bottom stays clear for the name.
+const BADGE_ANGLES = [-30, -90, -150, 30, 150];
 
 function badgeKey(key) {
   return CONDITION_BADGES.includes(key) ? key : "other";
@@ -454,7 +560,7 @@ function tokenFrame(token, dpi) {
 function buildBadge(token, key, slot, dpi) {
   const { centre, size } = tokenFrame(token, dpi);
   const angle = (BADGE_ANGLES[slot % BADGE_ANGLES.length] * Math.PI) / 180;
-  const reach = (size / 2) * (slot < BADGE_ANGLES.length ? 0.86 : 0.5);
+  const reach = (size / 2) * (slot < BADGE_ANGLES.length ? 1 : 0.4);
   const pixels = 128;
   return buildImage(
     { url: `${BASE}condition-${badgeKey(key)}.png`, mime: "image/png", width: pixels, height: pixels },
@@ -467,35 +573,25 @@ function buildBadge(token, key, slot, dpi) {
     .locked(true)
     .disableHit(true)
     .name(key)
+    .zIndex(Z.badge)
     .visible(token.visible)
     .metadata({ [MARKER]: CONDITION + key, [MARKER + "/badge"]: slot })
     .build();
 }
 
-function buildCondition(token, key, chosen, dpi) {
-  // Owlbear's attachments are drawn to fit one cell; grow them with the token's footprint.
-  const cells = Math.abs(token.scale?.x || 1) * ((token.image?.width || dpi) / (token.grid?.dpi || dpi));
-  const base = chosen.scale || { x: 1, y: 1 };
-  const footprint = Math.max(1, Math.round(cells));
-  return buildImage(chosen.image, chosen.grid)
-    .position(token.position)
-    .scale({ x: base.x * footprint, y: base.y * footprint })
-    .attachedTo(token.id)
-    .layer("ATTACHMENT")
-    .locked(true)
-    .disableHit(true)
-    .name(key)
-    .visible(token.visible)
-    .metadata({ [MARKER]: CONDITION + key })
-    .build();
+/** Conditions a row's token shows: every one on an enemy, and the rules conditions a player's
+ * sheet shares (R104), so buffs such as Bless don't pile up as badges. */
+function tokenConditions(row) {
+  const keys = (row.conditions || []).map(conditionKey).filter(Boolean);
+  const shown = row.kind === "enemy" ? keys : row.kind === "player" ? keys.filter((key) => key !== "concentration" && CONDITION_BADGES.includes(key)) : [];
+  return [...new Set(shown)];
 }
 
 /**
- * Enemy tokens carry a marker for each condition: the art the DM picked for it, or else a
- * small bundled badge on the token's rim (R98), so a condition shows the moment it is added.
+ * Tokens carry a small colour-coded badge on the rim for each condition (R98, R104), so a
+ * condition shows the moment it is added.
  */
 async function syncConditions(tokens, rows, room) {
-  const art = loadConditionArt();
   const markers = (await markersFor(tokens.map((t) => t.id))).filter((m) => String(m.metadata[MARKER]).startsWith(CONDITION));
   const dpi = await OBR.scene.grid.getDpi();
   const add = [];
@@ -503,15 +599,14 @@ async function syncConditions(tokens, rows, room) {
   const show = [];
   for (const token of tokens) {
     const row = rows.get(linkOf(token, room).row);
-    const keys = [...new Set((row.kind === "enemy" ? row.conditions || [] : []).map(conditionKey).filter(Boolean))];
-    // Badges take rim slots in the order the conditions were added; picked art covers the token.
-    const badges = keys.filter((key) => !art[key]);
-    const wanted = new Map(keys.map((key) => [key, art[key] ? null : badges.indexOf(key)]));
+    // Badges take rim slots in the order the conditions were added.
+    const keys = tokenConditions(row);
+    const wanted = new Map(keys.map((key, slot) => [key, slot]));
     const mine = markers.filter((m) => m.attachedTo === token.id);
     for (const marker of mine) {
       const key = marker.metadata[MARKER].slice(CONDITION.length);
       const slot = marker.metadata[MARKER + "/badge"];
-      const current = wanted.has(key) && (wanted.get(key) === null ? slot === undefined : slot === wanted.get(key))
+      const current = wanted.has(key) && slot === wanted.get(key)
         && mine.find((m) => m.metadata[MARKER] === marker.metadata[MARKER]) === marker;
       if (!current) {
         remove.push(marker.id);
@@ -520,7 +615,7 @@ async function syncConditions(tokens, rows, room) {
       if (marker.visible !== token.visible) show.push({ id: marker.id, visible: token.visible });
       wanted.delete(key);
     }
-    for (const [key, slot] of wanted) add.push(slot === null ? buildCondition(token, key, art[key], dpi) : buildBadge(token, key, slot, dpi));
+    for (const [key, slot] of wanted) add.push(buildBadge(token, key, slot, dpi));
   }
   if (remove.length) await OBR.scene.items.deleteItems(remove);
   if (show.length) {
@@ -530,15 +625,6 @@ async function syncConditions(tokens, rows, room) {
     });
   }
   if (add.length) await OBR.scene.items.addItems(add);
-}
-
-/** Condition names on enemies in the encounter, for the popover's art list. */
-export function encounterConditions(table) {
-  const names = new Map();
-  for (const row of table?.encounter?.rows || []) {
-    for (const name of row.conditions || []) if (!names.has(conditionKey(name))) names.set(conditionKey(name), name);
-  }
-  return [...names.values()];
 }
 
 function applyArt(draft, row, chosen) {
@@ -568,20 +654,9 @@ async function syncArt(linked, rows, room) {
   }
   if (!stale.length) return;
   const byId = new Map(stale.map((s) => [s.id, s]));
-  const update = (list) => OBR.scene.items.updateItems(list.map((s) => s.id), (drafts) => {
+  await OBR.scene.items.updateItems(stale.map((s) => s.id), (drafts) => {
     for (const draft of drafts) applyArt(draft, byId.get(draft.id).row, byId.get(draft.id).chosen);
   });
-  try {
-    await update(stale);
-  } catch (error) {
-    const portraits = stale.filter((s) => s.chosen.portrait);
-    if (!portraits.length) throw error;
-    for (const s of portraits) refused.portraits.add(s.row.member_id);
-    const rest = stale.filter((s) => !s.chosen.portrait);
-    for (const s of portraits) rest.push({ ...s, chosen: artFor(s.row, art) });
-    for (const s of rest) byId.set(s.id, s);
-    await update(rest);
-  }
 }
 
 /** Put the art the DM just picked on that row's token now, even on a token the DM placed. */
@@ -614,13 +689,14 @@ function buildRing(token, ring, index, dpi) {
     .fillOpacity(0)
     .strokeColor(ring.colour)
     .strokeOpacity(1)
-    .strokeWidth(5)
+    .strokeWidth(Math.max(5, dpi * 0.06)) // R104: thick enough for a projector
     .shapeType("CIRCLE")
     .attachedTo(token.id)
     .locked(true)
     .name(ring.name)
     .metadata({ [MARKER]: ring.kind })
     .layer("ATTACHMENT")
+    .zIndex(Z.ring) // under the HP bar and condition badges (R104)
     .disableHit(true)
     .visible(token.visible)
     .build();
@@ -633,7 +709,7 @@ async function syncRings(tokens, rows, room, encounter, settings = loadMarkerSet
   // Older versions drew a text label or a skull badge. Those go.
   const known = new Set(RINGS.map((ring) => ring.kind));
   const stale = markers.filter((marker) => !known.has(marker.metadata[MARKER])
-    && ![CONDITION, HP_BAR, VEIL].some((prefix) => String(marker.metadata[MARKER]).startsWith(prefix)));
+    && ![CONDITION, HP_BAR, VEIL, NAME].some((prefix) => String(marker.metadata[MARKER]).startsWith(prefix)));
   const dpi = await OBR.scene.grid.getDpi();
   const add = [];
   const remove = stale.map((marker) => marker.id);
@@ -674,12 +750,20 @@ async function syncRings(tokens, rows, room, encounter, settings = loadMarkerSet
 }
 
 // R98: a down token is veiled so it reads at a glance even under a red ring: a skull for a
-// defeated enemy or companion, a plain veil for a player at 0 HP (they may still be saved).
+// defeated enemy or companion. R104: a player at 0 HP is dying (a red veil with a faltering
+// heart) or stable (a calm blue veil with a whole heart), and a dead player gets the skull.
+const VEIL_NAMES = { down: "Down", dying: "Dying", stable: "Stable" };
+export function veilKind(row) {
+  if (!row.down) return null;
+  if (row.kind !== "player" || row.dead) return "down";
+  return row.stable ? "stable" : "dying";
+}
+
 function buildVeil(token, kind, dpi) {
   const { centre, size } = tokenFrame(token, dpi);
   const pixels = 256;
   return buildImage(
-    { url: `${BASE}token-${kind === "down" ? "down" : "unconscious"}.png`, mime: "image/png", width: pixels, height: pixels },
+    { url: `${BASE}token-${kind}.png`, mime: "image/png", width: pixels, height: pixels },
     { dpi: pixels, offset: { x: pixels / 2, y: pixels / 2 } },
   )
     .position(centre)
@@ -688,8 +772,8 @@ function buildVeil(token, kind, dpi) {
     .layer("ATTACHMENT")
     .locked(true)
     .disableHit(true)
-    .name(kind === "down" ? "Down" : "Unconscious")
-    .zIndex(0) // under the rings and condition badges, over the token's own layer
+    .name(VEIL_NAMES[kind])
+    .zIndex(Z.veil) // under the rings and condition badges, over the token's own layer
     .visible(token.visible)
     .metadata({ [MARKER]: VEIL + kind })
     .build();
@@ -703,7 +787,7 @@ async function syncVeils(tokens, rows, room) {
   const show = [];
   for (const token of tokens) {
     const row = rows.get(linkOf(token, room).row);
-    const kind = row.down ? (row.kind === "player" ? "out" : "down") : null;
+    const kind = veilKind(row);
     const mine = markers.filter((m) => m.attachedTo === token.id);
     for (const [n, marker] of mine.entries()) {
       if (!kind || n > 0 || marker.metadata[MARKER] !== VEIL + kind) remove.push(marker.id);
@@ -725,7 +809,7 @@ async function syncVeils(tokens, rows, room) {
 function hpColour(fraction) {
   return fraction > 0.5 ? "#4cc26a" : fraction > 0.25 ? "#f0b429" : "#ff4d4d";
 }
-function buildHpBar(token, fraction, part, dpi) {
+function buildHpBar(token, fraction, part, dpi, name = "") {
   const dpiScale = dpi / (token.grid?.dpi || dpi);
   const width = (token.image?.width || dpi) * dpiScale;
   const height = (token.image?.height || dpi) * dpiScale;
@@ -734,12 +818,16 @@ function buildHpBar(token, fraction, part, dpi) {
   const size = Math.min(width, height) * Math.abs(token.scale?.x || 1);
   const centre = { x: token.position.x - offsetX + width / 2, y: token.position.y - offsetY + height / 2 };
   const barWidth = size * 0.8;
-  const barHeight = Math.max(6, size * 0.08);
+  const barHeight = Math.max(8, size * 0.12);
   const fill = part === "fill";
+  // R104: below the name label, which hangs across the token's bottom edge, so neither hides the other.
+  const m = labelMetrics(dpi);
+  const lines = labelWrap(name, size, dpi).lines;
+  const below = m.height / 2 + (lines - 1) * m.fontSize * 1.5 + barHeight * 0.3;
   return buildShape()
     .width(fill ? Math.max(1, barWidth * fraction) : barWidth)
     .height(barHeight)
-    .position({ x: centre.x - barWidth / 2, y: centre.y + size / 2 + barHeight * 0.4 })
+    .position({ x: centre.x - barWidth / 2, y: centre.y + size / 2 + below })
     .fillColor(fill ? hpColour(fraction) : "#1b1f27")
     .fillOpacity(fill ? 1 : 0.85)
     .strokeColor("#000000")
@@ -751,6 +839,7 @@ function buildHpBar(token, fraction, part, dpi) {
     .name(fill ? "HP" : "HP track")
     .metadata({ [MARKER]: HP_BAR + ":" + part, [MARKER + "/fraction"]: fraction })
     .layer("ATTACHMENT")
+    .zIndex(fill ? Z.fill : Z.track)
     .disableHit(true)
     .visible(token.visible)
     .build();
@@ -769,7 +858,8 @@ async function syncHpBars(tokens, rows, room, settings) {
     const current = mine.length === 2 && mine.every((m) => m.metadata[MARKER + "/fraction"] === fraction && m.visible === token.visible);
     if (current) continue;
     remove.push(...mine.map((m) => m.id));
-    if (fraction !== null) add.push(buildHpBar(token, fraction, "track", dpi), buildHpBar(token, fraction, "fill", dpi));
+    const name = nameFor(token, row, room);
+    if (fraction !== null) add.push(buildHpBar(token, fraction, "track", dpi, name), buildHpBar(token, fraction, "fill", dpi, name));
   }
   if (remove.length) await OBR.scene.items.deleteItems(remove);
   if (add.length) await OBR.scene.items.addItems(add);
