@@ -12,7 +12,7 @@ function nameWithDown(element, entry) {
   element.dataset.kind = entry.kind;
   if (entry.down) {
     const down = document.createElement("span");
-    down.className = "down";
+    down.className = "tag";
     down.textContent = "down";
     element.append(down);
   }
