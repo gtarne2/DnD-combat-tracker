@@ -1,5 +1,5 @@
 # Publish the Owlbear Rodeo extension (owlbear/) to the gh-pages branch, which GitHub Pages
-# serves at https://gtarne2.github.io/DnD-combat-tracker/. The DM helper's bridge only talks
+# serves at https://gtarne2.github.io/roundtable-5e-tracker/. The DM helper's bridge only talks
 # to that origin, so this is the only place the extension is hosted.
 name: Publish Owlbear extension
 

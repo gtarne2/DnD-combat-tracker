@@ -27,7 +27,7 @@ LICENSE_PREFIXES = ("license", "licence", "copying", "notice", "unlicense")
 HEADER = """Roundtable: 5e Tracker: third-party notices
 
 Roundtable: 5e Tracker is released under the MIT License (see LICENSE in the source
-repository, https://github.com/gtarne2/DnD-combat-tracker). It includes the third-party
+repository, https://github.com/gtarne2/roundtable-5e-tracker). It includes the third-party
 software and artwork below, each under its own license.
 
 Rules content from the System Reference Document is credited separately in
