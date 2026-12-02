@@ -72,3 +72,15 @@ const sheetSettings = (() => {
     choice: (name) => (typeof values[name] === "string" ? values[name] : ""),
   };
 })();
+
+// R109: "?" opens the list of keyboard shortcuts, except while typing or with a pop-up open.
+;(() => {
+  const dialog = document.getElementById("sheet-shortcuts");
+  if (!dialog) return;
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.key !== "?" || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    dialog.showModal();
+  });
+})();

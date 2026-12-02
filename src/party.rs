@@ -227,6 +227,26 @@ impl RoomService {
         Ok(())
     }
 
+    /// R109: the portraits of the room's active members, for a player's turn list. Any active
+    /// member may ask; the same pictures already go on the shared map.
+    pub fn portraits(
+        &self,
+        principal: Principal,
+        room_id: Uuid,
+    ) -> Result<BTreeMap<Uuid, String>, PartyError> {
+        let room = store::load(&self.db, room_id)?.ok_or(Rejection::UnknownRoom)?;
+        room.active(principal)?;
+        Ok(room
+            .members
+            .iter()
+            .filter(|(_, m)| m.active)
+            .filter_map(|(&id, _)| {
+                let url = self.live.get(&(room_id, id))?.token.as_ref()?.portrait.clone()?;
+                Some((id, url))
+            })
+            .collect())
+    }
+
     /// Current display projection and one page of authorized events from the same DB snapshot.
     pub fn poll(
         &self,
@@ -256,6 +276,13 @@ impl RoomService {
                     } else {
                         None
                     },
+                    look: presence.and_then(|p| p.token.as_ref()).map(|look| TokenLook {
+                        class: look.class.clone(),
+                        portrait: if dm { look.portrait.clone() } else { None },
+                    }),
+                    portrait_tag: presence
+                        .and_then(|p| p.token.as_ref())
+                        .and_then(TokenLook::portrait_tag),
                 }
             })
             .collect();

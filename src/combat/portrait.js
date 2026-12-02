@@ -1,3 +1,41 @@
+// R109: small round portraits for turn lists and the party roster. A player without a shared
+// portrait gets their initial in a ring of their class colour, so rows still line up.
+window.partyAvatar = (() => {
+  // Ring colours, matching the Owlbear extension's class icons.
+  const CLASS_COLOURS = {
+    artificer: "#d59139", barbarian: "#e7623e", bard: "#ab6dac", "blood hunter": "#b8292f",
+    cleric: "#91a1b2", druid: "#7a9a3b", fighter: "#a0674e", monk: "#51a5c5",
+    paladin: "#c9ad57", ranger: "#4f9a6c", rogue: "#8d8f8a", sorcerer: "#c33b3b",
+    warlock: "#8b52b0", wizard: "#4a76d0",
+  };
+  function classColour(text) {
+    const words = String(text || "").toLowerCase();
+    let best = null;
+    for (const [name, colour] of Object.entries(CLASS_COLOURS)) {
+      const at = words.indexOf(name);
+      if (at >= 0 && (!best || at < best.at)) best = {at, colour};
+    }
+    return best?.colour || "#4f8cff";
+  }
+  /** A round avatar. `look` is {class, portrait} as the room shares it. */
+  function make(look, name) {
+    const node = document.createElement("span");
+    node.className = "party-avatar";
+    node.setAttribute("aria-hidden", "true");
+    node.style.setProperty("--ring", classColour(look?.class));
+    if (look?.portrait) {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.src = look.portrait;
+      node.append(image);
+    } else {
+      node.textContent = String(name || "?").trim().charAt(0).toUpperCase() || "?";
+    }
+    return node;
+  }
+  return {make, classColour};
+})();
+
 // Character portrait in the sheet header, with a crop editor. Stored per character in this
 // browser. The original picture is kept (scaled down) with the crop, so the crop can be
 // changed later. A small round copy can go to the DM's tracker as the player's Owlbear token.
@@ -26,13 +64,6 @@
   const size = 192;
   const sourceSide = 900;
   const tokenSide = 160;
-  // Ring colours for the round map token, matching the extension's class icons.
-  const CLASS_COLOURS = {
-    artificer: "#d59139", barbarian: "#e7623e", bard: "#ab6dac", "blood hunter": "#b8292f",
-    cleric: "#91a1b2", druid: "#7a9a3b", fighter: "#a0674e", monk: "#51a5c5",
-    paladin: "#c9ad57", ranger: "#4f9a6c", rogue: "#8d8f8a", sorcerer: "#c33b3b",
-    warlock: "#8b52b0", wizard: "#4a76d0",
-  };
   const changeListeners = new Set();
 
   const get = k => { try { return k ? localStorage.getItem(k) : null; } catch { return null; } };
@@ -224,15 +255,7 @@
   };
   paint(read());
 
-  function classColour(text) {
-    const words = String(text || "").toLowerCase();
-    let best = null;
-    for (const [name, colour] of Object.entries(CLASS_COLOURS)) {
-      const at = words.indexOf(name);
-      if (at >= 0 && (!best || at < best.at)) best = {at, colour};
-    }
-    return best?.colour || "#4f8cff";
-  }
+  const classColour = window.partyAvatar.classColour;
 
   /** The round portrait for the map token, with a ring in the class colour. */
   async function tokenImage(url) {
@@ -275,6 +298,8 @@
 
   window.portraitToken = {
     look,
+    /** The sheet's own portrait, for its own row in the turn list. */
+    url: read,
     onChange(listener) { changeListeners.add(listener); },
   };
 })();

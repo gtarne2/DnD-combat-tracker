@@ -36,6 +36,8 @@ pub enum Request {
     Token {
         look: TokenLook,
     },
+    /// R109: every member's portrait, fetched when a poll shows a changed `portrait_tag`.
+    Portraits,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -246,6 +248,11 @@ async fn party(State(state): State<Shared>, Json(p): Json<Packet>) -> Result<Jso
             host.service
                 .set_token_look(who, p.room, look)
                 .map_err(failed)?;
+        }
+        Request::Portraits => {
+            return Ok(Json(json!(
+                host.service.portraits(who, p.room).map_err(failed)?
+            )));
         }
         Request::Clock { after } => {
             return Ok(Json(json!(

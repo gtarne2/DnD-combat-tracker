@@ -76,7 +76,7 @@ function setupDmInitiative(request, refresh) {
     const board = room?.combat;
     const rows = board?.rows || [];
     const key = JSON.stringify([rows, board?.running, board?.current, board?.next, order.value,
-      room?.members?.map(m => [m.member_id, m.name, m.online, m.inspection?.vitals?.current_hp, m.inspection?.vitals?.max_hp, m.inspection?.vitals?.initiative_bonus, m.inspection?.vitals?.death_saves]), busy, [...ticked]]);
+      room?.members?.map(m => [m.member_id, m.name, m.online, m.inspection?.vitals?.current_hp, m.inspection?.vitals?.max_hp, m.inspection?.vitals?.initiative_bonus, m.inspection?.vitals?.death_saves, m.portrait_tag, m.look?.class]), busy, [...ticked]]);
     if (key === turnsKey) return;
     turnsKey = key;
     renderWaiting(rows);
@@ -99,6 +99,11 @@ function setupDmInitiative(request, refresh) {
       const score = make("span", row.score == null ? "—" : String(row.score), "dm-turn-score");
       const body = make("span", null, "dm-turn-body");
       const title = make("span", null, "dm-turn-name");
+      // R109: players show their portrait (or initial) before the name.
+      if (!enemy && row.damage_recipient) {
+        const member = room.members?.find(m => m.member_id === row.damage_recipient);
+        if (member) title.append(partyAvatar.make(member.look, member.name));
+      }
       title.append(make("span", shownName(row)));
       if (typeName(row)) title.append(make("small", typeName(row), "dm-turn-type"));
       if (enemy) title.append(icon(enemy.revealed ? "eyeball" : "invisible"));

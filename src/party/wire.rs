@@ -332,6 +332,15 @@ impl TokenLook {
     pub const MAX_PORTRAIT: usize = 48 * 1024;
     pub const MAX_CLASS: usize = 40;
 
+    /// A short fingerprint of the portrait (FNV-1a), so players refetch it only when it changes.
+    pub fn portrait_tag(&self) -> Option<String> {
+        let url = self.portrait.as_ref()?;
+        let hash = url.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+        });
+        Some(format!("{hash:016x}"))
+    }
+
     /// True when the look is small enough to relay and the portrait is an inline raster image.
     pub fn valid(&self) -> bool {
         self.class.chars().count() <= Self::MAX_CLASS
@@ -374,6 +383,13 @@ pub struct MemberView {
     pub online: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inspection: Option<Publication>,
+    /// R109: the player's class and portrait, for portraits in turn lists. The DM gets the
+    /// portrait itself; players get only `portrait_tag` and fetch changed portraits once with a
+    /// `portraits` request, so the long poll stays small.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<TokenLook>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portrait_tag: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
