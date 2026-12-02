@@ -57,6 +57,16 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 - **Future, wait for Grant:** Grant will upload their D&D books and expansions. The plan is a curated database per spell and ability (how an ability such as an artificer's turret activates, how much description to show, template colours per spell) and a large search across all imported rules, attacks and characters. It extends the mechanics overlay, which ships only our own mechanics data, never book text.
 - **Style:** less clutter. Primary options first, the rest under "More options"; assists behind Settings; area damage not prefilled by default; Owlbear-native looks (rings, attachments) over custom badges.
 
+## Colour palettes handoff (R107)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-02 on `claude/project-thread-9jtihq`, from `dev` at `df1f4e5` (after PR #40 merged #33–#39). Grant asked for a style selector with pre-made colour palettes. |
+| Completed | R107: Colours picker in both Settings dialogs (`src/combat/settings.html`/`settings.js`, `launcher/dm-dashboard.html`/`dm-dashboard.js`); palette block at the end of `sheet.css` and `dm-dashboard.css`; early `<script>` in `html.rs` (`PALETTE_EARLY`) and at the top of `dm-dashboard.html`. Navy literals that were near a token now use it (new `--line-strong`, `--line-hover`; the sheet also gained `--raised`, `--line-soft`, `--faint`), so Midnight may differ from before by a shade in a few borders and hovers. |
+| Validation | Linux cloud: `cargo test --locked` all passed, with new `tests/palettes.rs`. Harness demo `project files palettes/palette-demo.cjs` switched DM and player through every palette and kept the choice over a reload; screenshots in `palettes/screenshots/`, overview `palettes/palettes-overview.png`. |
+| Not verified | Windows Edge/WebView: that the sheet and dashboard share the key (both are `file://` pages, as in the harness). A few one-off tinted backgrounds (selection blue, teal HP card, violet area box) stay as they were on purpose. |
+| Next action | Grant picks a favourite; a light palette would need the remaining literal colours tokenised first. |
+
 ## Owlbear token fixes handoff (R104)
 
 | Field | Record |

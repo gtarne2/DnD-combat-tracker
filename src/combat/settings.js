@@ -47,6 +47,25 @@ const sheetSettings = (() => {
       document.dispatchEvent(new Event("sheet-settings-change"));
     });
   }
+  // R107: colour palette, shared with the DM dashboard through one browser key. The page's
+  // first script already applied it; this wires the picker and follows changes from other tabs.
+  const PALETTE_KEY = "roundtable-palette-v1";
+  const palettes = [...document.querySelectorAll("[data-palette-choice]")];
+  const applyPalette = (name) => {
+    const known = palettes.some((input) => input.value === name) ? name : "midnight";
+    if (known === "midnight") delete document.documentElement.dataset.palette;
+    else document.documentElement.dataset.palette = known;
+    for (const input of palettes) input.checked = input.value === known;
+  };
+  try { applyPalette(localStorage.getItem(PALETTE_KEY)); } catch { applyPalette("midnight"); }
+  for (const input of palettes) {
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      applyPalette(input.value);
+      try { localStorage.setItem(PALETTE_KEY, input.value); status.textContent = "Saved."; } catch { status.textContent = "Browser storage is unavailable. This applies to this tab."; }
+    });
+  }
+  window.addEventListener("storage", (event) => { if (event.key === PALETTE_KEY) applyPalette(event.newValue); });
   render();
   return {
     get: (name) => Boolean(values[name] ?? DEFAULTS[name]),

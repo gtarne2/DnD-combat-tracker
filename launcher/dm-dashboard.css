@@ -10,6 +10,8 @@
   --raised: #1f2d3d;
   --line: #354458;
   --line-soft: #26344a;
+  --line-strong: #415269;
+  --line-hover: #4e6480;
   --text: #f0f4f9;
   --muted: #b9c7d7;
   --faint: #8797ab;
@@ -34,7 +36,7 @@
 }
 body {
   margin: 0; min-height: 100vh; background: var(--base);
-  background-image: radial-gradient(1200px 500px at 15% -10%, #1b2638 0%, transparent 60%),
+  background-image: radial-gradient(1200px 500px at 15% -10%, var(--surface) 0%, transparent 60%),
     radial-gradient(900px 400px at 110% 0%, #241d2b 0%, transparent 55%);
   background-attachment: fixed;
 }
@@ -55,8 +57,8 @@ button {
   display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; cursor: pointer;
   background: var(--surface); line-height: 1.25; transition: background-color .12s, border-color .12s;
 }
-button:hover:not(:disabled) { background: var(--raised); border-color: #4e6480; }
-button:disabled { color: #8d98a7; background: #151d28; border-color: #2c394b; cursor: not-allowed; }
+button:hover:not(:disabled) { background: var(--raised); border-color: var(--line-hover); }
+button:disabled { color: var(--faint); background: var(--panel); border-color: var(--line-soft); cursor: not-allowed; }
 button:disabled .icon { opacity: .55; }
 button .icon { color: var(--gold); }
 .dm-primary {
@@ -78,7 +80,7 @@ label input, label select, label textarea { color: var(--text); }
 /* Top bar and room controls */
 .dm-topbar {
   position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 10px 24px; padding: 10px clamp(16px, 2.2vw, 32px); background: rgb(13 19 28 / .94);
+  gap: 10px 24px; padding: 10px clamp(16px, 2.2vw, 32px); background: color-mix(in srgb, var(--base) 94%, transparent);
   border-bottom: 1px solid var(--line); backdrop-filter: blur(6px);
 }
 .dm-brand { display: flex; align-items: center; gap: 12px; }
@@ -151,7 +153,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 }
 .dm-panel {
   min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 16px;
-  background: linear-gradient(180deg, #152030, var(--panel) 120px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 60%, var(--panel)), var(--panel) 120px);
   box-shadow: 0 10px 30px rgb(0 0 0 / .25);
 }
 .panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
@@ -198,7 +200,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 .dm-hp-text { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .dm-hp-text .icon { color: var(--red); }
 .dm-temp { padding: 0 6px; border-radius: 999px; background: #173040; color: var(--teal); font-size: 12px; font-weight: 600; }
-.dm-hp-meter { position: relative; display: block; height: 7px; border-radius: 99px; background: #233144; overflow: hidden; }
+.dm-hp-meter { position: relative; display: block; height: 7px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
 .dm-hp-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--green); transition: width .3s; }
 .dm-hp-meter[data-band=hurt] .dm-hp-fill { background: var(--amber); }
 .dm-hp-meter[data-band=low] .dm-hp-fill, .dm-hp-meter[data-band=down] .dm-hp-fill { background: var(--red); }
@@ -242,10 +244,10 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
   display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px 7px 7px;
   border-radius: 8px; border: 1px solid var(--line-soft); background: var(--well); cursor: pointer; position: relative;
 }
-.dm-turn:hover { border-color: #4e6480; background: #142030; }
+.dm-turn:hover { border-color: var(--line-hover); background: color-mix(in srgb, var(--surface) 70%, var(--panel)); }
 .dm-turn[data-selected=true] { border-color: #9cc3ef; box-shadow: inset 0 0 0 1px #9cc3ef55; background: #15233a; }
 .dm-turn[data-current=true] {
-  border-color: var(--gold); background: linear-gradient(90deg, #3a2f19, #1a2230 70%);
+  border-color: var(--gold); background: linear-gradient(90deg, #3a2f19, var(--surface) 70%);
   box-shadow: 0 0 0 1px #efc57655, 0 4px 16px rgb(239 197 118 / .12);
 }
 .dm-turn[data-current=true]::before {
@@ -254,7 +256,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 }
 .dm-turn-score {
   display: grid; place-items: center; width: 42px; height: 34px; border-radius: 7px; font: 700 16px var(--serif);
-  background: #1b2a3c; color: var(--text); border: 1px solid var(--line); font-variant-numeric: tabular-nums;
+  background: var(--raised); color: var(--text); border: 1px solid var(--line); font-variant-numeric: tabular-nums;
 }
 .dm-turn[data-kind=enemy] .dm-turn-score { background: #2e1a1a; border-color: #6b3934; color: #ffd6cf; }
 .dm-turn[data-kind=companion] .dm-turn-score { background: #172b28; border-color: #2f5f52; }
@@ -272,7 +274,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 .dm-turn-hp { display: grid; gap: 3px; width: 78px; font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .dm-turn-hp .dm-hp-meter { height: 5px; }
 .dm-turns-empty { padding: 16px; border: 1px dashed var(--line); border-radius: var(--round); color: var(--muted); text-align: center; }
-.dm-waiting { margin-top: 8px; padding: 9px 10px; border: 1px dashed #4e6480; border-radius: 8px; background: #101a27; }
+.dm-waiting { margin-top: 8px; padding: 9px 10px; border: 1px dashed var(--line-hover); border-radius: 8px; background: var(--well); }
 .dm-waiting h3 { margin: 0; font-size: 13px; color: var(--gold); text-transform: uppercase; letter-spacing: .06em; }
 .dm-waiting-hint { margin: 3px 0 7px; color: var(--faint); font-size: 12px; }
 .dm-waiting ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
@@ -302,7 +304,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
   display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 20px; color: var(--muted);
   border: 1px dashed var(--line); border-radius: var(--round); text-align: center;
 }
-.dm-focus-empty .icon { width: 48px; height: 48px; color: #3d4c61; }
+.dm-focus-empty .icon { width: 48px; height: 48px; color: var(--line-strong); }
 .dm-enemy-card { display: grid; gap: 10px; padding: 14px; border-radius: var(--round); background: var(--well); border: 1px solid var(--line-soft); }
 .dm-enemy-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .dm-enemy-head h3 { font: 600 21px/1.2 var(--serif); margin-right: auto; overflow-wrap: anywhere; }
@@ -340,7 +342,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 .dm-rule-text:empty { display: none; }
 /* Selected action: name, cost, rules and, for a multiattack, each strike with its own rules */
 .dm-rule-detail { display: grid; gap: 8px; padding: 12px 14px; border-radius: 9px; border: 1px solid var(--line); border-left: 3px solid var(--gold);
-  background: linear-gradient(180deg, #172334, #121b28); }
+  background: linear-gradient(180deg, var(--surface), var(--panel)); }
 .dm-rule-detail[hidden] { display: none; }
 .dm-rule-detail header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dm-rule-detail h4 { margin: 0; font: 600 18px/1.2 var(--serif); color: var(--gold); }
@@ -370,7 +372,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 .dm-action-card { width: auto; min-width: 150px; }
 .dm-action-group h5 { margin: 0; font-size: 11.5px; color: var(--muted); font-weight: 600; }
 .dm-action-card { --cost: var(--gold); display: grid; justify-items: start; gap: 1px; padding: 6px 10px; text-align: left;
-  border-left: 3px solid var(--cost); background: #151f2d; }
+  border-left: 3px solid var(--cost); background: var(--panel); }
 .dm-action-card small { color: var(--faint); font-size: 11.5px; }
 .dm-action-card[aria-pressed=true] { background: #2a2417; border-color: var(--cost); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cost) 40%, transparent); }
 .dm-action-card[data-spent=true] strong { color: var(--faint); text-decoration: line-through; }
@@ -600,7 +602,7 @@ ul.dm-concentration { list-style: none; margin: 0 0 8px; padding: 0; display: gr
 .dm-rest-status:empty { display: none; }
 /* Prepared fights (R95) */
 .dm-prepared { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
-.dm-prepared li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; padding: 6px 8px; border: 1px solid var(--line, #3a3f55); border-radius: 8px; }
+.dm-prepared li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; padding: 6px 8px; border: 1px solid var(--line, var(--line)); border-radius: 8px; }
 .dm-prepared-head { display: grid; gap: 1px; min-width: 0; }
 .dm-prepared-actions { display: flex; gap: 4px; }
 .dm-prepared-actions button { font-size: 13px; padding: 4px 9px; }
@@ -609,7 +611,7 @@ ul.dm-concentration { list-style: none; margin: 0 0 8px; padding: 0; display: gr
 
 /* Interaction polish (R96), from Vercel's web interface guidelines and "Make interfaces feel better".
    Nothing here moves a control: small buttons keep their size and gain an invisible hit margin. */
-:root { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scrollbar-color: #415269 var(--well); }
+:root { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scrollbar-color: var(--line-strong) var(--well); }
 ::selection { background: rgb(239 197 118 / .32); color: #fff; }
 button, a, summary, label, input, select, textarea { touch-action: manipulation; }
 button { transition: background-color .12s, border-color .12s, translate .08s; }
@@ -749,7 +751,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 #party-controls .party-actions { flex-wrap: nowrap; align-items: center; }
 #party-controls .party-feedback {
   position: absolute; top: calc(100% + 3px); right: 0; z-index: 6; white-space: nowrap; flex-basis: auto;
-  padding: 1px 8px; border-radius: 6px; background: rgb(13 19 28 / .94);
+  padding: 1px 8px; border-radius: 6px; background: color-mix(in srgb, var(--base) 94%, transparent);
 }
 #party-controls .party-panel > details { flex-basis: auto; display: block; }
 #party-controls .party-panel > details > summary { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -762,7 +764,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 #party-controls .party-room-menu > summary::after {
   content: ""; width: 6px; height: 6px; margin-top: -3px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
 }
-#party-controls .party-room-menu > summary:hover { background: var(--raised); border-color: #4e6480; }
+#party-controls .party-room-menu > summary:hover { background: var(--raised); border-color: var(--line-hover); }
 #party-controls .party-room-menu[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
 #party-controls .party-room-list {
   position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; display: grid; gap: 4px; min-width: 180px; padding: 6px;
@@ -816,3 +818,37 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .dm-area-waiting { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; }
 .dm-area-done td { color: var(--muted); }
 
+
+/* palettes:start — R107 colour palettes. Kept identical in sheet.css and dm-dashboard.css
+   (tests/palettes.rs checks). Only backgrounds, lines and text change: gold stays the
+   current-turn colour, and red, green and amber keep their meanings, in every palette. */
+:root[data-palette="forest"] {
+  --base: #08140e; --well: #0b1912; --panel: #0f1f17; --surface: #152a20; --raised: #1b3428;
+  --line-soft: #213f31; --line: #2d5341; --line-strong: #3a6652; --line-hover: #487d64;
+  --text: #eef7f1; --muted: #b3d1c1; --faint: #84a695;
+}
+:root[data-palette="arcane"] {
+  --base: #0f0c17; --well: #130f1d; --panel: #181324; --surface: #1f1930; --raised: #27203c;
+  --line-soft: #2e2645; --line: #3e3459; --line-strong: #4c416b; --line-hover: #5e5182;
+  --text: #f3f0fb; --muted: #c6bfdb; --faint: #978daf;
+}
+:root[data-palette="stone"] {
+  --base: #101011; --well: #141415; --panel: #19191b; --surface: #212124; --raised: #29292d;
+  --line-soft: #303035; --line: #404046; --line-strong: #4d4d54; --line-hover: #5e5e66;
+  --text: #f4f4f5; --muted: #c6c6cc; --faint: #96969e;
+}
+:root[data-palette="contrast"] {
+  --base: #000000; --well: #050505; --panel: #0b0b0c; --surface: #151517; --raised: #1f1f22;
+  --line-soft: #4a4a50; --line: #77777f; --line-strong: #8f8f98; --line-hover: #b0b0b8;
+  --text: #ffffff; --muted: #e6e6ea; --faint: #c4c4cc;
+}
+/* Swatches in the palette picker. */
+.palette-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin: 4px 0 6px; padding: 0; border: 0; }
+.palette-pick label { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: var(--control-round); background: var(--surface); cursor: pointer; font-size: 13px; }
+.palette-pick label:hover { border-color: var(--line-hover); }
+.palette-pick label:has(input:checked) { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.palette-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.palette-pick label:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.palette-swatches { display: flex; height: 22px; border-radius: 4px; overflow: hidden; border: 1px solid #ffffff2e; }
+.palette-swatches span { flex: 1; }
+/* palettes:end */
