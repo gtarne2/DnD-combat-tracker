@@ -110,7 +110,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 #party-controls[data-connection=offline] .party-status::before { background: var(--red); box-shadow: 0 0 0 3px rgb(239 123 112 / .2); }
 #party-controls .party-roster { display: none; }
 #party-controls .party-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-#party-controls .party-actions button:first-child { border-color: #7e6436; background: #2a2417; }
+#party-controls .party-actions > button:first-child { border-color: #7e6436; background: #2a2417; }
 #party-controls .party-feedback:empty { display: none; }
 #party-controls .party-feedback { color: var(--teal); font-size: 13px; flex-basis: 100%; text-align: right; }
 #party-controls .party-announcements { flex-basis: 100%; margin: 0; padding: 0; list-style: none; }
@@ -215,7 +215,7 @@ h4 { margin: 14px 0 4px; font-size: 14px; }
 .dm-dying { border-color: #8a3b3b; color: #ffc4c4; background: #2c1719; font-weight: 650; }
 .dm-turn-dying { display: block; color: #ff9d9d; font-size: 12px; font-weight: 650; }
 .dm-condition { border-color: #7a5a2d; color: #f3cf91; background: #2a2115; }
-.dm-concentration { border-color: #5b4a8c; color: var(--violet); background: #211c33; }
+.dm-tag.dm-concentration { border-color: #5b4a8c; color: var(--violet); background: #211c33; }
 .dm-private { color: var(--faint); }
 .dm-member-note { color: var(--faint); font-size: 12.5px; }
 .dm-member-foot { display: flex; justify-content: flex-end; margin-left: auto; }
@@ -553,11 +553,11 @@ button.dm-pill:hover:not(:disabled) { filter: brightness(1.25); }
 .dm-more { margin: 6px 0; }
 .dm-more > summary { cursor: pointer; color: var(--faint); font-size: 13px; padding: 4px 0; }
 .dm-more[open] > summary { margin-bottom: 6px; }
-.dm-topbar-tools { display: flex; align-items: flex-start; gap: 10px; }
+.dm-topbar-tools { display: flex; align-items: center; gap: 8px; }
 .dm-settings-group { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
 .dm-settings-group label { display: block; margin: 6px 0; }
 #dm-settings { max-width: 520px; }
-.dm-concentration { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+ul.dm-concentration { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .dm-concentration-check { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #8d6f45; border-radius: 8px; background: #2a2318; }
 .dm-concentration-check span { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .dm-concentration-check strong { color: var(--gold); }
@@ -719,7 +719,9 @@ h1, h2, h3, h4 { text-wrap: balance; }
 #dm-custom-form .dm-custom-hint { margin: -4px 0 0; color: var(--muted); font-size: 13px; }
 #dm-custom-form label { display: grid; gap: 4px; font-size: 13px; }
 #dm-custom-form > label > input, #dm-custom-form > label > select, #dm-custom-form details label > input { width: 100%; min-width: 0; box-sizing: border-box; }
-#dm-custom-form .dm-check { display: flex; align-items: center; gap: 8px; }
+#dm-custom-form .dm-check { display: flex; align-items: center; gap: 8px; justify-self: start; cursor: pointer; }
+/* Playtest 6: the full-width input rule above stretched this checkbox across the row, away from its label. */
+#dm-custom-form > .dm-check > input { width: 16px; flex: none; margin: 0; }
 #dm-custom-form .dm-dialog-actions { margin-top: 0; }
 #dm-custom-form details { display: grid; gap: 10px; }
 #dm-custom-form details[open] { padding-bottom: 4px; }
@@ -736,3 +738,44 @@ h1, h2, h3, h4 { text-wrap: balance; }
   .dm-custom-attack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .has-rule { cursor: help; }
+
+/* Playtest 6: the header's right side is one even row. Status, Copy invite, a Room menu for the
+   rarer controls, and Damage offers when there are any; the copy note floats below. */
+.dm-topbar-tools > button, #party-controls .party-actions > button, #party-controls .party-room-menu > summary,
+#party-controls .party-panel > details > summary { height: 32px; padding: 0 12px; }
+.dm-topbar-tools > #dm-files-open { margin-left: 0; }
+#party-controls .party-panel { position: relative; flex-wrap: nowrap; gap: 8px; }
+#party-controls .party-status { height: 32px; padding-block: 0; }
+#party-controls .party-actions { flex-wrap: nowrap; align-items: center; }
+#party-controls .party-feedback {
+  position: absolute; top: calc(100% + 3px); right: 0; z-index: 6; white-space: nowrap; flex-basis: auto;
+  padding: 1px 8px; border-radius: 6px; background: rgb(13 19 28 / .94);
+}
+#party-controls .party-panel > details { flex-basis: auto; display: block; }
+#party-controls .party-panel > details > summary { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#party-controls .party-room-menu { position: relative; }
+#party-controls .party-room-menu > summary {
+  display: inline-flex; align-items: center; gap: 6px; list-style: none; border: 1px solid var(--line);
+  border-radius: var(--control-round); background: var(--surface); white-space: nowrap;
+}
+#party-controls .party-room-menu > summary::-webkit-details-marker { display: none; }
+#party-controls .party-room-menu > summary::after {
+  content: ""; width: 6px; height: 6px; margin-top: -3px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+#party-controls .party-room-menu > summary:hover { background: var(--raised); border-color: #4e6480; }
+#party-controls .party-room-menu[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
+#party-controls .party-room-list {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; display: grid; gap: 4px; min-width: 180px; padding: 6px;
+  border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); box-shadow: 0 12px 32px rgb(0 0 0 / .45);
+}
+#party-controls .party-room-list button { justify-content: flex-start; width: 100%; border-color: transparent; background: transparent; }
+#party-controls .party-room-list button:hover:not(:disabled) { background: var(--raised); border-color: var(--line); }
+#party-controls .party-room-list button:last-child { color: #fac9c7; }
+@media (max-width: 1100px) {
+  .dm-topbar-tools { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+/* Playtest 6: the concentration list's grid rule used to reach the concentration tag too, which
+   stacked its icon above the text and spilled the spell name out of the pill. */
+.dm-tag { max-width: 100%; }
+.dm-tag.dm-concentration { border-radius: 12px; line-height: 1.3; }

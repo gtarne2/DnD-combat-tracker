@@ -80,8 +80,8 @@ article { min-width: 0; overflow-wrap: anywhere; }
 }
 .overview {
   grid-area: overview; display: grid; align-items: stretch; gap: 8px 12px;
-  grid-template-columns: minmax(150px, 230px) minmax(335px, 400px) minmax(195px, 255px) minmax(300px, 375px) minmax(0, 1fr);
-  grid-template-areas: "identity vitals focus abilities ." "resources resources resources resources resources";
+  grid-template-columns: minmax(150px, 230px) minmax(335px, 400px) minmax(195px, 255px) minmax(300px, 375px) minmax(max-content, 1fr);
+  grid-template-areas: "identity vitals focus abilities undo" "resources resources resources resources resources";
   padding: 10px 12px 8px;
   background: #192433;
 }
@@ -219,7 +219,7 @@ article { min-width: 0; overflow-wrap: anywhere; }
 }
 @media (min-width: 1250px) {
   .compact-combat .overview {
-    grid-template-columns: minmax(150px, 215px) minmax(375px, 465px) minmax(225px, 340px) minmax(290px, 390px) minmax(0, 1fr);
+    grid-template-columns: minmax(150px, 215px) minmax(375px, 465px) minmax(225px, 340px) minmax(290px, 390px) minmax(max-content, 1fr);
   }
   .compact-combat .health-actions { display: flex; }
 }
@@ -257,8 +257,15 @@ article { min-width: 0; overflow-wrap: anywhere; }
 .turn-actions { display: flex; gap: 4px; }
 #next-turn, #start-encounter { flex: 1; color: #20190e; background: var(--gold); border-color: var(--gold); font-weight: 750; }
 #next-turn:hover:not(:disabled) { background: #ffdb92; }
-#undo-turn { min-width: 58px; }
-#undo-label, #encounter-storage { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+#encounter-storage { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+/* Playtest 6: Undo lives at the top right of the character bar, on every page. */
+.overview { position: relative; }
+.overview-undo {
+  grid-area: undo; justify-self: end; align-self: start; display: grid; justify-items: end; gap: 2px; min-width: 0; max-width: 220px;
+}
+#undo-turn { min-width: 64px; justify-content: center; }
+/* What Undo would undo is in its tooltip; the old rail line would crowd the ability tiles. */
+.overview-undo #undo-label { display: none; }
 
 .combat-workspace { grid-area: combat; min-height: 0; display: flex; flex-direction: column; }
 .workspace-heading { padding: 9px 12px 7px; }
@@ -628,8 +635,8 @@ dialog::backdrop { background: #050a13bb; }
 }
 @media (max-width: 1249px) {
   .overview {
-    grid-template-columns: minmax(145px, 230px) minmax(335px, 400px) minmax(185px, 255px);
-    grid-template-areas: "identity vitals focus" "abilities abilities abilities" "resources resources resources";
+    grid-template-columns: minmax(145px, 230px) minmax(335px, 400px) minmax(185px, 255px) minmax(max-content, 1fr);
+    grid-template-areas: "identity vitals focus undo" "abilities abilities abilities abilities" "resources resources resources resources";
   }
   .overview > .saves-card { max-width: 375px; }
 }
@@ -645,6 +652,11 @@ dialog::backdrop { background: #050a13bb; }
     grid-template-areas: "identity focus" "vitals abilities" "resources resources";
   }
   .stat-grid { grid-template-columns: minmax(128px, 1.6fr) minmax(50px, .55fr) minmax(62px, 1fr); }
+}
+@media (max-width: 850px) {
+  /* Narrow windows: Undo shares the name's cell, at its top right. */
+  .overview-undo { grid-area: identity; }
+  .identity { padding-right: 84px; }
 }
 @media (max-width: 720px) {
   .command-bar { flex-wrap: wrap; gap: 4px 10px; padding: 6px 8px; }
@@ -1053,6 +1065,14 @@ body.party-encounter-active #combat-turn-order { max-height: 220px; }
 .party-calls[hidden], .party-recap[hidden] { display: none; }
 .party-call { border-left-color: var(--accent, #d8b45a); }
 .party-call small { flex: 1 1 100%; opacity: .8; }
+/* Playtest 6: the reaction pick, React and Pass sit on one line, the same height. */
+.party-call { align-items: center; }
+.party-call > label { display: flex; align-items: center; gap: 6px; flex: 1 1 180px; min-width: 0; margin: 0; }
+.party-call > label select { flex: 1 1 auto; min-width: 0; }
+.party-call > label select, .party-call > button { height: 30px; box-sizing: border-box; margin: 0; }
+.party-call > button { padding-block: 0; }
+.party-call > button:not([type=button]) { color: #20190e; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+.party-call > button:not([type=button]):hover:not(:disabled) { background: #ffdb92; }
 .party-recap { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
 .party-recap h3 { margin: 0 0 4px; font-size: .95em; }
 .party-recap p { margin: 2px 0; font-size: .9em; }
@@ -1200,3 +1220,9 @@ h1, h2, h3 { text-wrap: balance; }
 /* R102: the player who is up next. */
 #combat-turn-order li[data-next] { box-shadow: inset 3px 0 color-mix(in srgb, var(--gold) 45%, transparent); }
 #combat-turn-order li[data-next] .initiative-name::after { content: " · next"; color: var(--muted, #a9a39a); font-size: .85em; }
+
+/* R103: the player's own map outline colour. */
+.settings-group label.settings-choice { display: grid; gap: 4px; }
+.outline-pick { display: inline-flex; align-items: center; gap: 8px; }
+.outline-swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+.outline-swatch.is-auto { background: conic-gradient(#e53935, #ab47bc, #42a5f5, #26c6da, #66bb6a, #e53935) !important; opacity: .7; }

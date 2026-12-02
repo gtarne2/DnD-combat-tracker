@@ -442,6 +442,9 @@ const partyInitiative = (() => {
   const LASTS = {turn:"This turn", concentration:"While you concentrate", removed:"Until you remove it"};
   async function templateEdit(edit) {
     if (!sendEdit || !board()?.joined) throw new Error("Join the party encounter to place templates.");
+    // The player's own outline colour from Settings (R103) goes on every template they place.
+    const outline = sheetSettings.choice("templateOutline");
+    if (edit.kind === "place_template" && /^#[0-9a-f]{6}$/i.test(outline)) edit = {...edit, template: {...edit.template, outline}};
     for (let attempt = 1; ; attempt++) {
       try { await sendEdit(view, edit); break; }
       catch (error) {

@@ -122,6 +122,10 @@ pub struct AreaTemplate {
     /// caster's colour.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub colour: Option<String>,
+    /// Outline colour as `#rrggbb`, the caster's pick in the sheet's Settings (R103). None
+    /// lets the extension pick one from the caster's ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outline: Option<String>,
     /// Map look, such as "fire" or "mist", which picks the texture and outline style.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<String>,
@@ -259,6 +263,12 @@ const MAX_TEMPLATE_TARGETS: usize = 100;
 /// Templates one player may have on the map at once. Placing another drops the oldest.
 pub const MAX_TEMPLATES: usize = 6;
 
+fn hex_colour(colour: &str) -> bool {
+    colour.len() == 7
+        && colour.starts_with('#')
+        && colour[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
 fn valid_template(template: &AreaTemplate) -> bool {
     label(&template.spell)
         && template.spell.chars().count() <= 80
@@ -279,11 +289,8 @@ fn valid_template(template: &AreaTemplate) -> bool {
         && template.look.as_deref().is_none_or(|look| {
             !look.is_empty() && look.len() <= 20 && look.chars().all(|c| c.is_ascii_lowercase())
         })
-        && template.colour.as_deref().is_none_or(|colour| {
-            colour.len() == 7
-                && colour.starts_with('#')
-                && colour[1..].chars().all(|c| c.is_ascii_hexdigit())
-        })
+        && template.colour.as_deref().is_none_or(hex_colour)
+        && template.outline.as_deref().is_none_or(hex_colour)
         && template.save.as_ref().is_none_or(|save| {
             ABILITY_NAMES.contains(&save.ability.as_str()) && (1..=40).contains(&save.dc)
         })
@@ -1357,6 +1364,9 @@ impl Fight {
                 });
                 if let Some(colour) = &template.colour {
                     view["colour"] = json!(colour);
+                }
+                if let Some(outline) = &template.outline {
+                    view["outline"] = json!(outline);
                 }
                 if let Some(look) = &template.look {
                     view["look"] = json!(look);
