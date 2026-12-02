@@ -47,6 +47,8 @@ const pick = (filter) => [...scene.values()].filter((item) => Array.isArray(filt
 export default {
   scene: {
     isReady: async () => true,
+    getMetadata: async () => copy(party.sceneMetadata || {}),
+    setMetadata: async (update) => { party.sceneMetadata = { ...(party.sceneMetadata || {}), ...copy(update) }; },
     grid: { getType: async () => party.gridType || "SQUARE", getScale: async () => ({ parsed: { multiplier: 5, unit: "ft" } }), getDpi: async () => 150, snapPosition: async (p) => ({ x: Math.round(p.x / 75) * 75, y: Math.round(p.y / 75) * 75 }) },
     items: {
       getItems: async (filter) => copy(pick(filter)),
@@ -526,6 +528,40 @@ async function main() {
       const later = await linkedIn();
       assert(!later.includes("g1"), "a token the DM deleted is not put back");
       assert(later.includes("g3") && tok("g3").visible === false, "an enemy added mid-fight goes in hidden");
+    }
+    // R109: a loaded prepared fight puts each token back where it stood, with the picture it
+    // had, on the same map only. Spots for the helper come from linked enemy tokens.
+    {
+      const ROOM3 = "33333333-3333-4333-8333-333333333333";
+      const setup = (rows) => ({ room_id: ROOM3, encounter: { id: "e3", revision: 1, running: false, round: 1, current: null, rows } });
+      const tok = (id) => items().find((i) => i.metadata[t.LINK]?.row === id && i.metadata[t.LINK]?.room === ROOM3);
+      assert((await t.sceneTag()) === null, "no tag until the DM's page makes one");
+      const tag = await t.sceneTag(true);
+      assert(/^[0-9a-f-]{36}$/.test(tag) && (await t.sceneTag()) === tag, "the scene keeps its tag");
+      const art = { url: "https://images.example.test/hound.webp", mime: "image/webp", width: 400, height: 400, dpi: 400, offset_x: 200, offset_y: 200, scale_x: 2, scale_y: 2, rotation: 90 };
+      const rows = [
+        { id: "s1", kind: "enemy", revealed: false, name: "Hound", down: false, template: wolf, spot: { x: 1234, y: 567, scene: tag, art } },
+        { id: "s2", kind: "enemy", revealed: true, name: "Wolf", down: false, template: wolf, spot: { x: 300, y: 300, scene: tag } },
+        { id: "s3", kind: "enemy", revealed: true, name: "Stray", down: false, template: wolf, spot: { x: 9000, y: 9000, scene: "another-map" } },
+      ];
+      const elsewhere = await t.placeNewRows(setup(rows));
+      assert(elsewhere === 1, "one token was saved on another map");
+      const hound = tok("s1");
+      assert(hound.position.x === 1234 && hound.position.y === 567 && hound.visible === false, "the hidden hound goes back on its spot, still hidden");
+      assert(hound.image.url === art.url && hound.scale.x === 2 && hound.rotation === 90 && hound.grid.dpi === 400, "with the picture, size and turn it had");
+      assert(hound.metadata[t.LINK].art === "kept", "kept art is left alone by art sync");
+      assert(tok("s2").position.x === 300 && tok("s2").image.url.endsWith("/token-monster.png"), "a spot without art gets the usual art");
+      assert(tok("s3").position.x !== 9000, "a spot from another map is not used");
+      await t.syncTokens(setup(rows));
+      assert(tok("s1").image.url === art.url, "art sync keeps the saved picture");
+      // The DM drags the wolf: the report follows the token, with its picture.
+      sdk.scene.set(tok("s2").id, { ...tok("s2"), position: { x: 450, y: 600 } });
+      const spots = await t.tokenSpots(setup(rows), tag);
+      const wolfSpot = spots.find((s) => s.row === "s2");
+      assert(spots.length === 3 && wolfSpot.spot.x === 450 && wolfSpot.spot.y === 600 && wolfSpot.spot.scene === tag, "spots follow the tokens");
+      assert(wolfSpot.spot.art === undefined, "art that is not an https URL is not kept");
+      assert(spots.find((s) => s.row === "s1").spot.art.url === art.url, "uploaded art is kept");
+      assert((await t.tokenSpots(setup(rows), null)).length === 0, "no scene tag, no spots");
     }
     console.log("owlbear-tokens: all checks passed");
   } finally {
