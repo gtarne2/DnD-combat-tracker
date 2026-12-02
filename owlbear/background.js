@@ -3,7 +3,7 @@
 // it over a BroadcastChannel, because they close often.
 import OBR from "./obr-sdk-3.1.0.js";
 import { BridgeClient } from "./bridge-client.js";
-import { LINK, addTokens, linkOf, adoptPlayerTokens, applyPickedArt, linkToken, linkedRows, placeNewRows, removeTokens, syncTokens, unlinkToken } from "./tokens.js";
+import { LINK, addTokens, linkOf, adoptPlayerTokens, applyPickedArt, linkToken, linkedRows, placeNewRows, removeTokens, sceneTag, syncTokens, tokenSpots, unlinkToken } from "./tokens.js";
 import { autoMatch } from "./players.js";
 import { insideReports, listenForDraws, syncTemplates } from "./template-sync.js";
 import { TURN_BAR, TURN_BAR_POPOVER, barBox, loadPlace, loadShare, turnBar } from "./turn-order.js";
@@ -11,6 +11,7 @@ import { TURN_BAR, TURN_BAR_POPOVER, barBox, loadPlace, loadShare, turnBar } fro
 // Send inside reports when they change, and now and then in case the helper restarted.
 const RESEND_MS = 10000;
 let lastInside = { key: "", at: 0 };
+let lastSpots = { key: "", at: 0 };
 let insideTimer = null;
 
 const POLL_MS = 2000;
@@ -39,13 +40,16 @@ async function syncMap() {
   if (!state.table || syncing) return;
   syncing = true;
   try {
-    await placeNewRows(state.table);
+    const elsewhere = await placeNewRows(state.table);
     await syncTokens(state.table);
     state.onMap = await linkedRows(state.table.room_id);
     const matches = autoMatch(state.table.room_id, await OBR.party.getPlayers(), state.table.encounter.rows);
     if (await adoptPlayerTokens(state.table, matches)) state.onMap = await linkedRows(state.table.room_id);
     state.mapNotes = await syncTemplates(state.table);
+    if (elsewhere) spotNote = { until: Date.now() + 120000, text: `${elsewhere === 1 ? "One token was" : `${elsewhere} tokens were`} saved on another map, so ${elsewhere === 1 ? "it went" : "they went"} in the middle of your view.` };
+    if (spotNote.until > Date.now()) state.mapNotes = [...state.mapNotes, spotNote.text];
     await reportInside();
+    await reportSpots();
     state.mapError = null;
   } catch (error) {
     state.mapError = error.message || String(error);
@@ -64,10 +68,25 @@ async function reportInside() {
   lastInside = { key, at: Date.now() };
 }
 
+// R109: where enemy tokens stand, so the DM can save them with a prepared fight. The scene
+// gets our tag the first time, so spots are only reused on the same map.
+let spotNote = { until: 0, text: "" };
+async function reportSpots() {
+  if (!state.table || !client || !client.paired) return;
+  const spots = await tokenSpots(state.table, await sceneTag(true));
+  const key = JSON.stringify(spots);
+  if (key === lastSpots.key && Date.now() - lastSpots.at < RESEND_MS) return;
+  await client.request("spots", { spots });
+  lastSpots = { key, at: Date.now() };
+}
+
 // A template or token moved: update the suggestion once a drag pauses.
 function insideSoon() {
   clearTimeout(insideTimer);
-  insideTimer = setTimeout(() => reportInside().catch(() => {}), 150);
+  insideTimer = setTimeout(() => {
+    reportInside().catch(() => {});
+    reportSpots().catch(() => {});
+  }, 150);
 }
 
 // Selection sync (R95): a token selected here selects its row on the dashboard, and a row

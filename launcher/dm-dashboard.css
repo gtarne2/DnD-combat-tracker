@@ -605,6 +605,7 @@ ul.dm-concentration { list-style: none; margin: 0 0 8px; padding: 0; display: gr
 .dm-prepared li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; padding: 6px 8px; border: 1px solid var(--line, var(--line)); border-radius: 8px; }
 .dm-prepared-head { display: grid; gap: 1px; min-width: 0; }
 .dm-prepared-actions { display: flex; gap: 4px; }
+.dm-prepare-save { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; margin: 6px 0; }
 .dm-prepared-actions button { font-size: 13px; padding: 4px 9px; }
 .dm-prepared-rating[data-rating="deadly"], .dm-prepared-rating[data-rating="above-high"] { color: #ff8a7a; }
 .dm-prepared-rating[data-rating="hard"], .dm-prepared-rating[data-rating="high"] { color: var(--gold); }
