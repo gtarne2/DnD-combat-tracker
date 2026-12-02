@@ -740,6 +740,7 @@ function setupDmInitiative(request, refresh) {
 
   // Refresh first so an add from a dialog that sat open uses the latest revision.
   setupMonsterLibrary(request, async edit => { await refresh(); return change(edit); });
+  if (typeof setupDmRules === "function") setupDmRules(request);
   const table = setupDmTable({change, shownName, status});
   // Remember whether the DM keeps the selected enemy's stat block open.
   const statBlockDetails = el("dm-instance-stat-block");

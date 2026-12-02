@@ -1,6 +1,7 @@
 mod lan;
 mod monster_library;
 mod owlbear;
+mod rules;
 pub mod player;
 mod vault;
 use aurora_combat_tracker::party::initiative::FightEdit;
@@ -598,6 +599,7 @@ async fn start(
         .route("/{cap}/{action}", post(local).options(local))
         .layer(axum::extract::DefaultBodyLimit::max(1024 * 1024))
         .merge(monster_library::routes())
+        .merge(rules::routes())
         .with_state(Local {
             cap,
             side,

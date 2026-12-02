@@ -27,6 +27,8 @@ jobs:
         run: cargo test --locked
       - name: Third-party notices are current
         run: python tools/build-third-party-notices.py --check
+      - name: Rules database is current
+        run: node tools/build-rules-db.cjs --check
       - name: Build the helpers
         run: cargo build --release --locked --bins
       - name: Build the launcher
@@ -38,7 +40,7 @@ jobs:
           $out = "target\release"
           $stage = "target\tmp\zip"
           New-Item -ItemType Directory -Force $stage | Out-Null
-          foreach ($f in "Roundtable 5e Tracker.exe", "combat-sheet.exe", "aurora-party.exe", "SRD-5.1-NOTICES.txt", "SRD-5.2.1-NOTICES.txt", "THIRD-PARTY-NOTICES.txt", "LICENSE.txt") {
+          foreach ($f in "Roundtable 5e Tracker.exe", "combat-sheet.exe", "aurora-party.exe", "SRD-5.1-NOTICES.txt", "SRD-5.2.1-NOTICES.txt", "SRD-RULES-NOTICES.txt", "THIRD-PARTY-NOTICES.txt", "LICENSE.txt") {
             Copy-Item (Join-Path $out $f) $stage
           }
           New-Item -ItemType Directory -Force target\dist | Out-Null

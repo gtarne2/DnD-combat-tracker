@@ -96,10 +96,10 @@ internal sealed class PartySession : IDisposable
         lobby = Path.Combine(directory,"dm-party-" + Guid.NewGuid().ToString("N") + ".html");
         File.WriteAllText(lobby,
             "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>" +
-            "<title>DM dashboard · Roundtable: 5e Tracker</title><style>" + ReadAsset("dm-dashboard.css") +
+            "<title>DM dashboard · Roundtable: 5e Tracker</title><style>" + ReadAsset("dm-dashboard.css") + ReadAsset("rules-search.css") +
             "</style></head><body data-party-lobby='true' data-party-url='" + WebUtility.HtmlEncode(Url) +
             "' data-refresh-url='" + WebUtility.HtmlEncode(refreshUrl) + "'>" +
-            ReadAsset("dm-dashboard.html") + "<script>" + ReadAsset("dm-dashboard.js") + "\n" + ReadAsset("dm-initiative.js") + "\n" + ReadAsset("dm-monsters.js") + "\n" + ReadAsset("dm-monster-assist.js") + "\n" + ReadAsset("dm-monster-actions.js") + "\n" + ReadAsset("dm-table.js") + "\n" + ReadAsset("party.js") +
+            ReadAsset("dm-dashboard.html") + "<script>" + ReadAsset("dm-dashboard.js") + "\n" + ReadAsset("dm-initiative.js") + "\n" + ReadAsset("dm-monsters.js") + "\n" + ReadAsset("dm-monster-assist.js") + "\n" + ReadAsset("dm-monster-actions.js") + "\n" + ReadAsset("dm-table.js") + "\n" + ReadAsset("rules-search.js") + "\n" + ReadAsset("dm-rules.js") + "\n" + ReadAsset("party.js") +
             "</script></body></html>", new UTF8Encoding(false));
         return lobby;
     }

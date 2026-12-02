@@ -1,0 +1,40 @@
+/* R108: rules search, shared by the player sheet and the DM dashboard. Sizes stay large enough
+   to read from across a table or on a projected screen. */
+.rules-filters { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0 4px; }
+.rules-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+.rules-kind { min-height: 30px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.rules-kind:hover { border-color: var(--line-hover); color: var(--text); }
+.rules-kind[aria-checked=true] { border-color: var(--gold); background: rgb(239 197 118 / .14); color: var(--gold); }
+.rules-edition { min-height: 30px; font-size: 13px; }
+.rules-group-heading { margin: 10px 2px 2px; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.rules-result { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; width: 100%; padding: 7px 10px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.rules-result:hover, .rules-result:focus-visible, .rules-result[aria-current=true] { border-color: var(--gold); background: var(--raised); }
+.rules-result-name { font-size: 15px; font-weight: 600; }
+.rules-result small { color: var(--muted); font-size: 12.5px; text-align: right; }
+.rules-result.has-swatch { border-left: 4px solid var(--swatch); }
+.rules-empty, .rules-loading { margin: 8px 2px; color: var(--muted); }
+.rules-detail { font-size: 15.5px; line-height: 1.6; color: var(--text); }
+.rules-detail-head h3 { margin: 0; font-size: 22px; line-height: 1.25; }
+.rules-sub { margin: 2px 0 6px; color: var(--muted); font-size: 14px; font-style: italic; }
+.rules-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
+.rules-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--well); color: var(--muted); font-size: 12.5px; font-style: normal; }
+.rules-chip-kind { color: var(--text); }
+.rules-chip-use { border-color: var(--teal); color: var(--teal); }
+.rules-chip-save { border-color: var(--gold); color: var(--gold); }
+.rules-chip-area::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--swatch, var(--muted)); }
+.rules-chip-source { margin-left: auto; }
+.rules-summary { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--gold); border-radius: 4px; background: var(--well); }
+.rules-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px 14px; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--well); }
+.rules-facts div { min-width: 0; }
+.rules-facts dt { color: var(--faint); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.rules-facts dd { margin: 0; overflow-wrap: anywhere; }
+.rules-text { max-width: 72ch; }
+.rules-text p, .rules-text ul, .rules-text ol, .rules-text pre, .rules-text table { margin: 0 0 .7em; }
+.rules-text ul, .rules-text ol { padding-left: 1.3em; }
+.rules-text h4 { margin: 1em 0 .3em; font-size: 16px; color: var(--gold); }
+.rules-text b, .rules-text strong { color: var(--text); }
+.rules-text table { border-collapse: collapse; font-size: 14px; }
+.rules-text td, .rules-text th { padding: 3px 8px; border: 1px solid var(--line-soft); vertical-align: top; }
+.rules-text pre { overflow: auto; padding: 8px; border-radius: 4px; background: var(--well); font-size: 13px; white-space: pre-wrap; }
+.rules-fold summary { cursor: pointer; color: var(--muted); margin-bottom: 6px; }
+.rules-credit { margin: 14px 0 0; color: var(--faint); font-size: 12px; }

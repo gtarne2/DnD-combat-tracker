@@ -5,8 +5,20 @@
     <span class="dm-brand-mark"><svg class="icon" aria-hidden="true"><use href="#gi-dice-twenty-faces-twenty"/></svg></span>
     <div><p class="product-name">Roundtable: 5e Tracker</p><h1>DM dashboard</h1></div>
   </div>
-  <div class="dm-topbar-tools"><button type="button" id="dm-files-open" title="Game time, saved rosters and encounter files">Files</button><button type="button" id="dm-settings-open">Settings</button><div id="party-controls"></div></div>
+  <div class="dm-topbar-tools"><button type="button" id="dm-rules-open" title="Search spells, conditions, rules, items and monsters (Ctrl+K or /)" aria-keyshortcuts="Control+K /"><svg class="icon" aria-hidden="true"><use href="#gi-magnifying-glass"/></svg><span>Rules</span></button><button type="button" id="dm-files-open" title="Game time, saved rosters and encounter files">Files</button><button type="button" id="dm-settings-open">Settings</button><div id="party-controls"></div></div>
 </header>
+<dialog id="dm-rules" class="dm-rules" aria-labelledby="dm-rules-title">
+  <div class="dm-rules-head">
+    <h2 id="dm-rules-title">Rules</h2>
+    <input id="dm-rules-query" type="search" placeholder="Search spells, conditions, rules, items, monsters…" aria-label="Search the rules" autocomplete="off">
+    <button type="button" id="dm-rules-close">Close</button>
+  </div>
+  <div id="dm-rules-filters"></div>
+  <div class="dm-rules-body">
+    <div id="dm-rules-results" class="dm-rules-results" aria-label="Matches"></div>
+    <div id="dm-rules-detail" class="dm-rules-detail" aria-live="polite"></div>
+  </div>
+</dialog>
 <dialog id="dm-settings" aria-labelledby="dm-settings-title">
   <form method="dialog" class="dm-library-body">
     <h2 id="dm-settings-title">Settings</h2>
@@ -220,7 +232,7 @@
     </div>
   </section>
 </main>
-<footer class="dm-footer">Icons by Lorc and Delapouite from <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>.<br>Roundtable: 5e Tracker is an unofficial fan tool, not affiliated with or endorsed by Wizards of the Coast. Includes SRD 5.1 and SRD 5.2.1 material under CC BY 4.0 (see Pack credits).</footer>
+<footer class="dm-footer">Icons by Lorc and Delapouite from <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>.<br>Roundtable: 5e Tracker is an unofficial fan tool, not affiliated with or endorsed by Wizards of the Coast. Includes material from the System Reference Documents 5.1 and 5.2.1 by Wizards of the Coast LLC, under <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noreferrer">CC BY 4.0</a> (monsters: see Pack credits; rules search: SRD-RULES-NOTICES.txt).</footer>
 <dialog id="dm-action-dialog" aria-labelledby="dm-action-dialog-title">
   <form id="dm-action-form" class="dm-library-body">
     <h2 id="dm-action-dialog-title"></h2>

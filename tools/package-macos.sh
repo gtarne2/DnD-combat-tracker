@@ -16,6 +16,7 @@ chmod +x "$app/Contents/MacOS/Roundtable 5e Tracker" "$app/Contents/MacOS/aurora
 for notice in SRD-5.1-NOTICES.txt SRD-5.2.1-NOTICES.txt; do
     cp "$root/content/monster-packs/$notice" "$app/Contents/Resources/$notice"
 done
+cp "$root/content/rules/SRD-RULES-NOTICES.txt" "$app/Contents/Resources/SRD-RULES-NOTICES.txt"
 cp "$root/THIRD-PARTY-NOTICES.txt" "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
 cp "$root/LICENSE" "$app/Contents/Resources/LICENSE.txt"
 # An ad-hoc signature (no Apple account) is required for Apple silicon to run the binary at all.
