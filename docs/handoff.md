@@ -10,6 +10,8 @@
 
 - **Agents.** Codex and Claude Code both work here and share [AGENTS.md](../AGENTS.md). Requirement IDs run R1–R103 in [requirements.md](requirements.md). Four branches merged on 2026-11-30 had all taken R98, so they were renumbered on merge: R97 own icons (PR #25), R98 Owlbear token menu and markers (PR #26), R99 custom enemies (PR #27), R100 playtest round five DM fixes (PR #28), R101 fight recap pop-up (PR #29), R102 turn flow (PR #30, was R99). Take the next free number (R103) and renumber on merge if two branches collide.
 
+- **Agents.** Codex and Claude Code both work here and share [AGENTS.md](../AGENTS.md). Requirement IDs run R1–R102 in [requirements.md](requirements.md). Four branches merged on 2026-11-30 had all taken R98, so they were renumbered on merge: R97 own icons (PR #25), R98 Owlbear token menu and markers (PR #26), R99 custom enemies (PR #27), R100 playtest round five DM fixes (PR #28), R101 fight recap pop-up (PR #29), R102 turn flow (PR #30, was R99). R103–R106 are taken by branches open on 2026-12-01 (R105 multi-enemy damage, R106 turn bar). Take the next free number (R107) and renumber on merge if two branches collide.
+
 - **Checks on `dev` (2026-11-30, Linux cloud, after merging PRs #24–#31).** `cargo test --locked`: 95 passed, 1 ignored (the real-file 5etools test that needs `FIVETOOLS_FILE`). Linux harness `--dashboard`, `--initiative`, `--monsters`, `--monster-actions`, `--monster-damage`, `--strike-windows`, `--encounters` passed, as did `browser-review.cjs`, `owlbear-tokens.cjs`, `damage-defenses.cjs`, `stat-buffs.cjs` and the project-files demos for custom enemies, the recap pop-up and turn flow. The recap pop-up now covers the page after End encounter, so `monster-library.cjs` and `monster-damage.cjs` close it first; the DM's pop-up only opens for the fight that just ended, never on a later log change. GitHub Actions also builds and tests on Windows for every PR into `dev` and every push to `dev` ([Windows builds from GitHub](development.md#windows-builds-from-github)).
 
 ## Product baseline
@@ -73,6 +75,18 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 | Validation | Linux cloud: `cargo test --locked` all passed, with new `starting_after_an_ended_fight_starts_fresh` and `the_dm_can_add_hidden_enemies_to_a_players_area` in `tests/table_tools.rs`. Harness demos (project files `playtest6-combat/`): three reaction calls in one turn answer with no error (before the fix: two 409s and "Party request failed"); a hidden wolf ticked into Lark's Fireball took the damage and Lark's view showed only Lark's result. |
 | Not verified | Two real PCs. Resuming a fight after an accidental End is no longer possible; Start begins a new one. |
 | Next action | Grant retests reactions and back-to-back encounters with the zip. |
+
+## Projector turn bar handoff (R106)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-01 on `claude/project-thread-k00133`, from `dev` at `1d2122a`. Grant's idea 2 after playtest 6: a big turn bar for the projector. R103 and R104 are taken by open PRs #35 and #33, and R105 was left for the multi-enemy damage thread working at the same time. |
+| Decision | Built into the Owlbear extension, not the tracker. Grant casts the DM laptop's Owlbear tab to the projector, so the bar has to sit on the map; a tracker window would fight the map for the screen. Details in [architecture](architecture.md#owlbear-rodeo-link). |
+| Completed | `owlbear/turn-order.js` (view, settings, box), `owlbear/turn-bar.{html,css,js}` (the bar page), `owlbear/background.js` (share in room metadata, open the popover on every screen), `owlbear/popover.*` (Turn bar on the map settings). Extension 0.16.0 (PR #33 takes 0.15.0). No Rust, launcher or dashboard change, so the Windows build does not change; the bar arrives when `owlbear-pages.yml` republishes the extension after merge. |
+| Validation | Linux cloud: `node tests/owlbear-turn-bar.cjs` passed (new: hidden names, defeated skip, round wrap, shared companions, settings, placement). `node tests/owlbear-tokens.cjs` passed. Project-files demo `turn-bar/bar-demo.cjs` rendered the bar against a stand-in SDK at 1920×1080 and 1280×720. |
+| Not verified | Real Owlbear: that a `POSITION`-anchored popover with `hidePaper` shows without a frame and lets clicks through outside its box, that it stays open while the DM uses the extension's own popover and token menus, and that it reopens after Escape. Player screens show it too, with Hidden in their popover to turn it off. |
+| Next action | After merge, reload Owlbear (extension 0.16.0), start a fight and look at the projector. If the bar covers Owlbear's top controls, choose Bottom. |
+
 
 ## Owlbear token menu and markers handoff (R98)
 

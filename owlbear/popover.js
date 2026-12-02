@@ -6,6 +6,7 @@ import { loadMarkerSettings, markerSettings, saveMarkerSettings, artKey, artSear
 import { loadMatches, saveMatch } from "./players.js";
 import { describeToken, renderKey, renderToken } from "./conditions.js";
 import { KIND, rowLabel } from "./labels.js";
+import { loadPlace, loadShare, savePlace, saveShare } from "./turn-order.js";
 
 const $ = (id) => document.getElementById(id);
 const channel = new BroadcastChannel("aurora-obr");
@@ -164,6 +165,8 @@ function renderPlayers(table) {
 function render() {
   if (!state || !state.role) return;
   const gm = state.role === "GM";
+  $("turn-bar-settings").hidden = false;
+  $("turn-bar-share-row").hidden = !gm;
   $("gm-view").hidden = !gm;
   $("player-view").hidden = gm;
   if (!gm) {
@@ -238,6 +241,20 @@ $("pair-form").addEventListener("submit", (event) => {
     showError("No answer from the tracker. Check that the bridge window is open.");
   }, 15000);
 });
+
+// R106: turn bar choices. Place and size are this screen's; sharing is the DM's.
+{
+  const settings = loadPlace();
+  $("turn-bar-place").value = settings.place;
+  $("turn-bar-size").value = settings.size;
+  $("turn-bar-share").checked = loadShare();
+  const changed = () => {
+    savePlace({ place: $("turn-bar-place").value, size: $("turn-bar-size").value });
+    saveShare($("turn-bar-share").checked);
+    channel.postMessage({ type: "turn-bar-settings" });
+  };
+  for (const id of ["turn-bar-place", "turn-bar-size", "turn-bar-share"]) $(id).addEventListener("change", changed);
+}
 
 $("forget").addEventListener("click", () => channel.postMessage({ type: "forget" }));
 

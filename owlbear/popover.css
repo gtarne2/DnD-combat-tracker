@@ -65,3 +65,8 @@ label.check input { margin-top: 2px; }
 .rules-page h1 { margin-bottom: 4px; }
 :root[data-embed="true"] .rules-page { padding: 6px 10px 8px; }
 :root[data-embed="true"] .rules-page h1 { font-size: 13px; }
+
+/* R106: turn bar settings. */
+label.pick-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; color: var(--fg); }
+label.pick-row select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+

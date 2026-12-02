@@ -6,6 +6,7 @@ import { BridgeClient } from "./bridge-client.js";
 import { LINK, addTokens, linkOf, adoptPlayerTokens, applyPickedArt, linkToken, linkedRows, placeNewRows, removeTokens, syncTokens, unlinkToken } from "./tokens.js";
 import { autoMatch } from "./players.js";
 import { insideReports, listenForDraws, syncTemplates } from "./template-sync.js";
+import { TURN_BAR, TURN_BAR_POPOVER, barBox, loadPlace, loadShare, turnBar } from "./turn-order.js";
 
 // Send inside reports when they change, and now and then in case the helper restarted.
 const RESEND_MS = 10000;
@@ -97,6 +98,50 @@ async function followMap(selection) {
   await client.request("select", { row });
 }
 
+// R106: the turn bar. The DM's page shares whose turn it is in room metadata; every screen's
+// page, the DM's included, shows it as a borderless popover over the map.
+let sharedBar;
+async function shareTurnBar() {
+  if (state.role !== "GM") return;
+  const linked = client && client.connected && client.paired;
+  const bar = linked && loadShare() ? turnBar(state.table) : null;
+  const key = JSON.stringify(bar);
+  if (key === sharedBar) return;
+  await OBR.room.setMetadata({ [TURN_BAR]: bar });
+  sharedBar = key;
+}
+
+const barPage = { key: null, openedAt: 0, aliveAt: 0, busy: Promise.resolve() };
+function placeTurnBar() {
+  barPage.busy = barPage.busy.then(async () => {
+    const metadata = await OBR.room.getMetadata();
+    const settings = loadPlace();
+    if (!metadata?.[TURN_BAR]?.now || settings.place === "off") {
+      if (barPage.key) await OBR.popover.close(TURN_BAR_POPOVER);
+      barPage.key = null;
+      return;
+    }
+    const [width, height] = await Promise.all([OBR.viewport.getWidth(), OBR.viewport.getHeight()]);
+    const box = barBox(width, height, settings);
+    const key = `${settings.size}:${JSON.stringify(box)}`;
+    // Owlbear can close a popover on its own (Escape, a scene change), so a bar page that has
+    // gone quiet is opened again.
+    const quiet = barPage.key && Date.now() - barPage.openedAt > 6000 && Date.now() - barPage.aliveAt > 6000;
+    if (key === barPage.key && !quiet) return;
+    await OBR.popover.open({
+      id: TURN_BAR_POPOVER,
+      url: `${BASE}turn-bar.html?size=${encodeURIComponent(settings.size)}`,
+      ...box,
+      anchorReference: "POSITION",
+      hidePaper: true,
+      disableClickAway: true,
+    });
+    barPage.key = key;
+    barPage.openedAt = Date.now();
+  }).catch(() => {});
+  return barPage.busy;
+}
+
 async function refresh() {
   if (client && client.connected && client.paired) {
     try {
@@ -110,6 +155,7 @@ async function refresh() {
     }
     state.checkedAt = new Date().toISOString();
   }
+  await shareTurnBar().catch(() => {});
   publish();
 }
 
@@ -132,6 +178,11 @@ function needTable() {
 channel.onmessage = async (event) => {
   const msg = event.data || {};
   if (msg.type === "get") publish();
+  if (msg.type === "turn-bar-alive") barPage.aliveAt = Date.now();
+  if (msg.type === "turn-bar-settings") {
+    await shareTurnBar().catch(() => {});
+    await placeTurnBar();
+  }
   if (!client) return;
   if (msg.type === "pair") {
     try {
@@ -147,6 +198,7 @@ channel.onmessage = async (event) => {
     client.forget();
     state.table = null;
     state.error = null;
+    await shareTurnBar().catch(() => {});
     publish();
   }
   if (msg.type === "hp") {
@@ -259,6 +311,9 @@ OBR.onReady(async () => {
     listenForDraws();
   }
   publish();
+  OBR.room.onMetadataChange(() => placeTurnBar());
+  setInterval(placeTurnBar, 3000);
+  placeTurnBar();
   let selection = "";
   OBR.player.onChange((player) => {
     if (player.role !== state.role) location.reload();
