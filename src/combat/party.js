@@ -23,7 +23,8 @@ function initiativeWriter(request) {
       await request("initiative", retry.body);
       retry = null;
     } catch (error) {
-      if (/revision|review the updated order|invalid|forbidden|rejected/i.test(error.message)) retry = null;
+      // The room keeps a refused command's answer, so sending the same ID again repeats the refusal.
+      if (/revision|review the updated order|invalid|forbidden|rejected|request failed|no longer open/i.test(error.message)) retry = null;
       throw error;
     }
   };
@@ -33,7 +34,8 @@ function initiativeWriter(request) {
   const root = document.getElementById("party-controls");
   if (!root) return;
   const url = document.body.dataset.partyUrl;
-  const panel = document.createElement("details");
+  // The DM dashboard shows the panel as one header row, which a <details> can't lay out as flex.
+  const panel = document.createElement(document.body.dataset.partyLobby === "true" ? "div" : "details");
   panel.className = "party-panel";
   const title = document.createElement("summary");
   title.textContent = "Party";
@@ -198,13 +200,17 @@ function initiativeWriter(request) {
         if (buff) {
           // R79: the caster's buff lands on this sheet as an effect with its stat changes.
           const mods = effectControls.fromWire(buff);
-          if (!mods) return false;
+          // R104: Invisibility arrives as a condition, so this sheet shows and shares it.
+          const condition = effectControls.buffCondition(buff.condition);
+          if (!mods && !condition) return false;
           const sender = (view?.members || []).find(member => member.member_id === offer.sender);
           const seconds = Number.isInteger(buff.seconds) && buff.seconds > 0 ? buff.seconds : null;
           progress.effects ||= [];
-          progress.effects.push({id: ++progress.sequence, name: offer.source, target: "owner", category: "effect",
-            kind: seconds ? "seconds" : "manual", remaining: seconds, mods, partyOffer: offer_id,
-            notes: effectControls.describeMods(mods) + (sender ? " · From " + sender.name : "")});
+          progress.effects.push({id: ++progress.sequence, name: condition ? effectControls.conditionName(condition) : offer.source, target: "owner",
+            category: condition ? "condition" : "effect", kind: seconds ? "seconds" : "manual", remaining: seconds,
+            ...(mods ? {mods} : {}), ...(condition ? {condition} : {}), partyOffer: offer_id,
+            notes: (condition ? effectControls.conditionNote(condition, mods) + " · " + offer.source : effectControls.describeMods(mods))
+              + (sender ? " · From " + sender.name : "")});
           previewEncounter.log(draft, "action", "Received " + offer.source + (sender ? " from " + sender.name : ""));
           return "applying " + offer.source;
         }
@@ -236,6 +242,7 @@ function initiativeWriter(request) {
   // would do to this sheet, short notices when an offer this sheet sent is answered, and the
   // automatic accepts with Undo. Session -> Party keeps the full list and attack grants.
   const HP_KINDS = ["healing", "temporary_hp", "damage"];
+  const ownSave = offer => typeof partyInitiative !== "undefined" && partyInitiative.ownSave?.(offer);
   const rail = hasSheet ? document.getElementById("party-offer-rail") : null;
   const answered = new Map();
   const notices = [];
@@ -308,7 +315,7 @@ function initiativeWriter(request) {
     }
     const incoming = state.ended ? [] : addressed.filter(offer => offer.recipient === state.self_id
       && HP_KINDS.includes(offer.effect.kind) && ["pending", "claimed"].includes(offer.status)
-      && !(sheetSettings.get("autoAcceptOffers") && offer.status === "pending" && !autoFailed.has(offer.offer_id)));
+      && !((sheetSettings.get("autoAcceptOffers") || ownSave(offer)) && offer.status === "pending" && !autoFailed.has(offer.offer_id)));
     const rests = state.ended ? [] : addressed.filter(offer => offer.recipient === state.self_id
       && offer.effect.kind === "rest" && ["pending", "claimed"].includes(offer.status));
     const current = previewEncounter.current();
@@ -430,7 +437,7 @@ function initiativeWriter(request) {
         const grant = offer.effect.kind === "grant" && offer.effect.amount;
         const buff = offer.effect.kind === "buff" && offer.effect.amount;
         const rest = offer.effect.kind === "rest" && offer.effect.amount;
-        const mechanics = rest ? (rest === "long" ? "Long rest" : "Short rest") : buff ? effectControls.describeMods(effectControls.fromWire(buff)) || "Buff" : grant ? `${grant.category} attack · ${grant.attack} to hit · ${grant.damage} damage · ${{short_rest: "ends on short or long rest", long_rest: "ends on long rest", source_ends: "ends with source"}[grant.end_rule]}` : `${offer.effect.amount} ${effect}`;
+        const mechanics = rest ? (rest === "long" ? "Long rest" : "Short rest") : buff ? effectControls.describeMods(effectControls.fromWire(buff)) || effectControls.conditionName(buff.condition) || "Buff" : grant ? `${grant.category} attack · ${grant.attack} to hit · ${grant.damage} damage · ${{short_rest: "ends on short or long rest", long_rest: "ends on long rest", source_ends: "ends with source"}[grant.end_rule]}` : `${offer.effect.amount} ${effect}`;
         heading.textContent = `${offer.source} · ${mechanics}${names} · ${offer.status[0].toUpperCase() + offer.status.slice(1)}`;
         row.append(heading);
         function action(label, work) {
@@ -490,10 +497,12 @@ function initiativeWriter(request) {
       // A buff from another player applies itself: there is nothing to choose (R79).
       const buff = !saved && !state.ended && addressed.find(offer => offer.recipient === state.self_id
         && offer.effect.kind === "buff" && offer.status === "pending");
-      const automatic = !saved && !buff && !state.ended && sheetSettings.get("autoAcceptOffers")
+      // R105: damage from a save the player answered on this sheet applies itself too.
+      const automatic = !saved && !buff && !state.ended
         && encounterTracker.hp(previewEncounter.current())
         && addressed.find(offer => offer.recipient === state.self_id && offer.status === "pending"
-          && HP_KINDS.includes(offer.effect.kind) && !autoFailed.has(offer.offer_id));
+          && HP_KINDS.includes(offer.effect.kind) && !autoFailed.has(offer.offer_id)
+          && (sheetSettings.get("autoAcceptOffers") || ownSave(offer)));
       if (buff) {
         setBusy(true);
         decide(state.room_id, buff, "apply").catch(error => { feedback.textContent = error.message; })
@@ -562,10 +571,10 @@ function initiativeWriter(request) {
   }
 
   let last = "";
-  function button(label, action, confirmText) {
+  function button(label, action, confirmText, parent = actions) {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = label;
-    actions.append(b);
+    parent.append(b);
     b.onclick = async () => {
       if (confirmText && !window.confirm(confirmText)) return;
       b.disabled = true;
@@ -574,11 +583,33 @@ function initiativeWriter(request) {
         if (action === "invite") {
           await navigator.clipboard.writeText(result.invite);
           feedback.textContent = "Invitation copied.";
+          if (!hasSheet) setTimeout(() => { if (feedback.textContent === "Invitation copied.") feedback.textContent = ""; }, 4000);
         } else feedback.textContent = "";
         await refresh();
       } catch (error) { feedback.textContent = error.message; }
       finally { b.disabled = false; }
     };
+  }
+  function roomMenu() {
+    const menu = document.createElement("details");
+    menu.className = "party-room-menu";
+    const summary = document.createElement("summary");
+    summary.textContent = "Room";
+    const list = document.createElement("div");
+    list.className = "party-room-list";
+    menu.append(summary, list);
+    actions.append(menu);
+    list.addEventListener("click", event => { if (event.target.closest("button")) menu.open = false; });
+    return list;
+  }
+  if (!hasSheet) {
+    document.addEventListener("click", event => {
+      for (const menu of actions.querySelectorAll(".party-room-menu[open]")) if (!menu.contains(event.target)) menu.open = false;
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      for (const menu of actions.querySelectorAll(".party-room-menu[open]")) { menu.open = false; menu.querySelector("summary").focus(); }
+    });
   }
   async function loadState() {
     try {
@@ -617,9 +648,11 @@ function initiativeWriter(request) {
       if (state.role === "guest") button("Leave party","leave","Leave this party?");
       else if (state.role === "host" || state.role === "dm") {
         if (state.open) button("Copy invite","invite");
-        button(state.open ? "Replace invite" : "Open invitations","rotate");
-        if (state.open) button("Close invitations","seal");
-        button("End room","end","End membership for everyone in this room?");
+        // The DM's header keeps one row (playtest 6): the rarer room controls fold into a Room menu.
+        const menu = hasSheet ? actions : roomMenu();
+        button(state.open ? "Replace invite" : "Open invitations","rotate",undefined,menu);
+        if (state.open) button("Close invitations","seal",undefined,menu);
+        button("End room","end","End membership for everyone in this room?",menu);
       }
     } catch {
       view = null;

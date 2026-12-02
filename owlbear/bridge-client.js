@@ -1,4 +1,4 @@
-// Connection to the Aurora DM helper through its bridge window (stage O1).
+// Connection to the Roundtable DM helper through its bridge window (stage O1).
 //
 // Chrome will not let an Owlbear extension iframe call 127.0.0.1 directly, so the DM opens
 // a small bridge window served by the helper. That window says hello to every frame in the
@@ -89,7 +89,7 @@ export class BridgeClient {
 
   request(action, payload = {}) {
     if (!this.connected) {
-      return Promise.reject(new Error("Open the bridge window from the Aurora panel."));
+      return Promise.reject(new Error("Open the bridge window from the Roundtable panel."));
     }
     const id = crypto.randomUUID();
     return new Promise((resolve, reject) => {
@@ -98,7 +98,7 @@ export class BridgeClient {
         this.windows = this.windows.filter((entry) => entry.win !== this.window);
         this.window = null;
         this.onChange("disconnected");
-        reject(new Error("The bridge window stopped answering. Open it again from the Aurora panel."));
+        reject(new Error("The bridge window stopped answering. Open it again from the Roundtable panel."));
       }, this.timeoutMs);
       this.pending.set(id, (msg) => {
         clearTimeout(timer);

@@ -259,6 +259,30 @@ fn table_view_shows_only_what_players_may_see() {
         )
         .unwrap();
     assert_eq!(player(&service)["hp_fraction"], 0.35);
+    assert!(player(&service).get("down").is_none());
+    // R104: a player at 0 HP is down on the map, dying or stable; their conditions show.
+    let down = |stable: bool, dead: bool| Publication::Vitals {
+        vitals: Vitals {
+            current_hp: Some(0),
+            max_hp: Some(20),
+            conditions: vec!["Prone".into(), "Invisible".into()],
+            death_saves: Some(DeathSaves {
+                stable,
+                dead,
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+    };
+    service.publish(PLAYER, room, down(false, false)).unwrap();
+    let row = player(&service);
+    assert_eq!(row["down"], true);
+    assert_eq!(row["stable"], false);
+    assert_eq!(row["conditions"], serde_json::json!(["Prone", "Invisible"]));
+    service.publish(PLAYER, room, down(true, false)).unwrap();
+    assert_eq!(player(&service)["stable"], true);
+    service.publish(PLAYER, room, down(false, true)).unwrap();
+    assert_eq!(player(&service)["dead"], true);
     service
         .publish(PLAYER, room, Publication::PartyNameOnly)
         .unwrap();
@@ -475,7 +499,7 @@ fn players_place_spell_templates_that_follow_their_casting() {
         &mut service,
         room,
         PLAYER,
-        json!({"kind":"place_template","template":{"id":guardians,"spell":"Spirit Guardians","shape":"emanation","size":15,"lasts":"concentration","focus":3,"colour":"#fab005","look":"radiant"}}),
+        json!({"kind":"place_template","template":{"id":guardians,"spell":"Spirit Guardians","shape":"emanation","size":15,"lasts":"concentration","focus":3,"colour":"#fab005","outline":"#26c6da","look":"radiant"}}),
     );
 
     // Bad shapes and sizes are refused.
@@ -485,6 +509,7 @@ fn players_place_spell_templates_that_follow_their_casting() {
         json!({"kind":"place_template","template":{"id":Uuid::new_v4(),"spell":"","shape":"cone","size":15,"lasts":"turn"}}),
         json!({"kind":"place_template","template":{"id":Uuid::new_v4(),"spell":"X","shape":"cone","size":15,"lasts":"turn","aim":Uuid::new_v4()}}),
         json!({"kind":"place_template","template":{"id":Uuid::new_v4(),"spell":"X","shape":"cone","size":15,"lasts":"turn","colour":"orange"}}),
+        json!({"kind":"place_template","template":{"id":Uuid::new_v4(),"spell":"X","shape":"cone","size":15,"lasts":"turn","outline":"teal"}}),
         json!({"kind":"place_template","template":{"id":Uuid::new_v4(),"spell":"X","shape":"cone","size":15,"lasts":"turn","look":"Fire Ball"}}),
     ] {
         assert!(try_edit(&mut service, room, PLAYER, bad).is_err());
@@ -512,6 +537,9 @@ fn players_place_spell_templates_that_follow_their_casting() {
         .find(|t| t["id"] == json!(guardians))
         .unwrap();
     assert_eq!(aura["colour"], "#fab005");
+    // The caster's chosen outline colour (R103) reaches it too; without one the extension picks.
+    assert_eq!(aura["outline"], "#26c6da");
+    assert!(cone.get("outline").is_none());
     // So does its look, which picks the texture.
     assert_eq!(aura["look"], "radiant");
     assert!(cone.get("look").is_none());

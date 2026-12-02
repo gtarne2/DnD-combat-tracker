@@ -10,7 +10,7 @@ module.exports = async function reviewEditions({launch,pageFor,open,api,distribu
       bite:/5 \(1d6 \+ 2\).*Medium or smaller creature, it has the Prone condition/}
   ];
   assert.deepEqual(distribution,[
-    "Roundtable 5e Tracker.exe","SRD-5.1-NOTICES.txt","SRD-5.2.1-NOTICES.txt","aurora-party.exe","combat-sheet.exe"
+    "LICENSE.txt","Roundtable 5e Tracker.exe","SRD-5.1-NOTICES.txt","SRD-5.2.1-NOTICES.txt","THIRD-PARTY-NOTICES.txt","aurora-party.exe","combat-sheet.exe"
   ]);
   for (const edition of editions) {
     edition.id = "srd-" + edition.version + "-monsters";

@@ -27,7 +27,7 @@ function render(state) {
   lastState = state;
   const found = row && state.table?.encounter.rows.find((r) => r.id === row);
   if (!found) {
-    $("summary").textContent = !state.table ? "Link the tracker from the Aurora toolbar button first."
+    $("summary").textContent = !state.table ? "Link the tracker from the Roundtable toolbar button first."
       : embedded ? "Select one linked token." : "That row is no longer in the encounter.";
     setButtons(true);
     return;

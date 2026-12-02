@@ -11,6 +11,7 @@
       <button>Join encounter</button>
     </form>
   </div>
+  <div id="party-saves" class="party-calls party-saves" hidden aria-label="Saving throws to make" aria-live="polite"></div>
   <div id="party-calls" class="party-calls" hidden aria-label="Reaction calls from the DM" aria-live="polite"></div>
   <div id="party-templates" class="party-templates" hidden aria-label="Your spell templates and saves sent to the DM"></div>
   <section id="party-recap" class="party-recap" hidden aria-labelledby="party-recap-title">
@@ -26,10 +27,8 @@
       <button type="button" id="next-turn">Next Turn</button>
       <button type="button" id="end-my-turn" hidden>End Turn</button>
       <button type="button" id="start-encounter" hidden>Start Encounter</button>
-      <button type="button" id="undo-turn" disabled>Undo</button>
     </div>
     <details class="encounter-extras"><summary>More</summary><div class="focus-form"><button type="button" data-dialog="encounter-library">Rosters and archive</button><button type="button" data-dialog="encounter-activity">Activity</button></div></details>
-    <span id="undo-label" hidden></span>
     <span id="encounter-storage"></span>
   </div>
   <p id="last-attack" hidden></p>

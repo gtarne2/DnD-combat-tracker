@@ -4064,6 +4064,25 @@
    "save": 1,
    "seconds": 3600,
    "targets": 1
+  },
+  {
+   "name": "Invisibility",
+   "sources": [
+    "PHB",
+    "XPHB"
+   ],
+   "condition": "invisible",
+   "targets": 1,
+   "per_slot": 1
+  },
+  {
+   "name": "Greater Invisibility",
+   "sources": [
+    "PHB",
+    "XPHB"
+   ],
+   "condition": "invisible",
+   "targets": 1
   }
  ],
  "spell_summons": [

@@ -20,9 +20,30 @@
     <p class="settings-hint">At 0 HP the HP card shows a Roll button. When off, type the d20 you rolled, or click Success or Failure.</p>
   </fieldset>
   <fieldset class="settings-group">
+    <legend>Map</legend>
+    <label class="settings-choice">Spell area outline on the Owlbear map
+      <span class="outline-pick"><span class="outline-swatch" aria-hidden="true"></span><select data-sheet-choice="templateOutline">
+        <option value="">Automatic</option>
+        <option value="#e53935">Red</option>
+        <option value="#ec407a">Pink</option>
+        <option value="#ab47bc">Purple</option>
+        <option value="#5c6bc0">Indigo</option>
+        <option value="#42a5f5">Blue</option>
+        <option value="#26c6da">Teal</option>
+        <option value="#66bb6a">Green</option>
+        <option value="#eceff1">White</option>
+      </select></span></label>
+    <p class="settings-hint">The outline that marks your templates as yours. Yellow and orange are left out so it never looks like the gold current-turn ring. The fill keeps each spell's own colour.</p>
+  </fieldset>
+  <fieldset class="settings-group">
     <legend>Party offers</legend>
     <label><input type="checkbox" data-sheet-setting="autoAcceptOffers"> Accept damage and healing from the party automatically</label>
     <p class="settings-hint">Damage from the DM, and healing or temporary HP from other players, apply as soon as they arrive, with Undo on the encounter rail. Attack grants still ask.</p>
   </fieldset>
   <p id="sheet-settings-status" class="focus-feedback" role="status"></p>
+  <fieldset class="settings-group settings-about">
+    <legend>About</legend>
+    <p class="settings-note">Roundtable: 5e Tracker is an unofficial fan tool. It is not affiliated with, endorsed or sponsored by Wizards of the Coast, or by the makers of Aurora or Owlbear Rodeo.</p>
+    <p class="settings-note">Icons by Lorc and Delapouite from <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>. Other licenses are listed in THIRD-PARTY-NOTICES.txt beside the app.</p>
+  </fieldset>
 </dialog>

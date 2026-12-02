@@ -329,6 +329,20 @@ impl RoomService {
                         (f64::from(current.min(max)) / f64::from(max) * 20.0).round() / 20.0;
                     row["hp_fraction"] = serde_json::json!(fraction);
                 }
+                if let Some(vitals) = vitals {
+                    // R104: a player at 0 HP is down on the map, dying until stable or dead.
+                    if vitals.current_hp == Some(0) {
+                        let saves = vitals.death_saves.clone().unwrap_or_default();
+                        row["down"] = serde_json::json!(true);
+                        row["stable"] = serde_json::json!(saves.stable && !saves.dead);
+                        row["dead"] = serde_json::json!(saves.dead);
+                    }
+                    // R104: the conditions the sheet shows, as token badges. Invisibility cast on
+                    // a player reaches their sheet as an Invisible condition, so it shows here.
+                    if !vitals.conditions.is_empty() {
+                        row["conditions"] = serde_json::json!(vitals.conditions);
+                    }
+                }
             }
         }
         Ok(serde_json::json!({"room_id": room_id, "encounter": encounter}))

@@ -757,6 +757,25 @@
    "save": 1,
    "seconds": 3600,
    "targets": 1
+  },
+  {
+   "name": "Invisibility",
+   "sources": [
+    "PHB",
+    "XPHB"
+   ],
+   "condition": "invisible",
+   "targets": 1,
+   "per_slot": 1
+  },
+  {
+   "name": "Greater Invisibility",
+   "sources": [
+    "PHB",
+    "XPHB"
+   ],
+   "condition": "invisible",
+   "targets": 1
   }
  ],
  "spell_summons_about": "Summon spells such as Summon Beast (R82): the spirit's AC, HP and attack numbers by slot level, names only, never rules text. Used only for a spell the player imported from a listed book. Built once from 5etools-src data/bestiary (summonedBySpell records) and checked by hand.",

@@ -619,3 +619,102 @@ fn temporary_hp_offers_join_the_fight_log() {
         && e["by"]["name"] == "Lark"));
     let _ = &t.lark_member;
 }
+
+/// Ending a fight and pressing Start again begins a new fight: round 1 from the top of the
+/// order and an empty log, so the next recap starts fresh.
+#[test]
+fn starting_after_an_ended_fight_starts_fresh() {
+    let mut t = table();
+    edit(
+        &mut t.service,
+        t.room,
+        PLAYER,
+        json!({"kind":"cast","spell":"Bless"}),
+    );
+    edit(&mut t.service, t.room, HOST, json!({"kind":"next"}));
+    edit(&mut t.service, t.room, HOST, json!({"kind":"next"}));
+    edit(&mut t.service, t.room, HOST, json!({"kind":"next"}));
+    edit(&mut t.service, t.room, HOST, json!({"kind":"next"}));
+    let before = view(&t.service, t.room, HOST);
+    assert_eq!(before["round"], 2);
+    edit(&mut t.service, t.room, HOST, json!({"kind":"end"}));
+    // The recap of the ended fight is still there until the next one starts.
+    assert!(
+        view(&t.service, t.room, HOST)["log"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["kind"] == "spell")
+    );
+    edit(&mut t.service, t.room, HOST, json!({"kind":"start"}));
+    let after = view(&t.service, t.room, HOST);
+    assert_eq!(after["log"], json!([]));
+    assert_eq!(after["round"], 1);
+    assert_eq!(after["current"], t.lark, "the top of the order goes first");
+    // Ending and starting once more still starts fresh.
+    edit(
+        &mut t.service,
+        t.room,
+        PLAYER,
+        json!({"kind":"cast","spell":"Shield"}),
+    );
+    edit(&mut t.service, t.room, HOST, json!({"kind":"end"}));
+    edit(&mut t.service, t.room, HOST, json!({"kind":"start"}));
+    assert_eq!(view(&t.service, t.room, HOST)["log"], json!([]));
+}
+
+/// A player's area can't name a hidden enemy, so the DM may add hidden enemies when applying it.
+/// The caster's view of the outcome leaves them out; rows that aren't hidden still can't be added.
+#[test]
+fn the_dm_can_add_hidden_enemies_to_a_players_area() {
+    let mut t = table();
+    let wren = view(&t.service, t.room, HOST)["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["name"] == "Wren")
+        .unwrap()["id"]
+        .clone();
+    let request = Uuid::new_v4();
+    edit(
+        &mut t.service,
+        t.room,
+        PLAYER,
+        json!({"kind":"send_spell","request":{"id":request,"spell":"Fireball","amount":20,"targets":[wren],"damage_type":"fire","save":{"ability":"dexterity","dc":15,"on_success":"half"}}}),
+    );
+    // Lark is not hidden and was not targeted, so the DM can't slip Lark in.
+    assert!(
+        try_edit(
+            &mut t.service,
+            t.room,
+            HOST,
+            json!({"kind":"apply_area","id":request,"results":[{"row":wren,"amount":10,"save":"succeeded"},{"row":t.lark,"amount":20,"save":"failed"}]}),
+        )
+        .is_err()
+    );
+    let hp = |t: &Table| -> u64 {
+        view(&t.service, t.room, HOST)["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == t.wolves[0])
+            .unwrap()["enemy"]["hp"]
+            .as_u64()
+            .unwrap()
+    };
+    let before = hp(&t);
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"apply_area","id":request,"results":[{"row":wren,"amount":10,"save":"succeeded"},{"row":t.wolves[0],"amount":5,"save":"failed"}]}),
+    );
+    assert_eq!(hp(&t), before.saturating_sub(5));
+    // The DM sees both results; Lark sees only Wren's.
+    let dm = view(&t.service, t.room, HOST);
+    assert_eq!(dm["areas"][0]["results"].as_array().unwrap().len(), 2);
+    let lark = view(&t.service, t.room, PLAYER);
+    let results = lark["areas"][0]["results"].as_array().unwrap();
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0]["row"], wren);
+}

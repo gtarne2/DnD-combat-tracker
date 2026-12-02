@@ -6,7 +6,7 @@ module.exports = async function reviewBundledPack({launch,pageFor,open,api,distr
   const packId = "srd-5.1-monsters";
   const wolfId = "ID_SRD51_MONSTER_WOLF";
   const notices = "SRD-5.1-NOTICES.txt";
-  assert.deepEqual(distribution,["Roundtable 5e Tracker.exe",notices,"SRD-5.2.1-NOTICES.txt","aurora-party.exe","combat-sheet.exe"]);
+  assert.deepEqual(distribution,["LICENSE.txt","Roundtable 5e Tracker.exe",notices,"SRD-5.2.1-NOTICES.txt","THIRD-PARTY-NOTICES.txt","aurora-party.exe","combat-sheet.exe"]);
   const shippedNotice = fs.readFileSync(path.join(pkg,notices),"utf8");
   const published = require("../content/monster-packs/srd-5.1-monsters.json");
   assert.ok(shippedNotice.includes(published.info.attribution));
