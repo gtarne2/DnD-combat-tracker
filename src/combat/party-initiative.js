@@ -287,8 +287,11 @@ const partyInitiative = (() => {
     return pattern && !sheetNames().some(name => pattern.test(name)) ? "no_reaction" : null;
   }
   const autoPassed = new Set();
+  // Calls this sheet has answered (or is answering) whose answer the room's view may not show
+  // yet. Spending a reaction on an answered call must not make the sheet pass on it as well.
+  const answeredHere = new Set();
   async function autoPass(call, reason) {
-    if (autoPassed.has(call.id)) return;
+    if (autoPassed.has(call.id) || answeredHere.has(call.id)) return;
     autoPassed.add(call.id);
     try { await templateEdit({kind: "answer_call", id: call.id, answer: {reacted: false, note: "", unable: reason}}); }
     catch (error) { autoPassed.delete(call.id); railError(error.message); }
@@ -299,7 +302,7 @@ const partyInitiative = (() => {
     const encounter = previewEncounter.current();
     const used = actionEconomy.tracking(encounter, "owner") ? actionEconomy.reason(encounter, "owner", "reaction", true) : "";
     const all = board() ? state.combat.calls || [] : [];
-    for (const call of all) if (!call.answer) { const reason = unable(call, used); if (reason) autoPass(call, reason); }
+    for (const call of all) if (!call.answer && !answeredHere.has(call.id)) { const reason = unable(call, used); if (reason) autoPass(call, reason); }
     const calls = all.filter(call => !(call.answer ? call.answer.unable : autoPassed.has(call.id)));
     const options = reactionOptions();
     const key = JSON.stringify([calls, options, used, callBusy]);
@@ -307,6 +310,7 @@ const partyInitiative = (() => {
     callsKey = key;
     for (const id of callChoices.keys()) if (!calls.some(call => call.id === id)) callChoices.delete(id);
     for (const id of autoPassed) if (!all.some(call => call.id === id)) autoPassed.delete(id);
+    for (const id of answeredHere) if (!all.some(call => call.id === id)) answeredHere.delete(id);
     host.hidden = !calls.length;
     host.replaceChildren(...calls.map(call => {
       const card = document.createElement("form");
@@ -336,8 +340,10 @@ const partyInitiative = (() => {
         if (callBusy) return;
         callBusy = true;
         callsKey = null;
+        answeredHere.add(call.id);
         try {
-          await templateEdit({kind: "answer_call", id: call.id, answer: {reacted, note: reacted && select.value !== OTHER ? select.value : ""}});
+          try { await templateEdit({kind: "answer_call", id: call.id, answer: {reacted, note: reacted && select.value !== OTHER ? select.value : ""}}); }
+          catch (error) { answeredHere.delete(call.id); throw error; }
           if (reacted && select.value === OPPORTUNITY)
             await previewEncounter.transact(draft => actionEconomy.spend(draft, "owner", "reaction", true) && "an opportunity attack");
         } catch (error) { railError(error.message); }

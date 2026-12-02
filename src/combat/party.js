@@ -23,7 +23,8 @@ function initiativeWriter(request) {
       await request("initiative", retry.body);
       retry = null;
     } catch (error) {
-      if (/revision|review the updated order|invalid|forbidden|rejected/i.test(error.message)) retry = null;
+      // The room keeps a refused command's answer, so sending the same ID again repeats the refusal.
+      if (/revision|review the updated order|invalid|forbidden|rejected|request failed|no longer open/i.test(error.message)) retry = null;
       throw error;
     }
   };

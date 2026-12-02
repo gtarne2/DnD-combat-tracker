@@ -526,6 +526,10 @@ article p { white-space: pre-line; overflow-wrap: anywhere; margin: 4px 0; color
 .dm-area td input { width: 5em; }
 .dm-area-note { color: var(--faint); font-size: 11px; }
 .dm-area-actions { display: flex; gap: 6px; margin-top: 6px; }
+.dm-area-hidden { margin-top: 6px; font-size: 12px; }
+.dm-area-hidden summary { cursor: pointer; color: var(--faint); }
+.dm-area-hidden-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 2px; }
+.dm-area-hidden-list label { display: inline-flex; align-items: center; gap: 4px; }
 button.dm-pill { cursor: pointer; font-family: inherit; line-height: 1.5; }
 button.dm-pill:hover:not(:disabled) { filter: brightness(1.25); }
 .dm-quick-hp { display: flex; gap: 6px; align-items: center; margin: 8px 0 4px; }

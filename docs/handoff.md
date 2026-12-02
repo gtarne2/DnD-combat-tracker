@@ -60,6 +60,16 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 | Validation | Linux cloud: `cargo test --locked` all passed (new down/stable checks in `owlbear_link`, Invisible buff wire in `party_room`). `node tests/owlbear-tokens.cjs` passed (rewritten portrait, art and condition checks; new name label, stacking and veil checks). `AURORA_TEST_IMPORTER=target/debug/combat-sheet node tests/stat-buffs.cjs` passed with a new Invisibility step. |
 | Not verified | Real Owlbear: that `uploadImages` accepts the portrait and the picker finds it by name; the name label's size and position on the token edge; that labels on the Text layer show to players and follow hidden tokens; badge colours on real maps. If a label looks wrong, `labelMetrics` in `tokens.js` holds the sizes. The context-menu embed's height (160 px) and the label wrap width. Invisibility on a companion stays on the caster's sheet only. |
 
+## Playtest 6 combat fixes handoff (R64, R82, R86 updates)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-01 on `claude/project-thread-vhcnxm`, from `dev` at `e2bb9aa`. From Grant's playtest 6 list: reactions all said "Party request failed", the recap kept the last fight's stats, and the DM could not hit a hidden enemy with a player's AoE. Other playtest 6 items (Owlbear tokens, layout) are in other branches. |
+| Completed | Reactions: reproduced in the Linux harness. Reacting with an opportunity attack spent the reaction before the room's view showed the answer, so the sheet also auto-passed the same call and the room refused it. `answeredHere` in `src/combat/party-initiative.js` stops that; `initiativeWriter` in `src/combat/party.js` no longer reuses a refused command ID. Recap: `Fight.ended` (set by End, cleared by New/Load/Import) makes the next Start a new fight: round 1, top of the order, empty log (`src/party/initiative.rs`). Hidden AoE: `apply_area` accepts hidden enemies beyond the caster's targets; the caster's view drops them from results; the DM's area card has a "Hidden creatures in it?" list, map-inside ones first (`launcher/dm-initiative.js`, `.dm-area-hidden` CSS). |
+| Validation | Linux cloud: `cargo test --locked` all passed, with new `starting_after_an_ended_fight_starts_fresh` and `the_dm_can_add_hidden_enemies_to_a_players_area` in `tests/table_tools.rs`. Harness demos (project files `playtest6-combat/`): three reaction calls in one turn answer with no error (before the fix: two 409s and "Party request failed"); a hidden wolf ticked into Lark's Fireball took the damage and Lark's view showed only Lark's result. |
+| Not verified | Two real PCs. Resuming a fight after an accidental End is no longer possible; Start begins a new one. |
+| Next action | Grant retests reactions and back-to-back encounters with the zip. |
+
 ## Owlbear token menu and markers handoff (R98)
 
 | Field | Record |
