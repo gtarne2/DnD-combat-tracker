@@ -379,20 +379,26 @@
 <!-- R105: one damage roll for several creatures. It queues into "Area spells to resolve", where saves and defenses are settled. -->
 <dialog id="dm-group" aria-labelledby="dm-group-title"><form id="dm-group-form">
   <h2 id="dm-group-title"><span class="icon ri" data-icon="fire" aria-hidden="true"></span>Damage several</h2>
-  <p class="dm-custom-hint">One roll for everyone ticked. Each creature's save, resistances and immunities are worked out before anything is applied.</p>
+  <label>Who's using it <select name="by"></select></label>
+  <label class="dm-group-use">Use <select name="use"></select></label>
+  <p class="dm-group-summary" id="dm-group-summary"></p>
   <fieldset class="dm-group-targets"><legend>Who it hits</legend>
-    <div class="dm-group-quick"><button type="button" id="dm-group-enemies">All enemies</button><button type="button" id="dm-group-none">None</button></div>
+    <div class="dm-group-quick"><button type="button" id="dm-group-enemies">All enemies</button><button type="button" id="dm-group-players">All players</button><button type="button" id="dm-group-none">None</button></div>
     <div id="dm-group-list" class="dm-group-list"></div>
   </fieldset>
-  <label class="dm-group-what">What it is <input name="label" maxlength="80" autocomplete="off" placeholder="Fireball"></label>
-  <label>Damage <input name="amount" required autocomplete="off" placeholder="28 or 8d6" title="A number, or dice such as 8d6 or 2d10+4 to roll it here"></label>
-  <label>Type <select name="type"></select></label>
-  <label>Save <select name="ability"><option value="">No save</option><option value="strength">Strength</option><option value="dexterity">Dexterity</option><option value="constitution">Constitution</option><option value="intelligence">Intelligence</option><option value="wisdom">Wisdom</option><option value="charisma">Charisma</option></select></label>
-  <label class="dm-group-save">DC <input type="number" name="dc" min="1" max="40" placeholder="15"></label>
-  <label class="dm-group-save">On a success <select name="success"><option value="half">Half damage</option><option value="none">No damage</option></select></label>
-  <label>Credit to <select name="by"></select></label>
-  <label class="dm-check dm-group-magic"><input type="checkbox" name="nonmagical"> Not magical</label>
-  <div class="dm-dialog-actions"><button class="dm-primary"><span class="icon ri" data-icon="fire" aria-hidden="true"></span><span>Roll saves and review</span></button><button type="button" data-close>Cancel</button></div>
+  <details id="dm-group-details" class="dm-group-details"><summary>Damage details</summary>
+    <div class="dm-group-fields">
+      <label class="dm-group-what">What it is <input name="label" maxlength="80" autocomplete="off" placeholder="Fireball"></label>
+      <label>Damage <input name="amount" required autocomplete="off" placeholder="28 or 8d6" title="A number, or dice such as 8d6 or 2d10+4 to roll it here"></label>
+      <label>Type <select name="type"></select></label>
+      <label>Save <select name="ability"><option value="">No save</option><option value="strength">Strength</option><option value="dexterity">Dexterity</option><option value="constitution">Constitution</option><option value="intelligence">Intelligence</option><option value="wisdom">Wisdom</option><option value="charisma">Charisma</option></select></label>
+      <label class="dm-group-save">DC <input type="number" name="dc" min="1" max="40" placeholder="15"></label>
+      <label class="dm-group-save">On a success <select name="success"><option value="half">Half damage</option><option value="none">No damage</option></select></label>
+      <label class="dm-check dm-group-magic"><input type="checkbox" name="nonmagical"> Not magical</label>
+    </div>
+  </details>
+  <p class="dm-custom-hint">Players roll their own saves on their sheets and take the damage there. Enemies' saves, resistances and immunities are worked out for you to check before Apply.</p>
+  <div class="dm-dialog-actions"><button class="dm-primary"><span class="icon ri" data-icon="fire" aria-hidden="true"></span><span>Send</span></button><button type="button" data-close>Cancel</button></div>
   <p role="status"></p>
 </form></dialog>
 <dialog id="dm-inspector" class="dm-wide-dialog" aria-labelledby="dm-inspector-title">

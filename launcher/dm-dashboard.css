@@ -744,16 +744,21 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .dm-ticked span { margin-right: auto; font-weight: 650; color: var(--gold); }
 .dm-ticked button { padding: 6px 12px; font-size: 13px; }
 #dm-group { width: min(640px, calc(100vw - 32px)); }
-#dm-group-form { display: grid; gap: 12px; padding: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#dm-group-form > h2, #dm-group-form > .dm-custom-hint, #dm-group-form > fieldset, #dm-group-form > .dm-group-what,
-#dm-group-form > .dm-dialog-actions, #dm-group-form > [role=status] { grid-column: 1 / -1; }
+#dm-group-form { display: grid; gap: 12px; padding: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#dm-group-form > :not(label) { grid-column: 1 / -1; }
 #dm-group-form h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
-#dm-group-form .dm-custom-hint { margin: -4px 0 0; color: var(--muted); font-size: 13px; }
+#dm-group-form .dm-custom-hint { margin: 0; color: var(--muted); font-size: 12.5px; }
 #dm-group-form label { display: grid; gap: 4px; font-size: 13px; }
-#dm-group-form > label > input:not([type=checkbox]), #dm-group-form > label > select { width: 100%; min-width: 0; box-sizing: border-box; }
+#dm-group-form label > input:not([type=checkbox]), #dm-group-form label > select { width: 100%; min-width: 0; box-sizing: border-box; }
 #dm-group-form .dm-check { display: flex; align-items: center; gap: 8px; align-self: end; padding-bottom: 6px; }
 #dm-group-form .dm-dialog-actions { margin-top: 0; }
 #dm-group-form [hidden] { display: none; }
+.dm-group-summary { margin: -4px 0 0; color: var(--gold); font-weight: 650; }
+.dm-group-summary:empty { display: none; }
+.dm-group-details { border: 1px solid var(--line-soft); border-radius: var(--round); padding: 6px 12px; }
+.dm-group-details summary { color: var(--muted); cursor: pointer; }
+.dm-group-fields { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px 0 6px; }
+.dm-group-fields .dm-group-what { grid-column: 1 / -1; }
 .dm-group-targets { margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line-soft); border-radius: var(--round); background: var(--well); }
 .dm-group-targets legend { padding: 0 6px; color: var(--gold); font-weight: 650; }
 .dm-group-quick { display: flex; gap: 6px; margin-bottom: 8px; }
@@ -761,3 +766,5 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .dm-group-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; max-height: 40vh; overflow-y: auto; }
 #dm-group-form .dm-group-list label { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 3px 0; }
 .dm-group-list small { color: var(--faint); }
+.dm-area-waiting { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; }
+.dm-area-done td { color: var(--muted); }

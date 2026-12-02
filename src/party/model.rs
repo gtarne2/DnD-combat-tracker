@@ -411,15 +411,21 @@ impl Room {
                     }
                     return self.edit_window(id, cmd, action_id, strike_id, edit);
                 }
-                if let Edit::ApplyArea {
-                    id: area,
-                    ref results,
-                } = cmd.edit
+                if let Edit::ApplyArea { id: area, .. } | Edit::AnswerSave { id: area, .. } =
+                    cmd.edit
                 {
-                    if !dm {
-                        return Err(Rejection::Forbidden);
-                    }
-                    let offers = self.fight.apply_area(cmd, area, results)?;
+                    let offers = match &cmd.edit {
+                        Edit::ApplyArea { results, .. } if dm => {
+                            self.fight.apply_area(cmd, area, results)?
+                        }
+                        // R105: a player's own save. The offer comes from the DM, as for an
+                        // area the DM applies.
+                        Edit::AnswerSave {
+                            outcome, amount, ..
+                        } if !dm => self.fight.answer_save(cmd, id, area, outcome, *amount)?,
+                        _ => return Err(Rejection::Forbidden),
+                    };
+                    let sender = self.identity(Principal::LocalHost)?;
                     for (member, amount, source) in offers {
                         let source: String = source.chars().take(120).collect();
                         // One offer per area and player, so a replay cannot send it twice.
@@ -429,7 +435,7 @@ impl Room {
                         };
                         // A player who left still has a row until the DM removes it; skip them.
                         if let Ok(sent) =
-                            self.send(id, member, action_id, &source, Effect::Damage(amount))
+                            self.send(sender, member, action_id, &source, Effect::Damage(amount))
                         {
                             change.deliveries.extend(sent.deliveries);
                         }

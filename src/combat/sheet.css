@@ -1200,3 +1200,8 @@ h1, h2, h3 { text-wrap: balance; }
 /* R102: the player who is up next. */
 #combat-turn-order li[data-next] { box-shadow: inset 3px 0 color-mix(in srgb, var(--gold) 45%, transparent); }
 #combat-turn-order li[data-next] .initiative-name::after { content: " · next"; color: var(--muted, #a9a39a); font-size: .85em; }
+/* R105: a save to make against area damage, answered on the sheet. */
+.party-save { border-left-color: #e07a4f; }
+.party-save strong { flex: 1 1 100%; }
+.party-save label { display: inline-flex; align-items: center; gap: 6px; font-size: .9em; }
+.party-save input[type=number] { width: 7ch; }

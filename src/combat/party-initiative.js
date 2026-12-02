@@ -197,6 +197,7 @@ const partyInitiative = (() => {
       if (after === (align ? saved - 1 : saved)) await dropLeftover();
       if (panel.hidden) return;
       renderCalls(state);
+      renderSaves(state);
       renderRecap(state);
       await syncTemplates(state);
       const mine = state.combat.rows.find(row => row.key === "owner");
@@ -348,6 +349,96 @@ const partyInitiative = (() => {
       const label = document.createElement("label");
       label.append("Use ", select);
       card.append(label, react, pass, note);
+      return card;
+    }));
+  }
+  // R105: saves this player makes against the DM's or another player's area damage. The player
+  // rolls (at the table, or here with Roll it for me) and answers; the damage then comes back
+  // as an offer that this sheet applies by itself, without the DM.
+  const OWN_SAVES = "aurora-party-own-saves";
+  let ownSaves = [];
+  try { ownSaves = JSON.parse(localStorage.getItem(OWN_SAVES) || "[]"); } catch {}
+  const SAVE_KEYS = {strength:"str", dexterity:"dex", constitution:"con", intelligence:"int", wisdom:"wis", charisma:"cha"};
+  const saveTitle = ability => ability.charAt(0).toUpperCase() + ability.slice(1);
+  // The room names the damage offer for an area after the area and the player (both IDs XORed).
+  function xorId(a, b) {
+    const x = String(a).replace(/-/g, ""), y = String(b).replace(/-/g, "");
+    if (x.length !== 32 || y.length !== 32) return null;
+    let hex = "";
+    for (let i = 0; i < 32; i++) hex += (parseInt(x[i], 16) ^ parseInt(y[i], 16)).toString(16);
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+  }
+  function ownSave(offer) {
+    if (!view?.self_id || offer?.effect?.kind !== "damage") return false;
+    return ownSaves.some(area => xorId(area, view.self_id) === offer.action_id);
+  }
+  const saveDrafts = new Map();
+  let savesKey, saveBusy = false;
+  function renderSaves(state) {
+    const host = document.getElementById("party-saves");
+    if (!host) return;
+    const calls = board() ? state.combat.save_calls || [] : [];
+    const key = JSON.stringify([calls, saveBusy, [...saveDrafts]]);
+    if (key === savesKey) return;
+    savesKey = key;
+    for (const id of saveDrafts.keys()) if (!calls.some(call => call.id === id)) saveDrafts.delete(id);
+    host.hidden = !calls.length;
+    host.replaceChildren(...calls.map(call => {
+      const card = document.createElement("form");
+      card.className = "focus-form party-card party-call party-save";
+      const save = call.save;
+      const half = save.on_success === "half" ? Math.floor(call.amount / 2) : 0;
+      const type = call.damage_type ? " " + call.damage_type : "";
+      const heading = document.createElement("strong");
+      heading.textContent = (call.source ? call.source + ": " : "") + call.spell + ". " + saveTitle(save.ability) + " save, DC " + save.dc + ".";
+      card.append(heading);
+      if (call.answer) {
+        card.append(" " + (call.answer.save === "succeeded" ? "You saved" : "You failed") + (call.answer.amount ? " and take " + call.answer.amount + type + " damage." : " and take no damage."));
+        return card;
+      }
+      const stakes = document.createElement("small");
+      stakes.textContent = "Fail: " + call.amount + type + " damage · Success: " + (half ? half + type + " damage" : "no damage");
+      const draft = saveDrafts.get(call.id) || {};
+      let bonus = null;
+      try { bonus = statEffects.shared(previewEncounter.current(), SAVE_KEYS[save.ability]); } catch {}
+      const rolled = document.createElement("small");
+      if (draft.roll) rolled.textContent = "You rolled " + draft.roll.d20 + (draft.roll.bonus >= 0 ? " + " : " − ") + Math.abs(draft.roll.bonus) + " = " + (draft.roll.d20 + draft.roll.bonus) + ".";
+      const other = Object.assign(document.createElement("input"), {type: "number", min: 0, max: 100000, placeholder: "", value: draft.amount ?? ""});
+      other.setAttribute("aria-label", "Damage you take, if not the usual amount");
+      other.title = "For Evasion, a resistance or anything else that changes what you take";
+      other.oninput = () => { draft.amount = other.value; saveDrafts.set(call.id, draft); };
+      const send = async outcome => {
+        if (saveBusy) return;
+        const typed = other.value.trim();
+        const amount = typed === "" ? (outcome === "failed" ? call.amount : half) : Math.max(0, Math.min(100000, Math.floor(Number(typed)) || 0));
+        saveBusy = true;
+        savesKey = null;
+        ownSaves = [...ownSaves.filter(id => id !== call.id), call.id].slice(-50);
+        try { localStorage.setItem(OWN_SAVES, JSON.stringify(ownSaves)); } catch {}
+        try { await templateEdit({kind: "answer_save", id: call.id, outcome, amount}); }
+        catch (error) { railError(error.message); }
+        finally { saveBusy = false; savesKey = null; renderSaves(view); }
+      };
+      const passed = Object.assign(document.createElement("button"), {type: "button", textContent: "I passed", disabled: saveBusy});
+      const failed = Object.assign(document.createElement("button"), {type: "button", textContent: "I failed", disabled: saveBusy});
+      passed.onclick = () => send("succeeded");
+      failed.onclick = () => send("failed");
+      card.onsubmit = event => event.preventDefault();
+      const label = document.createElement("label");
+      label.append("Other amount ", other);
+      card.append(stakes, passed, failed);
+      if (Number.isInteger(bonus)) {
+        const roll = Object.assign(document.createElement("button"), {type: "button", className: "quiet-button", disabled: saveBusy,
+          textContent: "Roll it for me (" + (bonus >= 0 ? "+" : "−") + Math.abs(bonus) + ")"});
+        roll.onclick = () => {
+          const d20 = Math.floor(Math.random() * 20) + 1;
+          saveDrafts.set(call.id, {...draft, roll: {d20, bonus}});
+          send(d20 + bonus >= save.dc ? "succeeded" : "failed");
+        };
+        card.append(roll);
+      }
+      card.append(label);
+      if (draft.roll) card.append(rolled);
       return card;
     }));
   }
@@ -703,5 +794,5 @@ const partyInitiative = (() => {
     return (view.members || []).filter(member => member.member_id !== view.self_id && member.member_id !== view.dm_id)
       .map(member => member.name);
   }
-  return {rows, setup, release, remember, board, players: companionsAtTable, templates};
+  return {rows, setup, release, remember, board, players: companionsAtTable, templates, ownSave};
 })();

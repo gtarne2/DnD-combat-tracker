@@ -236,6 +236,7 @@ function initiativeWriter(request) {
   // would do to this sheet, short notices when an offer this sheet sent is answered, and the
   // automatic accepts with Undo. Session -> Party keeps the full list and attack grants.
   const HP_KINDS = ["healing", "temporary_hp", "damage"];
+  const ownSave = offer => typeof partyInitiative !== "undefined" && partyInitiative.ownSave?.(offer);
   const rail = hasSheet ? document.getElementById("party-offer-rail") : null;
   const answered = new Map();
   const notices = [];
@@ -308,7 +309,7 @@ function initiativeWriter(request) {
     }
     const incoming = state.ended ? [] : addressed.filter(offer => offer.recipient === state.self_id
       && HP_KINDS.includes(offer.effect.kind) && ["pending", "claimed"].includes(offer.status)
-      && !(sheetSettings.get("autoAcceptOffers") && offer.status === "pending" && !autoFailed.has(offer.offer_id)));
+      && !((sheetSettings.get("autoAcceptOffers") || ownSave(offer)) && offer.status === "pending" && !autoFailed.has(offer.offer_id)));
     const rests = state.ended ? [] : addressed.filter(offer => offer.recipient === state.self_id
       && offer.effect.kind === "rest" && ["pending", "claimed"].includes(offer.status));
     const current = previewEncounter.current();
@@ -490,10 +491,12 @@ function initiativeWriter(request) {
       // A buff from another player applies itself: there is nothing to choose (R79).
       const buff = !saved && !state.ended && addressed.find(offer => offer.recipient === state.self_id
         && offer.effect.kind === "buff" && offer.status === "pending");
-      const automatic = !saved && !buff && !state.ended && sheetSettings.get("autoAcceptOffers")
+      // R105: damage from a save the player answered on this sheet applies itself too.
+      const automatic = !saved && !buff && !state.ended
         && encounterTracker.hp(previewEncounter.current())
         && addressed.find(offer => offer.recipient === state.self_id && offer.status === "pending"
-          && HP_KINDS.includes(offer.effect.kind) && !autoFailed.has(offer.offer_id));
+          && HP_KINDS.includes(offer.effect.kind) && !autoFailed.has(offer.offer_id)
+          && (sheetSettings.get("autoAcceptOffers") || ownSave(offer)));
       if (buff) {
         setBusy(true);
         decide(state.room_id, buff, "apply").catch(error => { feedback.textContent = error.message; })
