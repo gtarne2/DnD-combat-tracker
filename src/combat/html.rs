@@ -7,6 +7,9 @@ use crate::aurora::{
 
 use super::{ActionGroup, CombatOption, CombatSheet, ConsumableAmount, OptionKind, moxie};
 
+/// Sets the saved colour palette (R107) on `<html>`. The DM dashboard has the same line.
+const PALETTE_EARLY: &str = r#"<script>try{const p=localStorage.getItem("roundtable-palette-v1");if(p&&p!=="midnight")document.documentElement.dataset.palette=p}catch{}</script>"#;
+
 /// Renders a standalone preview without a network connection or client-side dependencies.
 pub fn render_html(sheet: &CombatSheet) -> String {
     render_html_with_profile(sheet, "")
@@ -21,7 +24,10 @@ pub fn render_html_with_profile(sheet: &CombatSheet, profile_key: &str) -> Strin
     );
     html.push_str(include_str!("sheet.css"));
     html.push_str(include_str!("character-sheet.css"));
-    html.push_str("</style></head><body data-profile=\"");
+    html.push_str("</style>");
+    // R107: the colour palette, before the body draws, so the page never flashes the default.
+    html.push_str(PALETTE_EARLY);
+    html.push_str("</head><body data-profile=\"");
     escape(&mut html, profile_key);
     // The class names the player's default map token.
     html.push_str("\" data-class=\"");
