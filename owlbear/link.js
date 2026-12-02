@@ -12,7 +12,7 @@ function render(state) {
   const list = $("rows");
   list.replaceChildren();
   if (!state.table) {
-    $("summary").textContent = "Link the tracker from the Aurora toolbar button first.";
+    $("summary").textContent = "Link the tracker from the Roundtable toolbar button first.";
     return;
   }
   const free = state.table.encounter.rows.filter((row) => !state.onMap[row.id]);

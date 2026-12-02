@@ -13,7 +13,11 @@ License: [Creative Commons Attribution 3.0](https://creativecommons.org/licenses
 
 The player sheet also draws icons with CSS masks from data URIs defined as `--gi-*` custom properties near the end of `src/combat/sheet.css`: checked-shield, magic-swirl, crossed-swords, scroll-unfurled, quill-ink, hourglass and magnifying-glass (Lorc); boots, wolf-howl, knapsack, bleeding-wound, heart-bottle, campfire, fairy-wand and star-swirl (Lorc); character, sword-brandish, next-button and dice-twenty-faces-twenty (Delapouite). The comment above those properties carries the credit.
 
-The dashboard footer shows the credit. Keep this table and the footer in step when adding icons.
+The dashboard footer and the player sheet's ⚙ Settings → About show the credit. Keep this table, the footer and About in step when adding icons.
+
+## Notices in the packages
+
+The Windows zip and the Mac app ship `LICENSE.txt` (the project's MIT License), the two SRD notices and `THIRD-PARTY-NOTICES.txt`. That file lists every Rust crate compiled into the programs with its license text, plus the Owlbear Rodeo SDK and game-icons.net. After changing `Cargo.toml` or `Cargo.lock`, run `python tools/build-third-party-notices.py` (needs cargo) and commit the result; the Windows build fails on a stale file (`--check`).
 
 The icons in `icons/` (R97: conditions, damage types, concentration, rests, death saves, the HP heart and End encounter) are not third-party. They were drawn for this project in a style like [Lucide](https://lucide.dev) (24×24, 2px round stroke) but copy no Lucide paths, so they need no credit.
 

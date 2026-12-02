@@ -1,6 +1,6 @@
 # Roundtable: 5e Tracker
 
-A personal Windows companion app for D&D 5e characters built in Aurora. It brings attacks, spells, scrolls, and companion abilities together on a combat sheet and keeps encounter state between sessions. A DM can host a home Wi-Fi party with a dashboard, monster library and shared initiative, and link it to an Owlbear Rodeo map.
+A personal Windows companion app for fifth edition (5e) characters built in the Aurora character builder. It brings attacks, spells, scrolls, and companion abilities together on a combat sheet and keeps encounter state between sessions. A DM can host a home Wi-Fi party with a dashboard, monster library and shared initiative, and link it to an Owlbear Rodeo map.
 
 Current development happens on the `dev` branch. Start with the [handoff](docs/handoff.md) for what ships, what is open and what is planned.
 
@@ -24,7 +24,7 @@ and `.\launcher\build.cmd`, then open the launcher in `target\release`.
 
 For multiplayer, open **Party…** in the launcher. Choose **Host Party** with a character or **Host as DM** for a lobby without a save. Select the host's Wi-Fi adapter. In **Session → Party** (or the DM lobby), click **Copy invite**. Each player selects their character, chooses **Party… → Join**, and pastes the invitation. Use **Resume party** or **Resume DM room** after restarting the launcher.
 
-The party room works on one local network. If players are in different homes or on different networks, use [Tailscale](https://tailscale.com/download) (free, works like Hamachi). The DM creates a tailnet, every player installs Tailscale and joins it, and everyone stays signed in during the session. When hosting, the DM selects the **Tailscale** adapter (its address starts with `100.`) instead of Wi-Fi, then copies the invite as usual; the invitation carries the DM's Tailscale address, so players paste it the same way. If the room was first hosted on Wi-Fi, choose the Tailscale adapter when resuming and send a fresh invitation. The DM's Windows firewall still needs to allow the Aurora party helper. Do not forward ports on your router to expose the party room to the internet.
+The party room works on one local network. If players are in different homes or on different networks, use [Tailscale](https://tailscale.com/download) (free, works like Hamachi). The DM creates a tailnet, every player installs Tailscale and joins it, and everyone stays signed in during the session. When hosting, the DM selects the **Tailscale** adapter (its address starts with `100.`) instead of Wi-Fi, then copies the invite as usual; the invitation carries the DM's Tailscale address, so players paste it the same way. If the room was first hosted on Wi-Fi, choose the Tailscale adapter when resuming and send a fresh invitation. The DM's Windows firewall still needs to allow the Roundtable party helper (`aurora-party.exe`). Do not forward ports on your router to expose the party room to the internet.
 
 Use the same current package on every computer. For an **Incompatible party version** message, update the helpers, resume the host room, and copy a current invitation if a player needs to join. The updated package can resume saved memberships.
 
@@ -106,3 +106,15 @@ To try the cannon variants and a ranger companion, generate the companion playte
 ```powershell
 cargo run --bin combat-sheet -- tests/fixtures/companions.dnd5e tests/fixtures/companions.xml > target/companions.html
 ```
+
+## License and credits
+
+Roundtable: 5e Tracker's own code is released under the [MIT License](LICENSE). Third-party material keeps its own terms:
+
+- Monster stat blocks come from the System Reference Document 5.1 and 5.2.1 by Wizards of the Coast LLC, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode). See the [2014 notices](content/monster-packs/SRD-5.1-NOTICES.txt) and [2024 notices](content/monster-packs/SRD-5.2.1-NOTICES.txt).
+- Some icons are by Lorc and Delapouite from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). See [third-party assets](docs/third-party-assets.md).
+- Rust libraries and the Owlbear Rodeo SDK are listed with their licenses in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which ships in every package.
+
+The tracker does not include any book text beyond the SRD. Monsters you import from 5etools files, and characters and content from Aurora, stay on your own computer.
+
+Roundtable: 5e Tracker is an unofficial fan tool. It is not affiliated with, endorsed or sponsored by Wizards of the Coast, or by the makers of Aurora or Owlbear Rodeo. Dungeons & Dragons and D&D are trademarks of Wizards of the Coast LLC. Aurora and Owlbear Rodeo belong to their respective owners.
