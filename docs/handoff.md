@@ -87,6 +87,15 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 | Not verified | Real Owlbear: that a `POSITION`-anchored popover with `hidePaper` shows without a frame and lets clicks through outside its box, that it stays open while the DM uses the extension's own popover and token menus, and that it reopens after Escape. Player screens show it too, with Hidden in their popover to turn it off. |
 | Next action | After merge, reload Owlbear (extension 0.16.0), start a fight and look at the projector. If the bar covers Owlbear's top controls, choose Bottom. |
 
+## Damage several handoff (R105)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-01/02 on `claude/project-thread-lwdxt9`, from `dev` at `1d2122a`. Grant picked "tick several enemies and apply one damage roll" after playtest 6, then asked that players always roll their own saves and that the form fill itself in. A sibling thread (projector turn bar, R106) works in `owlbear/`. |
+| Completed | Room (`src/party/initiative.rs`, `model.rs`): `Edit::QueueDamage` (`DamageRequest`), `Edit::AnswerSave` (player only, checks the encounter but not the revision so several players can answer at once), `QueuedArea.settled` for partial settlement (`apply_area` takes any unsettled subset; the area resolves when all targets are settled), `save_calls` in a player's view, offers always sent from the DM's member ID. Dashboard: tick boxes, ticked bar, Damage several form with stat-block presets (`monsterAssist.savePresets`/`parseSave` in `dm-monster-assist.js`), queue rows that wait for players. Sheet: save card in `party-initiative.js` (`renderSaves`, `#party-saves` in `turns.html`), offers from own saves auto-applied in `party.js` (`ownSave`, matched by area XOR member ID, remembered in `aurora-party-own-saves`). |
+| Validation | Linux cloud: `cargo test --locked` passed, with new `table_rules` tests for `queue_damage` and `answer_save` (hidden source, one answer each, partial Apply). `browser-review.cjs` passed. Harness `--dashboard`, `--initiative`, `--monster-damage` passed; `--offers` stops at the known "Party detached" step. Project-files demos `group-damage/group-demo.cjs` (typed damage, resistances) and `group-damage/saves-demo.cjs` (Young Red Dragon's Fire Breath filled from the stat block, the player answers I failed and the sheet applies 70 by itself, wolves applied after) passed; screenshots in `group-damage/screenshots/`. Presets found for 138 of 317 SRD 5.1 and 119 of 330 SRD 5.2.1 monsters. Not tried on Windows. |
+| Next action | Try a breath weapon and a Mage's Fireball at the table with the cloud zip, then merge. Possible follow-ups: tick from a multi-selection on the Owlbear map; spells with two damage types (Ice Storm, Flame Strike) are type-it-in only. |
+
 
 ## Owlbear token menu and markers handoff (R98)
 

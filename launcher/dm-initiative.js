@@ -64,6 +64,8 @@ function setupDmInitiative(request, refresh) {
   // Pointer shortcut for the turn order. The labelled select stays the keyboard and assistive control.
   const turns = el("dm-turns");
   turns.addEventListener("click", event => {
+    // R105: a tick is not a pick.
+    if (event.target.closest(".dm-turn-tick")) return;
     const item = event.target.closest("[data-row]");
     if (!item || order.value === item.dataset.row) return;
     order.value = item.dataset.row;
@@ -74,7 +76,7 @@ function setupDmInitiative(request, refresh) {
     const board = room?.combat;
     const rows = board?.rows || [];
     const key = JSON.stringify([rows, board?.running, board?.current, board?.next, order.value,
-      room?.members?.map(m => [m.member_id, m.name, m.online, m.inspection?.vitals?.current_hp, m.inspection?.vitals?.max_hp, m.inspection?.vitals?.initiative_bonus, m.inspection?.vitals?.death_saves]), busy]);
+      room?.members?.map(m => [m.member_id, m.name, m.online, m.inspection?.vitals?.current_hp, m.inspection?.vitals?.max_hp, m.inspection?.vitals?.initiative_bonus, m.inspection?.vitals?.death_saves]), busy, [...ticked]]);
     if (key === turnsKey) return;
     turnsKey = key;
     renderWaiting(rows);
@@ -124,9 +126,170 @@ function setupDmInitiative(request, refresh) {
         side.append(make("span", (hp.current ?? "—") + " / " + (hp.max ?? "—")), meter(hp.current, hp.max));
         item.append(side);
       }
+      if (tickable(row)) item.append(tickBox(row));
+      if (ticked.has(row.id)) item.dataset.ticked = "true";
       return item;
     }));
+    renderTicked();
   }
+  // R105: tick several creatures, then give them one damage roll ("Damage several"). The
+  // ticks are a pointer shortcut; the form lists the same creatures for the keyboard.
+  const ticked = new Set();
+  const tickable = row => Boolean(row.enemy || row.damage_recipient);
+  function tickBox(row) {
+    const label = make("label", null, "dm-turn-tick");
+    label.title = "Tick to damage several at once";
+    const box = Object.assign(document.createElement("input"), {type:"checkbox", checked:ticked.has(row.id), tabIndex:-1});
+    box.onchange = () => {
+      if (box.checked) ticked.add(row.id); else ticked.delete(row.id);
+      turnsKey = null;
+      renderTurns();
+    };
+    label.append(box);
+    return label;
+  }
+  function renderTicked() {
+    const rows = room?.combat?.rows || [];
+    for (const id of [...ticked]) if (!rows.some(row => row.id === id && tickable(row))) ticked.delete(id);
+    el("dm-ticked").hidden = !ticked.size;
+    el("dm-ticked-count").textContent = ticked.size + " ticked";
+    el("dm-ticked-damage").textContent = "Damage " + (ticked.size === 1 ? "it" : "all " + ticked.size) + "…";
+  }
+  el("dm-ticked-clear").onclick = () => { ticked.clear(); turnsKey = null; renderTurns(); };
+  const groupDialog = el("dm-group"), groupForm = el("dm-group-form");
+  groupForm.elements.type.append(new Option("Any type", ""), ...monsterAssist.DAMAGE_TYPES.map(t => new Option(t.charAt(0).toUpperCase() + t.slice(1), t)));
+  const groupStatus = groupForm.querySelector("[role=status]");
+  function groupSaveFields() {
+    for (const field of groupForm.querySelectorAll(".dm-group-save")) field.hidden = !groupForm.elements.ability.value;
+    groupForm.elements.dc.required = Boolean(groupForm.elements.ability.value);
+  }
+  groupForm.elements.ability.onchange = groupSaveFields;
+  // Only weapon damage types have "from nonmagical attacks" defenses.
+  const groupMagicField = () => {
+    const physical = ["bludgeoning","piercing","slashing"].includes(groupForm.elements.type.value);
+    groupForm.querySelector(".dm-group-magic").hidden = !physical;
+    if (!physical) groupForm.elements.nonmagical.checked = false;
+  };
+  groupForm.elements.type.onchange = groupMagicField;
+  function groupTargets() {
+    const rows = room.combat.rows.filter(tickable);
+    el("dm-group-list").replaceChildren(...rows.map(row => {
+      const label = make("label");
+      const box = Object.assign(document.createElement("input"), {type:"checkbox", name:"target", value:row.id, checked:ticked.has(row.id)});
+      const hp = row.enemy ? row.enemy.hp : null;
+      label.append(box, make("span", shownName(row)));
+      if (row.enemy && hp === 0) label.append(make("small", "down"));
+      else if (!row.enemy) label.append(make("small", "player"));
+      return label;
+    }));
+  }
+  el("dm-group-enemies").onclick = () => {
+    for (const box of groupForm.querySelectorAll("[name=target]")) {
+      const row = room.combat.rows.find(r => r.id === box.value);
+      box.checked = Boolean(row?.enemy && row.enemy.hp !== 0);
+    }
+  };
+  el("dm-group-players").onclick = () => {
+    for (const box of groupForm.querySelectorAll("[name=target]")) {
+      const row = room.combat.rows.find(r => r.id === box.value);
+      box.checked = Boolean(row && !row.enemy);
+    }
+  };
+  el("dm-group-none").onclick = () => { for (const box of groupForm.querySelectorAll("[name=target]")) box.checked = false; };
+  // The creature's own save effects (breath weapons, save spells) fill the details in, so the
+  // DM only ticks who's in it. "Type it in" opens the details for anything else.
+  let groupPresets = [];
+  const SAVE_NAMES = {strength:"Strength", dexterity:"Dexterity", constitution:"Constitution", intelligence:"Intelligence", wisdom:"Wisdom", charisma:"Charisma"};
+  function groupSummary() {
+    const f = groupForm.elements;
+    const amount = f.amount.value.trim();
+    el("dm-group-summary").textContent = !f.use.value || !amount ? "" : [amount + (f.type.value ? " " + f.type.value : "") + " damage",
+      f.ability.value ? SAVE_NAMES[f.ability.value] + " save DC " + (f.dc.value || "?") + ", " + (f.success.value === "half" ? "half on a success" : "nothing on a success") : "no save"].join(" · ");
+  }
+  function groupUses() {
+    const f = groupForm.elements;
+    const row = room.combat.rows.find(r => r.id === f.by.value);
+    groupPresets = monsterAssist.savePresets(row?.enemy?.template);
+    f.use.replaceChildren(...groupPresets.map((preset, i) => new Option(preset.label + " (" + preset.dice + " " + preset.type + ")", String(i))), new Option("Type it in…", ""));
+    f.use.value = groupPresets.length ? "0" : "";
+    groupUse();
+  }
+  function groupUse() {
+    const f = groupForm.elements;
+    const preset = groupPresets[Number(f.use.value)];
+    if (f.use.value !== "" && preset) {
+      f.label.value = preset.label;
+      f.amount.value = preset.dice;
+      f.type.value = preset.type;
+      f.ability.value = preset.save.ability;
+      f.dc.value = preset.save.dc;
+      f.success.value = preset.save.on_success;
+      f.nonmagical.checked = false;
+    } else {
+      for (const name of ["label", "amount", "dc"]) f[name].value = "";
+      f.type.value = f.ability.value = "";
+    }
+    el("dm-group-details").open = f.use.value === "";
+    groupSaveFields();
+    groupMagicField();
+    groupSummary();
+  }
+  groupForm.elements.by.onchange = groupUses;
+  groupForm.elements.use.onchange = groupUse;
+  groupForm.addEventListener("input", event => { if (event.target.closest(".dm-group-fields")) groupSummary(); });
+  function openGroup() {
+    if (!room?.combat || groupDialog.open) return;
+    groupTargets();
+    const board = room.combat;
+    const by = groupForm.elements.by;
+    by.replaceChildren(new Option("Nobody in particular", ""), ...board.rows.map(row => new Option(shownName(row) + (board.running && row.id === board.current ? " (this turn)" : ""), row.id)));
+    // Usually the creature whose turn it is; before the fight, the selected enemy.
+    const picked = selected();
+    by.value = board.running && board.current ? board.current : picked?.enemy ? picked.id : "";
+    groupStatus.textContent = "";
+    groupUses();
+    groupDialog.showModal();
+    groupForm.elements.use.focus();
+  }
+  el("dm-group-open").onclick = openGroup;
+  el("dm-ticked-damage").onclick = openGroup;
+  groupForm.onsubmit = async event => {
+    event.preventDefault();
+    const f = groupForm.elements;
+    const targets = [...groupForm.querySelectorAll("[name=target]:checked")].map(box => box.value);
+    if (!targets.length) { groupStatus.textContent = "Tick at least one creature."; return; }
+    const typed = f.amount.value.trim();
+    let amount = /^\d+$/.test(typed) ? Number(typed) : null, rolled = "";
+    if (amount === null) {
+      const terms = monsterAssist.damageTerms([{dice: typed}]);
+      if (!terms) { groupStatus.textContent = "Type a number, or dice such as 8d6."; return; }
+      amount = monsterAssist.rollDamage(terms, false).normal;
+      rolled = typed.replace(/\s+/g, "") + " rolled " + amount;
+    }
+    if (amount > 100000) { groupStatus.textContent = "That's more damage than the tracker allows."; return; }
+    const label = f.label.value.trim() || "Damage";
+    const request = {id: crypto.randomUUID(), label, amount, targets};
+    if (f.type.value) request.damage_type = f.type.value;
+    if (f.ability.value) {
+      const dc = f.dc.valueAsNumber;
+      if (!Number.isInteger(dc) || dc < 1 || dc > 40) { groupStatus.textContent = "Give the save a DC from 1 to 40."; return; }
+      request.save = {ability: f.ability.value, dc, on_success: f.success.value};
+    }
+    if (f.by.value) request.by = f.by.value;
+    if (f.nonmagical.checked) request.nonmagical = true;
+    await refresh();
+    if (await change({kind: "queue_damage", request})) {
+      groupDialog.close();
+      ticked.clear();
+      turnsKey = null;
+      renderTurns();
+      const players = targets.some(id => room.combat.rows.find(r => r.id === id && !r.enemy));
+      status.textContent = (rolled ? rolled + ". " : "") + label + " is under Area spells to resolve."
+        + (request.save && players ? " Players roll their saves on their sheets." : "")
+        + (targets.some(id => room.combat.rows.find(r => r.id === id && r.enemy)) ? " Check the enemies, then Apply." : "");
+      queueMicrotask(() => el("dm-areas").scrollIntoView({block: "nearest", behavior: "smooth"}));
+    } else groupStatus.textContent = status.textContent;
+  };
   // Connected players without a row yet. The DM can seat them with the score they rolled at the table.
   let waitingCount = 0;
   const waitingList = el("dm-waiting-list");
@@ -536,6 +699,7 @@ function setupDmInitiative(request, refresh) {
     try { renderActions(room, row, busy); }
     catch (error) { console.error(error); status.textContent = "Couldn't show the monster actions: " + error.message; }
     el("dm-export-encounter").disabled = busy || !board.rows.length;
+    el("dm-group-open").disabled = busy || !board.rows.some(tickable);
     el("dm-import-encounter").disabled = busy || board.running;
     const statBlock = el("dm-instance-stat-block");
     statBlock.hidden = !enemy?.template;
@@ -782,14 +946,15 @@ function setupDmInitiative(request, refresh) {
     return Number.isInteger(score) ? Math.floor((score - 10) / 2) : null;
   }
   // Spells are magical, so "from nonmagical attacks" clauses do not apply to them.
-  function defense(row, type) {
-    return monsterAssist.defense(row.enemy?.template?.monster.stats.defenses, type, {magical: true});
+  // R105: the DM can mark their own group damage as not magical.
+  function defense(row, area) {
+    return monsterAssist.defense(row.enemy?.template?.monster.stats.defenses, area.damage_type, {magical: !area.nonmagical});
   }
   function areaAmount(area, row, outcome) {
     if (outcome === "table") return 0;
     let amount = area.amount;
     if (outcome === "succeeded") amount = area.save?.on_success === "half" ? Math.floor(amount / 2) : 0;
-    return defense(row, area.damage_type).apply(amount);
+    return defense(row, area).apply(amount);
   }
   const rollNow = new Set();
   document.addEventListener("dm-settings-change", () => { areasKey = null; if (room?.combat) renderAreas(); });
@@ -808,7 +973,8 @@ function setupDmInitiative(request, refresh) {
     let rolled = false;
     el("dm-area-list").replaceChildren(...pending.map(area => {
       const box = make("article", null, "dm-area");
-      const caster = board.rows.find(row => row.damage_recipient === area.member_id)?.name || "A player";
+      const byRow = area.dm && board.rows.find(row => row.id === area.by);
+      const caster = area.dm ? (byRow ? shownName(byRow) : "the DM") : board.rows.find(row => row.damage_recipient === area.member_id)?.name || "A player";
       const save = area.save ? " · " + title(area.save.ability) + " save DC " + area.save.dc + (area.save.on_success === "half" ? ", half on success" : ", none on success") : " · no save";
       box.append(make("p", area.spell + " from " + caster + " · " + area.amount + " " + (area.damage_type || "") + " damage" + save, "dm-area-head"));
       const table = make("table");
@@ -818,7 +984,7 @@ function setupDmInitiative(request, refresh) {
       const inputs = [];
       // Four wolves read as Wolf 1 to Wolf 4, in initiative order.
       const extra = areaExtra.get(area.id) || new Set();
-      const named = board.rows.filter(r => area.targets.includes(r.id) || extra.has(r.id));
+      const named = board.rows.filter(r => area.targets.includes(r.id) || extra.has(r.id) || area.settled?.some(done => done.row === r.id));
       const seen = new Map();
       const label = new Map(named.map(row => {
         const twins = named.filter(other => other.name === row.name).length;
@@ -830,47 +996,60 @@ function setupDmInitiative(request, refresh) {
         const target = row.id;
         const id = area.id + "/" + target;
         const companion = !row.enemy && !row.damage_recipient;
-        const bonus = area.save ? saveBonus(row, area.save.ability) : null;
+        // R105: players roll their own saves on their sheets and their damage lands there.
+        // Rows already settled (by the player, or an earlier Apply) just show what happened.
+        const done = area.settled?.find(result => result.row === target);
+        if (done) {
+          const tr = make("tr", null, "dm-area-done");
+          tr.append(make("td", label.get(target)), make("td", row.damage_recipient ? "Rolled on their sheet" : "—"),
+            make("td", {failed: area.save ? "Failed" : "Hit", succeeded: "Saved", table: "At the table"}[done.save] || "Done"),
+            make("td", done.save === "table" ? "—" : "took " + done.amount));
+          table.append(tr);
+          continue;
+        }
+        const theirs = Boolean(area.save && row.damage_recipient);
+        const bonus = area.save && !theirs ? saveBonus(row, area.save.ability) : null;
         if (area.save && bonus !== null && !areaRolls[id] && (dmSettings.get("autoSaves") || rollNow.has(area.id))) {
           areaRolls[id] = {d20: monsterAssist.die(20)};
           rolled = true;
         }
         const roll = areaRolls[id];
         const total = roll && bonus !== null ? roll.d20 + bonus : null;
-        const suggested = companion ? "table" : !area.save ? "failed" : total === null ? "" : total >= area.save.dc ? "succeeded" : "failed";
+        const suggested = companion ? "table" : theirs ? "wait" : !area.save ? "failed" : total === null ? "" : total >= area.save.dc ? "succeeded" : "failed";
         const choice = areaChoices.get(id) || {outcome: suggested, amount: null};
         areaChoices.set(id, choice);
         const tr = make("tr");
         tr.append(make("td", label.get(target) + (row.enemy && !row.enemy.revealed ? " (hidden)" : "")));
-        tr.append(make("td", !area.save ? "—" : total === null ? (companion ? "At the table" : bonus !== null ? "Not rolled (" + (bonus >= 0 ? "+" : "−") + Math.abs(bonus) + ")" : "Unknown bonus") : "d20 " + roll.d20 + (bonus >= 0 ? " + " : " − ") + Math.abs(bonus) + " = " + total));
+        tr.append(make("td", !area.save ? "—" : theirs ? "Rolling on their sheet" : total === null ? (companion ? "At the table" : bonus !== null ? "Not rolled (" + (bonus >= 0 ? "+" : "−") + Math.abs(bonus) + ")" : "Unknown bonus") : "d20 " + roll.d20 + (bonus >= 0 ? " + " : " − ") + Math.abs(bonus) + " = " + total));
         const outcome = document.createElement("select");
         outcome.setAttribute("aria-label", "Outcome for " + label.get(target));
         if (!choice.outcome) outcome.append(new Option("Choose…", ""));
+        if (theirs) outcome.append(new Option("Waiting for them", "wait"));
         for (const [value, label] of [["failed", area.save ? "Failed" : "Hit"], ["succeeded", "Succeeded"], ["table", "At the table"]])
           if (value !== "succeeded" || area.save) outcome.append(new Option(label, value));
         outcome.value = choice.outcome;
         const amount = Object.assign(document.createElement("input"), {type: "number", min: 0, max: 100000});
         amount.setAttribute("aria-label", "Damage to " + label.get(target));
-        const fill = () => { amount.value = choice.outcome ? String(choice.amount ?? areaAmount(area, row, choice.outcome)) : ""; };
+        const fill = () => { amount.disabled = choice.outcome === "wait"; amount.value = choice.outcome && choice.outcome !== "wait" ? String(choice.amount ?? areaAmount(area, row, choice.outcome)) : ""; };
         fill();
         outcome.onchange = () => { choice.outcome = outcome.value; choice.amount = null; fill(); apply.disabled = !ready(); };
         amount.onchange = () => { choice.amount = amount.valueAsNumber; };
         const cell = make("td");
         cell.append(outcome);
-        const note = defense(row, area.damage_type).note || (companion ? "companion" : "");
+        const note = defense(row, area).note || (companion ? "companion" : "");
         if (note) cell.append(make("span", " " + note, "dm-area-note"));
         tr.append(cell);
         const damage = make("td");
         damage.append(amount);
         tr.append(damage);
         table.append(tr);
-        inputs.push({row: target, choice, amount});
+        inputs.push({row: target, choice, amount, theirs, name: label.get(target)});
       }
       box.append(table);
       // Hidden enemies the caster could not pick. Ones the map shows inside come first; none is
       // added until the DM ticks it.
       const inside = insideOf(area);
-      const hidden = board.rows.filter(r => r.enemy && !r.enemy.revealed && !area.targets.includes(r.id))
+      const hidden = board.rows.filter(r => r.enemy && !r.enemy.revealed && !area.targets.includes(r.id) && !area.settled?.some(done => done.row === r.id))
         .sort((a, b) => Number(inside.has(b.id)) - Number(inside.has(a.id)));
       if (hidden.length) {
         const pick = make("details", null, "dm-area-hidden");
@@ -893,16 +1072,18 @@ function setupDmInitiative(request, refresh) {
         pick.append(list, make("p", "The caster's sheet doesn't show hidden creatures. Tick one to include it; the player won't see it in the outcome.", "dm-area-note"));
         box.append(pick);
       }
-      const ready = () => inputs.every(input => input.choice.outcome);
+      const ready = () => inputs.every(input => input.choice.outcome) && inputs.some(input => input.choice.outcome !== "wait");
+      const waiting = inputs.filter(input => input.choice.outcome === "wait");
+      if (waiting.length) box.append(make("p", "Waiting for " + waiting.map(input => input.name).join(", ") + " to answer on their sheet. Apply settles everyone else now; pick an outcome to answer for a player.", "dm-area-waiting"));
       const actions = make("div", null, "dm-area-actions");
       const apply = make("button", "Apply", "dm-primary");
       apply.type = "button";
       apply.disabled = busy || !ready();
       apply.onclick = async () => {
-        const results = inputs.map(({row, choice, amount}) => ({row, amount: Math.max(0, Math.min(100000, Math.floor(amount.valueAsNumber) || 0)), save: choice.outcome}));
+        const results = inputs.filter(({choice}) => choice.outcome !== "wait").map(({row, choice, amount}) => ({row, amount: Math.max(0, Math.min(100000, Math.floor(amount.valueAsNumber) || 0)), save: choice.outcome}));
         if (await change({kind: "apply_area", id: area.id, results})) {
           areaExtra.delete(area.id);
-          for (const {row} of inputs) { areaChoices.delete(area.id + "/" + row); delete areaRolls[area.id + "/" + row]; }
+          for (const {row, choice} of inputs) if (choice.outcome !== "wait") { areaChoices.delete(area.id + "/" + row); delete areaRolls[area.id + "/" + row]; }
           try { localStorage.setItem(AREA_ROLLS, JSON.stringify(areaRolls)); } catch {}
         }
       };
@@ -911,7 +1092,7 @@ function setupDmInitiative(request, refresh) {
       dismiss.disabled = busy;
       dismiss.onclick = () => change({kind: "dismiss_area", id: area.id});
       // With automatic saves off, Assist rolls only when asked.
-      if (area.save && !dmSettings.get("autoSaves") && inputs.some(({row}) => !areaRolls[area.id + "/" + row])) {
+      if (area.save && !dmSettings.get("autoSaves") && inputs.some(({row, theirs}) => !theirs && !areaRolls[area.id + "/" + row])) {
         const roll = make("button", "Roll saves");
         roll.type = "button";
         roll.disabled = busy;
@@ -924,9 +1105,9 @@ function setupDmInitiative(request, refresh) {
         const all = make("button", label);
         all.type = "button";
         all.disabled = busy;
-        all.title = outcome === "failed" ? "Full damage to every target" : (area.save.on_success === "half" ? "Half damage to every target" : "No damage to any target");
+        all.title = (outcome === "failed" ? "Full damage to every target" : (area.save.on_success === "half" ? "Half damage to every target" : "No damage to any target")) + ". Players still answering keep their own roll.";
         all.onclick = () => {
-          for (const input of inputs) if (input.choice.outcome !== "table") Object.assign(input.choice, {outcome, amount: null});
+          for (const input of inputs) if (!["table", "wait"].includes(input.choice.outcome)) Object.assign(input.choice, {outcome, amount: null});
           areasKey = null;
           renderAreas();
         };

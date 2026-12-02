@@ -1226,3 +1226,10 @@ h1, h2, h3 { text-wrap: balance; }
 .outline-pick { display: inline-flex; align-items: center; gap: 8px; }
 .outline-swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
 .outline-swatch.is-auto { background: conic-gradient(#e53935, #ab47bc, #42a5f5, #26c6da, #66bb6a, #e53935) !important; opacity: .7; }
+
+/* R105: a save to make against area damage, answered on the sheet. */
+.party-save { border-left-color: #e07a4f; }
+.party-save strong { flex: 1 1 100%; }
+.party-save label { display: inline-flex; align-items: center; gap: 6px; font-size: .9em; }
+.party-save input[type=number] { width: 7ch; }
+

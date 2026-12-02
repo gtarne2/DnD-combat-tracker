@@ -188,6 +188,29 @@ pub struct SpellRequest {
     pub save: Option<AreaSave>,
 }
 
+/// R105: the DM's own damage for several creatures at once, such as a dragon's breath or a
+/// trap, typed or rolled on the dashboard. It joins the same queue as players' area spells,
+/// so saves and damage defenses are settled there.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DamageRequest {
+    pub id: Uuid,
+    /// What the damage is, such as "Fire breath". Shown in the queue, the log and players' offers.
+    pub label: String,
+    pub amount: u32,
+    pub targets: Vec<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub damage_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save: Option<AreaSave>,
+    /// The row the fight log credits, usually the creature whose turn it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<Uuid>,
+    /// Damage that isn't magical, so "from nonmagical attacks" defenses apply.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub nonmagical: bool,
+}
+
 /// One target's final damage, decided on the DM dashboard.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -212,6 +235,17 @@ pub(super) struct QueuedArea {
     round: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     results: Option<Vec<AreaResult>>,
+    /// R105: queued by the DM, crediting this row in the log instead of a player.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    by: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    dm: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    nonmagical: bool,
+    /// R105: targets already settled, by a player answering their own save or by the DM.
+    /// The area resolves once every target is here.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    settled: Vec<AreaResult>,
 }
 
 /// Resolved applications kept for the record. Pending ones are always kept.
@@ -330,6 +364,19 @@ pub enum Edit {
     ApplyArea {
         id: Uuid,
         results: Vec<AreaResult>,
+    },
+    /// R105: the DM queues one damage roll for several creatures.
+    QueueDamage {
+        request: DamageRequest,
+    },
+    /// R105: a player answers the save for their own row in a queued area. The damage reaches
+    /// their sheet as an offer the sheet applies by itself; the DM is not asked.
+    AnswerSave {
+        id: Uuid,
+        /// "failed" or "succeeded".
+        outcome: String,
+        /// What the player takes, after their own adjustments such as Evasion.
+        amount: u32,
     },
     /// The DM drops an area from the queue without applying it.
     DismissArea {
@@ -1243,13 +1290,61 @@ impl Fight {
                         "damage_type": a.damage_type, "save": a.save, "round": a.round,
                         "results": results,
                     });
+                    let settled: Vec<_> = a
+                        .settled
+                        .iter()
+                        .filter(|r| a.request.targets.contains(&r.row) || !unseen(&r.row))
+                        .collect();
+                    if !settled.is_empty() {
+                        view["settled"] = json!(settled);
+                    }
                     if dm {
                         view["member_id"] = json!(a.member);
+                        if a.dm {
+                            view["dm"] = json!(true);
+                            view["by"] = json!(a.by);
+                            view["nonmagical"] = json!(a.nonmagical);
+                        }
                     }
                     view
                 })
                 .collect::<Vec<_>>()
         );
+        // R105: saves this player rolls for themselves. Pending areas with a save that include
+        // their row; answered ones stay until the area resolves, so the sheet can say so.
+        if !dm {
+            let mine = player_row(&self.position.rows, viewer);
+            view["save_calls"] = json!(
+                self.areas
+                    .iter()
+                    .filter(|a| a.results.is_none() && a.save.is_some())
+                    .filter_map(|a| {
+                        let row = mine.filter(|r| a.request.targets.contains(r))?;
+                        let by = if a.dm {
+                            a.by
+                        } else {
+                            player_row(&self.position.rows, a.member)
+                        };
+                        let source = by.and_then(|id| {
+                            self.position.rows.iter().find(|r| r.id == id).map(|r| {
+                                match &r.actor {
+                                    Participant::Enemy(enemy) if enemy.revealed => {
+                                        enemy.alias.clone()
+                                    }
+                                    Participant::Enemy(_) => "A hidden creature".to_string(),
+                                    Participant::Player { name, .. }
+                                    | Participant::Companion { name, .. } => name.clone(),
+                                }
+                            })
+                        });
+                        let answer = a.settled.iter().find(|r| r.row == row);
+                        Some(json!({"id": a.request.id, "spell": a.spell, "source": source,
+                            "amount": a.request.amount, "damage_type": a.damage_type,
+                            "save": a.save, "answer": answer}))
+                    })
+                    .collect::<Vec<_>>()
+            );
+        }
         let rows = &self.position.rows;
         let source_name = |id: Uuid| match rows.iter().find(|r| r.id == id).map(|r| &r.actor) {
             Some(Participant::Enemy(enemy)) if dm => enemy.name.clone(),
@@ -1472,6 +1567,44 @@ impl Fight {
         Err(Rejection::InvalidInput)
     }
 
+    /// R105: a player settles their own save in a queued area. Returns the damage offer for
+    /// their sheet, as `apply_area` does.
+    pub(super) fn answer_save(
+        &mut self,
+        cmd: &FightEdit,
+        member: Uuid,
+        id: Uuid,
+        outcome: &str,
+        amount: u32,
+    ) -> Result<Vec<(Uuid, u32, String)>, Rejection> {
+        // Players answer at once, so only the encounter must match, not the revision.
+        if self.id != cmd.encounter_id {
+            return Err(Rejection::RevisionConflict);
+        }
+        let row = player_row(&self.position.rows, member).ok_or(Rejection::InvalidInput)?;
+        let area = self
+            .areas
+            .iter()
+            .find(|a| a.request.id == id)
+            .ok_or(Rejection::InvalidInput)?;
+        if area.results.is_some() || area.settled.iter().any(|s| s.row == row) {
+            return Err(Rejection::InvalidTransition);
+        }
+        if area.save.is_none()
+            || !area.request.targets.contains(&row)
+            || !matches!(outcome, "failed" | "succeeded")
+            || amount > 100_000
+        {
+            return Err(Rejection::InvalidInput);
+        }
+        let result = AreaResult {
+            row,
+            amount,
+            save: Some(outcome.to_string()),
+        };
+        self.settle(id, &[result])
+    }
+
     /// Record the DM's decision on a queued area and lower each enemy's HP. Returns the players
     /// to send damage offers to, as (member, amount, offer source). The source names the spell,
     /// its damage type and the player's save, such as "Fireball (area, fire, saved)".
@@ -1497,9 +1630,11 @@ impl Fight {
                 r.id == row && matches!(&r.actor, Participant::Enemy(enemy) if !enemy.revealed)
             })
         };
-        if unique.len() != results.len()
+        if results.is_empty()
+            || unique.len() != results.len()
             || results.iter().any(|r| {
                 !(area.request.targets.contains(&r.row) || hidden(r.row))
+                    || area.settled.iter().any(|s| s.row == r.row)
                     || r.amount > 100_000
                     || r.save
                         .as_deref()
@@ -1508,28 +1643,51 @@ impl Fight {
         {
             return Err(Rejection::InvalidInput);
         }
+        self.settle(id, results)
+    }
+
+    fn settle(
+        &mut self,
+        id: Uuid,
+        results: &[AreaResult],
+    ) -> Result<Vec<(Uuid, u32, String)>, Rejection> {
+        let area = self
+            .areas
+            .iter()
+            .find(|a| a.request.id == id)
+            .ok_or(Rejection::InvalidInput)?;
         // The offer's source on the player's sheet: an area from the map, or a spell aimed
         // from the sheet.
-        let how = if area.request.template.is_nil() {
-            "spell"
+        let how = if area.dm {
+            None
+        } else if area.request.template.is_nil() {
+            Some("spell")
         } else {
-            "area"
+            Some("area")
         };
         let damage_type = area.damage_type.clone();
         let spell_name = area.spell.clone();
         let source = |save: Option<&str>| {
-            let mut parts = vec![how.to_string()];
+            let mut parts: Vec<String> = how.map(String::from).into_iter().collect();
             parts.extend(damage_type.clone());
             match save {
                 Some("succeeded") => parts.push("saved".into()),
                 Some("failed") => parts.push("failed save".into()),
                 _ => {}
             }
-            format!("{} ({})", spell_name, parts.join(", "))
+            if parts.is_empty() {
+                spell_name.clone()
+            } else {
+                format!("{} ({})", spell_name, parts.join(", "))
+            }
         };
         let mut offers = Vec::new();
-        let caster = player_row(&self.position.rows, area.member)
-            .and_then(|row| named(&self.position.rows, row));
+        let caster = if area.dm {
+            area.by.and_then(|row| named(&self.position.rows, row))
+        } else {
+            player_row(&self.position.rows, area.member)
+                .and_then(|row| named(&self.position.rows, row))
+        };
         let what = Some(area.spell.clone());
         let round = self.position.round;
         for result in results {
@@ -1583,7 +1741,15 @@ impl Fight {
             .iter_mut()
             .find(|a| a.request.id == id)
             .expect("found above");
-        area.results = Some(results.to_vec());
+        area.settled.extend(results.iter().cloned());
+        if area
+            .request
+            .targets
+            .iter()
+            .all(|t| area.settled.iter().any(|s| s.row == *t))
+        {
+            area.results = Some(std::mem::take(&mut area.settled));
+        }
         let resolved: Vec<usize> = self
             .areas
             .iter()
@@ -1827,6 +1993,7 @@ impl Fight {
                     | Edit::AnswerCall { .. }
                     | Edit::Cast { .. }
                     | Edit::LogHp { .. }
+                    | Edit::AnswerSave { .. }
             )
         {
             return Err(Rejection::Forbidden);
@@ -1966,6 +2133,10 @@ impl Fight {
                     save: placed.template.save.clone(),
                     round: self.position.round,
                     results: None,
+                    by: None,
+                    dm: false,
+                    nonmagical: false,
+                    settled: Vec::new(),
                 });
             }
             Edit::SendSpell { request } => {
@@ -2007,6 +2178,57 @@ impl Fight {
                     save: request.save.clone(),
                     round: self.position.round,
                     results: None,
+                    by: None,
+                    dm: false,
+                    nonmagical: false,
+                    settled: Vec::new(),
+                });
+            }
+            Edit::QueueDamage { request } => {
+                let unique: BTreeSet<Uuid> = request.targets.iter().copied().collect();
+                if request.targets.is_empty()
+                    || unique.len() != request.targets.len()
+                    || request.targets.len() > MAX_TEMPLATE_TARGETS
+                    || request.amount > 100_000
+                    || !label(&request.label)
+                    || request.label.chars().count() > 80
+                    || request.damage_type.as_deref().is_some_and(|kind| {
+                        kind.is_empty()
+                            || kind.len() > 20
+                            || !kind.chars().all(|c| c.is_ascii_lowercase())
+                    })
+                    || request.save.as_ref().is_some_and(|save| {
+                        !ABILITY_NAMES.contains(&save.ability.as_str())
+                            || !(1..=40).contains(&save.dc)
+                    })
+                    || request
+                        .by
+                        .is_some_and(|by| !rows.iter().any(|r| r.id == by))
+                    || !request
+                        .targets
+                        .iter()
+                        .all(|t| rows.iter().any(|r| r.id == *t))
+                    || self.areas.iter().any(|a| a.request.id == request.id)
+                {
+                    return Err(Rejection::InvalidInput);
+                }
+                self.areas.push(QueuedArea {
+                    member: actor,
+                    spell: request.label.trim().to_string(),
+                    request: AreaRequest {
+                        id: request.id,
+                        template: Uuid::nil(),
+                        amount: request.amount,
+                        targets: request.targets.clone(),
+                    },
+                    damage_type: request.damage_type.clone(),
+                    save: request.save.clone(),
+                    round: self.position.round,
+                    results: None,
+                    by: request.by,
+                    dm: true,
+                    nonmagical: request.nonmagical,
+                    settled: Vec::new(),
                 });
             }
             Edit::QueueZone {
@@ -2044,6 +2266,10 @@ impl Fight {
                     save: placed.template.save.clone(),
                     round: self.position.round,
                     results: None,
+                    by: None,
+                    dm: false,
+                    nonmagical: false,
+                    settled: Vec::new(),
                 });
             }
             Edit::CallReaction { call } if self.running => {

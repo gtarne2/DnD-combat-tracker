@@ -92,5 +92,74 @@ const monsterAssist = (() => {
     return {factor: (resist ? .5 : 1) * (vulnerable ? 2 : 1), note: notes.join(", "), qualified, apply};
   }
 
-  return {die, damageTerms, rollDamage, armor, compare, branch, amount, defense, DAMAGE_TYPES};
+  // R105: save effects a monster can hit several creatures with, read from its stat block, so
+  // "Damage several" fills itself in. Actions with imported mechanics use them; otherwise the
+  // 2014 ("DC 17 Dexterity saving throw … 56 (16d6) fire damage … half as much") and 2024
+  // ("Dexterity Saving Throw: DC 17 … Failure: 56 (16d6) Fire damage. Success: Half damage.")
+  // wordings are read from the text. Spells named in a Spellcasting block use the table below
+  // with the block's spell save DC.
+  const ABILITY = "(strength|dexterity|constitution|intelligence|wisdom|charisma)";
+  // Damaging save spells monsters commonly cast: base dice, extra dice per slot level above the
+  // spell's own, type, save and what a success does.
+  const SAVE_SPELLS = {
+    "burning hands": [1, "3d6", 1, "fire", "dexterity", "half"],
+    "thunderwave": [1, "2d8", 1, "thunder", "constitution", "half"],
+    "shatter": [2, "3d8", 1, "thunder", "constitution", "half"],
+    "fireball": [3, "8d6", 1, "fire", "dexterity", "half"],
+    "lightning bolt": [3, "8d6", 1, "lightning", "dexterity", "half"],
+    "blight": [4, "8d8", 1, "necrotic", "constitution", "half"],
+    "cone of cold": [5, "8d8", 1, "cold", "constitution", "half"],
+    "cloudkill": [5, "5d8", 1, "poison", "constitution", "half"],
+    "insect plague": [5, "4d10", 1, "piercing", "constitution", "half"],
+    "circle of death": [6, "8d6", 2, "necrotic", "constitution", "half"],
+    "chain lightning": [6, "10d8", 0, "lightning", "dexterity", "half"],
+    "sunbeam": [6, "6d8", 0, "radiant", "constitution", "half"],
+    "delayed blast fireball": [7, "12d6", 1, "fire", "dexterity", "half"],
+    "sacred flame": [0, "1d8", 0, "radiant", "dexterity", "none"],
+  };
+  function parseSave(text) {
+    const t = String(text || "");
+    // An attack with a save rider hits one creature; its damage is the hit's, not the save's.
+    if (/attack roll|weapon attack|spell attack/i.test(t)) return null;
+    const ability = new RegExp("DC\\s*(\\d+)\\s+" + ABILITY + "\\s+saving throw", "i").exec(t)
+      || (m => m && [m[0], m[2], m[1]])(new RegExp(ABILITY + "\\s+saving throw:\\s*DC\\s*(\\d+)", "i").exec(t));
+    if (!ability) return null;
+    const damage = /\((\d+d\d+(?:\s*[+\u2212-]\s*\d+)?)\)\s+([a-z]+)\s+damage/i.exec(t);
+    if (!damage || !DAMAGE_TYPES.includes(damage[2].toLowerCase())) return null;
+    return {dice: damage[1].replace(/\s+/g, "").replace("\u2212", "-"), type: damage[2].toLowerCase(),
+      save: {ability: ability[2].toLowerCase(), dc: Number(ability[1]),
+        on_success: /half as much|success:\s*half/i.test(t) ? "half" : "none"}};
+  }
+  function savePresets(template) {
+    const stats = template?.monster?.stats;
+    if (!stats) return [];
+    const out = [];
+    const blocks = ["traits", "actions", "bonus_actions", "reactions", "legendary_actions"].flatMap(key => stats[key] || []);
+    for (const block of blocks) {
+      const name = String(block.name || "").replace(/\s*\((recharge|costs|\d+\/day)[^)]*\)/ig, "").trim();
+      if (/spellcasting/i.test(block.name || "")) {
+        const dc = /spell save DC\s*(\d+)/i.exec(block.text || "");
+        if (!dc) continue;
+        for (const [spell, [level, dice, per, type, ability, success]] of Object.entries(SAVE_SPELLS)) {
+          const found = new RegExp("\\b" + spell + "\\b(?:\\s*\\((?:level|\\d+(?:st|nd|rd|th)[- ]level)\\s*(\\d*)[^)]*\\))?", "i").exec(block.text);
+          if (!found) continue;
+          const cast = Number(found[1]) || Number((/(\d+)(?:st|nd|rd|th)[- ]level/i.exec(found[0]) || [])[1]) || level;
+          const [count, sides] = dice.split("d").map(Number);
+          const total = count + Math.max(0, cast - level) * per;
+          const title = spell.replace(/\b\w/g, c => c.toUpperCase()).replace(/ Of /g, " of ");
+          out.push({label: title + (cast > level ? " (level " + cast + ")" : ""), dice: total + "d" + sides, type,
+            save: {ability, dc: Number(dc[1]), on_success: success}});
+        }
+        continue;
+      }
+      const mechanics = block.resolution?.save && block.damage?.length === 1 && block.damage[0].dice ? {
+        dice: block.damage[0].dice.replace(/\s+/g, ""), type: String(block.damage[0].damage_type).toLowerCase(),
+        save: {ability: String(block.resolution.save.ability).toLowerCase(), dc: block.resolution.save.dc,
+          on_success: block.resolution.save.on_success === "half" ? "half" : "none"}} : parseSave(block.text);
+      if (mechanics) out.push({label: name, ...mechanics});
+    }
+    return out;
+  }
+
+  return {die, damageTerms, rollDamage, armor, compare, branch, amount, defense, DAMAGE_TYPES, parseSave, savePresets};
 })();
