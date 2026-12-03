@@ -243,6 +243,23 @@ fn table_view_shows_only_what_players_may_see() {
     assert_eq!(player(&service)["look"]["portrait"], portrait);
     service.execute(PLAYER, &command(room, Resume)).unwrap();
     assert_eq!(player(&service)["look"]["portrait"], portrait);
+    // R110: the DM's poll carries the portrait; a player's carries only a tag, and the
+    // portraits request hands over the pictures themselves.
+    let member = |view: &RoomView| {
+        view.members
+            .iter()
+            .find(|m| m.look.is_some())
+            .map(|m| (m.look.clone().unwrap(), m.portrait_tag.clone(), m.member_id))
+            .unwrap()
+    };
+    let (dm_look, dm_tag, id) = member(&service.poll(HOST, room, 0).unwrap());
+    assert_eq!(dm_look.portrait.as_deref(), Some(portrait));
+    let (own_look, own_tag, _) = member(&service.poll(PLAYER, room, 0).unwrap());
+    assert_eq!(own_look.class, "Artificer");
+    assert!(own_look.portrait.is_none());
+    assert!(dm_tag.is_some() && own_tag == dm_tag);
+    let pictures = service.portraits(PLAYER, room).unwrap();
+    assert_eq!(pictures.get(&id).map(String::as_str), Some(portrait));
     // R91: a player who shares vitals gives the ally HP bar a rounded fraction, not numbers.
     assert!(player(&service).get("hp_fraction").is_none());
     service

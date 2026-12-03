@@ -29,6 +29,8 @@ jobs:
         run: python tools/build-third-party-notices.py --check
       - name: Rules database is current
         run: node tools/build-rules-db.cjs --check
+      - name: Daylight palette is current
+        run: node tools/build-light-palette.cjs --check
       - name: Build the helpers
         run: cargo build --release --locked --bins
       - name: Build the launcher

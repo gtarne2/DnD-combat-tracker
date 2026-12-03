@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::HashMap,
     io::{BufRead, Write},
     net::{Ipv4Addr, SocketAddr},
     sync::{
@@ -410,6 +411,8 @@ async fn guest(
     let client = peer.clone();
     tokio::spawn(async move {
         let mut cursor = 0;
+        // R110: portraits by member, refetched only when a poll shows a different tag.
+        let mut portraits: HashMap<Uuid, (String, String)> = HashMap::new();
         loop {
             let result = client
                 .call(Uuid::new_v4(), lan::Request::Poll { cursor })
@@ -429,9 +432,45 @@ async fn guest(
             match result {
                 Ok(view) => {
                     cursor = view.cursor;
-                    let members: Vec<_> = view.members.into_iter().map(|member| json!({
-                        "member_id": member.member_id, "name": member.name, "online": member.online
-                    })).collect();
+                    let stale = view.members.iter().any(|member| {
+                        member.portrait_tag.as_ref()
+                            != portraits.get(&member.member_id).map(|(tag, _)| tag)
+                    });
+                    if stale {
+                        drop(state);
+                        let fetched = client.call(Uuid::new_v4(), lan::Request::Portraits).await;
+                        state = status.lock().await;
+                        if state["ended"] == true {
+                            return;
+                        }
+                        // An older host without portraits answers with an error: show none.
+                        let urls: HashMap<Uuid, String> = fetched
+                            .ok()
+                            .and_then(|value| serde_json::from_value(value).ok())
+                            .unwrap_or_default();
+                        portraits = view
+                            .members
+                            .iter()
+                            .filter_map(|member| {
+                                let tag = member.portrait_tag.clone()?;
+                                let url = urls.get(&member.member_id)?.clone();
+                                Some((member.member_id, (tag, url)))
+                            })
+                            .collect();
+                    }
+                    let members: Vec<_> = view.members.into_iter().map(|member| {
+                        let mut row = json!({
+                            "member_id": member.member_id, "name": member.name, "online": member.online
+                        });
+                        if let Some(mut look) = member.look {
+                            look.portrait = portraits
+                                .get(&member.member_id)
+                                .filter(|(tag, _)| Some(tag) == member.portrait_tag.as_ref())
+                                .map(|(_, url)| url.clone());
+                            row["look"] = json!(look);
+                        }
+                        row
+                    }).collect();
                     *state = json!({"role":"guest","state":"Joined","members":members,"self_id":view.self_id,"dm_id":view.dm_id,"publication_session":view.publication_session,"combat":view.combat,"room_id":view.room_id,"offers":view.offers,"questions":view.questions,"announcements":view.announcements});
                 }
                 Err(e) => {
