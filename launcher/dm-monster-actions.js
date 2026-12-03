@@ -642,7 +642,7 @@ function setupMonsterActions(el, change, selectRow) {
       const entries = [];
       const freeform = power.strikes.length === 1 && power.strikes[0] === power.id;
       const rows = [
-        ...room.combat.rows,
+        ...room.combat.rows.filter(row => !row.lair),
         ...(room.members || []).filter(member => member.member_id !== room.self_id
           && !room.combat.rows.some(row => row.damage_recipient === member.member_id))
           .map(member => ({id:member.member_id, name:member.name}))

@@ -784,7 +784,7 @@ const partyInitiative = (() => {
   const templates = {
     available: () => Boolean(board()?.joined),
     // Rows a cone or line can point at. Hidden enemies are left out.
-    targets: () => (board()?.rows || []).filter(row => row.key !== "owner" && row.score !== null).map(row => ({id:row.id, name:row.name})),
+    targets: () => (board()?.rows || []).filter(row => row.key !== "owner" && row.score !== null && !row.lair_turn).map(row => ({id:row.id, name:row.name})),
     place: template => templateEdit({kind:"place_template", template}),
     // A save spell aimed from the cast dialog without a template (R76).
     sendSpell: request => templateEdit({kind:"send_spell", request}),

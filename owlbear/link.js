@@ -15,7 +15,7 @@ function render(state) {
     $("summary").textContent = "Link the tracker from the Roundtable toolbar button first.";
     return;
   }
-  const free = state.table.encounter.rows.filter((row) => !state.onMap[row.id]);
+  const free = state.table.encounter.rows.filter((row) => !state.onMap[row.id] && row.kind !== "lair");
   $("summary").textContent = free.length ? "Choose the row this token stands for." : "Every row already has a token.";
   for (const row of free) {
     const entry = document.createElement("li");

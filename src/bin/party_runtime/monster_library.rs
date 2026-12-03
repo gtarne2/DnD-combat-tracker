@@ -2,7 +2,9 @@ use std::{path::Path as FilePath, time::Duration};
 
 use aurora_combat_tracker::{
     aurora::import_monster_pack,
-    fivetools::{import_fivetools_file, import_fivetools_pack},
+    fivetools::{
+        LairBook, import_fivetools_file_with_lairs, import_fivetools_pack_with_lairs, parse_lairs,
+    },
     monsters::{Pack, PackInfo},
 };
 use axum::{
@@ -104,6 +106,10 @@ struct FiveTools {
     #[serde(default)]
     file_name: String,
     json: String,
+    /// R111: the text of 5etools' legendarygroups.json, sent with each bestiary file when the
+    /// DM picked it too, so monsters get their lair actions.
+    #[serde(default)]
+    groups: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -209,6 +215,13 @@ fn bestiary_file(path: &FilePath) -> bool {
         )
 }
 
+/// True for 5etools' lair and regional effects file (R111).
+fn lair_file(path: &FilePath) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.eq_ignore_ascii_case("legendarygroups.json"))
+}
+
 fn collect(path: &FilePath, depth: usize, files: &mut Vec<std::path::PathBuf>) {
     if path.is_dir() {
         if depth == 0 {
@@ -222,7 +235,7 @@ fn collect(path: &FilePath, depth: usize, files: &mut Vec<std::path::PathBuf>) {
         for entry in entries {
             collect(&entry, depth - 1, files);
         }
-    } else if bestiary_file(path) {
+    } else if bestiary_file(path) || lair_file(path) {
         files.push(path.to_owned());
     }
 }
@@ -242,6 +255,17 @@ pub(super) fn load_bestiary(path: &FilePath, sources: &[String]) -> Value {
     }
     files.sort();
     files.dedup();
+    // R111: lair actions come from legendarygroups.json in a listed folder (5etools keeps it
+    // beside the bestiary files) or listed on its own.
+    let mut lair_problem = None;
+    let lairs: Option<LairBook> = files.iter().find(|f| lair_file(f)).and_then(|file| {
+        let read = std::fs::read_to_string(file)
+            .map_err(|e| e.to_string())
+            .and_then(|text| parse_lairs(&text));
+        read.map_err(|e| lair_problem = Some(format!("legendarygroups.json: {e}")))
+            .ok()
+    });
+    files.retain(|f| !lair_file(f));
     // A whole 5etools data folder also holds adventures and spell lists; its bestiary files
     // are the ones named bestiary-*.json.
     let named = |path: &std::path::PathBuf| {
@@ -256,6 +280,7 @@ pub(super) fn load_bestiary(path: &FilePath, sources: &[String]) -> Value {
     let mut problems: Vec<String> = missing
         .into_iter()
         .map(|path| format!("{path} was not found."))
+        .chain(lair_problem)
         .collect();
     let mut skipped = 0;
     let db = match open(path) {
@@ -276,7 +301,7 @@ pub(super) fn load_bestiary(path: &FilePath, sources: &[String]) -> Value {
             if !text.contains("\"monster\"") {
                 return Ok(None);
             }
-            let import = import_fivetools_file(&name, &text)?;
+            let import = import_fivetools_file_with_lairs(&name, &text, lairs.as_ref())?;
             let pack = import.pack;
             let existing: Option<(String, String)> = db
                 .query_row(
@@ -363,9 +388,18 @@ fn dispatch(path: &FilePath, action: &str, body: &[u8]) -> Result<Value, Error> 
             if input.json.len() > PACK_LIMIT {
                 return Err("5etools files are limited to 16 MiB.".into());
             }
+            let lairs = match &input.groups {
+                Some(text) if text.len() > PACK_LIMIT => {
+                    return Err("5etools files are limited to 16 MiB.".into());
+                }
+                Some(text) => Some(parse_lairs(text)?),
+                None => None,
+            };
             let import = match input.info {
-                Some(info) => import_fivetools_pack(info, &input.json)?,
-                None => import_fivetools_file(&input.file_name, &input.json)?,
+                Some(info) => import_fivetools_pack_with_lairs(info, &input.json, lairs.as_ref())?,
+                None => {
+                    import_fivetools_file_with_lairs(&input.file_name, &input.json, lairs.as_ref())?
+                }
             };
             Ok(serde_json::to_value(import)?)
         }

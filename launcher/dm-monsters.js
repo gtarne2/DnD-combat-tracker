@@ -91,9 +91,10 @@ function renderMonsterStatBlock(target, snapshot) {
   const names = new Map((s.actions || []).map(action => [action.id, action.name]));
   for (const [key,label] of [
     ["traits","Traits"],["actions","Actions"],["bonus_actions","Bonus actions"],
-    ["reactions","Reactions"],["legendary_actions","Legendary actions"]
+    ["reactions","Reactions"],["legendary_actions","Legendary actions"],["lair_actions","Lair actions"]
   ]) {
-    const preamble = key === "legendary_actions" && details.legendary_preamble;
+    const preamble = key === "legendary_actions" ? details.legendary_preamble
+      : key === "lair_actions" ? details.lair_preamble : null;
     if (!s[key]?.length && !preamble) continue;
     add("h4",label);
     if (preamble) add("p",preamble);
@@ -223,7 +224,10 @@ function setupMonsterLibrary(request, addToEncounter) {
       score.value = selected?.stats.details?.initiative?.score ?? 0;
       add.elements.alias.value = "";
       add.elements.alias.placeholder = selected?.name || "Same as name";
+      // R111: a monster with lair actions is in its lair unless the DM says otherwise.
+      add.elements.lair.checked = true;
     }
+    el("monster-lair-label").hidden = !selected?.stats.lair_actions?.length;
     el("monster-export").disabled = !loaded;
     el("monster-new").disabled = !loaded;
     el("monster-edit").disabled = !selected;
@@ -363,11 +367,16 @@ function setupMonsterLibrary(request, addToEncounter) {
   const bestiaryFile = file => /\.json$/i.test(file.name) && !/^fluff/i.test(file.name)
     && !/^(index|foundry|legendarygroups|template)\.json$/i.test(file.name);
   async function importFiveTools(files) {
+    // R111: 5etools keeps lair actions in legendarygroups.json, beside the bestiary files. When
+    // the DM picks it too (or the folder holds it), each bestiary file is sent with it.
+    const groupsFile = files.find(file => /^legendarygroups\.json$/i.test(file.name));
+    const groups = groupsFile && groupsFile.size <= 16 * 1024 * 1024 ? await groupsFile.text() : null;
     files = files.filter(bestiaryFile)
       .sort((a,b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name,"en"));
     // A whole 5etools data folder also holds adventures and spell lists.
     if (files.some(file => /^bestiary/i.test(file.name))) files = files.filter(file => /^bestiary/i.test(file.name));
-    if (!files.length) throw new Error("Choose 5etools bestiary JSON files, such as bestiary-mm.json.");
+    if (!files.length) throw new Error(groupsFile ? "Choose legendarygroups.json together with the bestiary files, such as bestiary-mm.json."
+      : "Choose 5etools bestiary JSON files, such as bestiary-mm.json.");
     const imports = [], problems = [];
     let other = 0;
     for (const [index, file] of files.entries()) {
@@ -376,7 +385,7 @@ function setupMonsterLibrary(request, addToEncounter) {
       const json = await file.text();
       // Spell, item and other 5etools lists in the same folder have no monster list.
       if (files.length > 1 && !json.includes('"monster"')) { other++; continue; }
-      try { imports.push(await api("fivetools",{file_name:file.name,json})); }
+      try { imports.push(await api("fivetools",groups ? {file_name:file.name,json,groups} : {file_name:file.name,json})); }
       catch (error) { problems.push(file.name + ": " + error.message); }
     }
     status.textContent = "";
@@ -571,6 +580,7 @@ function setupMonsterLibrary(request, addToEncounter) {
       : {kind:"add_monsters",template,count:count.valueAsNumber,score:score.valueAsNumber};
     if (alias.value.trim()) edit.alias = alias.value.trim();
     if (dmSettings.get("rollHp")) edit.roll_hp = true;
+    if (!el("monster-lair-label").hidden && add.elements.lair.checked) edit.lair = true;
     if (await addToEncounter(edit)) {
       if (name) {
         // Stay open to add the next group to the same fight.

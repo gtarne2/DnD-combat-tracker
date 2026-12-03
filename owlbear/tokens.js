@@ -301,7 +301,8 @@ export async function addTokens(table, rowIds, { hidden = false, near = null, sc
   if (!(await OBR.scene.isReady())) throw new Error("Open a scene in Owlbear first.");
   const room = table.room_id;
   const onMap = await linkedRows(room);
-  const rows = table.encounter.rows.filter((row) => rowIds.includes(row.id) && !onMap[row.id]);
+  // R111: a lair's turn has no token.
+  const rows = table.encounter.rows.filter((row) => rowIds.includes(row.id) && !onMap[row.id] && row.kind !== "lair");
   if (!rows.length) return 0;
   const dpi = await OBR.scene.grid.getDpi();
   const art = loadArt();
