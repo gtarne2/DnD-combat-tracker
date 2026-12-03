@@ -118,7 +118,7 @@ const encounterTracker = (() => {
     const rows = watching ? sharedBoard.rows.map((row) => ({...row, rank: 3})) : turns(state);
     const undoLabel = previewEncounter.undoLabel();
     const pinnedResources = layoutPreferences.pinnedResources();
-    const signature = JSON.stringify([progress, rows, sharedBoard && [sharedBoard.running, sharedBoard.current, sharedBoard.next, sharedBoard.round, sharedBoard.joined, partyInitiative.players()], byId("party-encounter-note").dataset.error, hpBaseline, undoLabel, previewEncounter.canUndo(), previewEncounter.isPersisted(), pinnedResources]);
+    const signature = JSON.stringify([progress, rows, sharedBoard && [sharedBoard.running, sharedBoard.current, sharedBoard.next, sharedBoard.round, sharedBoard.joined, partyInitiative.players()], byId("party-encounter-note").dataset.error, hpBaseline, undoLabel, previewEncounter.canUndo(), previewEncounter.isPersisted(), pinnedResources, partyInitiative.portraitKey()]);
     paintKeyHp(progress);
     if (signature === lastRender) return;
     lastRender = signature;
@@ -201,6 +201,8 @@ const encounterTracker = (() => {
       score.className = "initiative-score";
       const name = html("span", row.name);
       name.className = "initiative-name";
+      const look = window.partyAvatar && partyInitiative.lookFor(row);
+      if (look) name.prepend(window.partyAvatar.make(look, row.key === "owner" ? document.querySelector(".identity h1, h1")?.textContent || row.name : row.name));
       item.append(score, name);
       if (row.hp != null || row.shared?.length) {
         const hp = html("small", row.shared?.length

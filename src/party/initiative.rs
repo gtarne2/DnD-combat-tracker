@@ -505,9 +505,18 @@ pub enum Edit {
         amount: u32,
         rounds: bool,
     },
+    /// Save the current order under a name. With `enemies_only` it becomes a prepared fight
+    /// (R109): the enemies as they stand now, without players, and `spots` (from the DM's
+    /// Owlbear map) say where their tokens stood.
     Save {
         name: String,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        enemies_only: bool,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        spots: BTreeMap<Uuid, MapSpot>,
     },
+    /// Load a saved roster (stopped only), or a prepared fight: between fights its enemies
+    /// replace the old ones and the players stay; during a fight they join it (R109).
     Load {
         name: String,
     },
@@ -816,6 +825,7 @@ impl PortableEncounter {
             rows: rows.into_iter().flatten().collect(),
             round: self.round,
             current,
+            spots: BTreeMap::new(),
         })
     }
 }
@@ -934,6 +944,72 @@ struct Position {
     rows: Vec<Row>,
     round: u32,
     current: Option<Uuid>,
+    /// Owlbear spots by row (R109): kept in a prepared fight, and after loading one until the
+    /// rows leave, so the DM's extension places each new token where it stood.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    spots: BTreeMap<Uuid, MapSpot>,
+}
+
+/// Where a linked token stood on the DM's Owlbear map and the picture it showed (R109).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapSpot {
+    pub x: f64,
+    pub y: f64,
+    /// The extension's own tag for the Owlbear scene, so a spot is used only on the same map.
+    pub scene: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub art: Option<SpotArt>,
+}
+
+/// An Owlbear token image: its URL, size, grid and scale, as `buildImage` takes them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpotArt {
+    pub url: String,
+    pub mime: String,
+    pub width: f64,
+    pub height: f64,
+    pub dpi: f64,
+    pub offset_x: f64,
+    pub offset_y: f64,
+    pub scale_x: f64,
+    pub scale_y: f64,
+    #[serde(default)]
+    pub rotation: f64,
+}
+
+const MAX_COORDINATE: f64 = 1.0e7;
+
+impl MapSpot {
+    pub fn valid(&self) -> bool {
+        let fine = |v: f64, limit: f64| v.is_finite() && v.abs() <= limit;
+        fine(self.x, MAX_COORDINATE)
+            && fine(self.y, MAX_COORDINATE)
+            && !self.scene.is_empty()
+            && self.scene.len() <= 64
+            && self
+                .scene
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-')
+            && self.art.as_ref().is_none_or(|art| {
+                art.url.starts_with("https://")
+                    && art.url.len() <= 2048
+                    && !art.url.chars().any(|c| c.is_control() || c.is_whitespace())
+                    && art.mime.len() <= 64
+                    && art.mime.starts_with("image/")
+                    && [art.width, art.height, art.dpi]
+                        .iter()
+                        .all(|v| fine(*v, 100_000.0) && *v > 0.0)
+                    && [art.offset_x, art.offset_y]
+                        .iter()
+                        .all(|v| fine(*v, 100_000.0))
+                    && [art.scale_x, art.scale_y]
+                        .iter()
+                        .all(|v| fine(*v, 1000.0) && *v != 0.0)
+                    && fine(art.rotation, 360_000.0)
+            })
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -967,6 +1043,7 @@ impl Default for Fight {
                 rows: vec![],
                 round: 1,
                 current: None,
+                spots: BTreeMap::new(),
             },
             saves: BTreeMap::new(),
             templates: Vec::new(),
@@ -1245,7 +1322,8 @@ impl Fight {
                             })
                             .collect();
                         let players = saved.rows.iter().filter(|r| r.member().is_some()).count();
-                        json!({"name": name, "enemies": enemies, "players": players})
+                        json!({"name": name, "enemies": enemies, "players": players,
+                            "spots": saved.spots.len()})
                     })
                     .collect::<Vec<_>>()
             );
@@ -1325,22 +1403,25 @@ impl Fight {
                         } else {
                             player_row(&self.position.rows, a.member)
                         };
-                        let source = by.and_then(|id| {
-                            self.position.rows.iter().find(|r| r.id == id).map(|r| {
-                                match &r.actor {
-                                    Participant::Enemy(enemy) if enemy.revealed => {
-                                        enemy.alias.clone()
+                        let source =
+                            by.and_then(|id| {
+                                self.position.rows.iter().find(|r| r.id == id).map(|r| {
+                                    match &r.actor {
+                                        Participant::Enemy(enemy) if enemy.revealed => {
+                                            enemy.alias.clone()
+                                        }
+                                        Participant::Enemy(_) => "A hidden creature".to_string(),
+                                        Participant::Player { name, .. }
+                                        | Participant::Companion { name, .. } => name.clone(),
                                     }
-                                    Participant::Enemy(_) => "A hidden creature".to_string(),
-                                    Participant::Player { name, .. }
-                                    | Participant::Companion { name, .. } => name.clone(),
-                                }
-                            })
-                        });
+                                })
+                            });
                         let answer = a.settled.iter().find(|r| r.row == row);
-                        Some(json!({"id": a.request.id, "spell": a.spell, "source": source,
+                        Some(
+                            json!({"id": a.request.id, "spell": a.spell, "source": source,
                             "amount": a.request.amount, "damage_type": a.damage_type,
-                            "save": a.save, "answer": answer}))
+                            "save": a.save, "answer": answer}),
+                        )
                     })
                     .collect::<Vec<_>>()
             );
@@ -1403,6 +1484,10 @@ impl Fight {
                         // Markers on the token, for conditions applied during the fight.
                         "conditions": enemy.marker_conditions(),
                     });
+                    // R109: where a loaded prepared fight's token stood, for its first placement.
+                    if let Some(spot) = self.position.spots.get(&row.id) {
+                        view["spot"] = json!(spot);
+                    }
                     // For the DM's own extension only: which art to use and how big the token is.
                     if let Some(template) = &enemy.template {
                         view["template"] = json!({
@@ -1916,6 +2001,18 @@ impl Fight {
         self.position.rows.iter().any(|row| {
             row.id == id && !matches!(&row.actor, Participant::Enemy(enemy) if !enemy.revealed)
         }) || self.shared_companions().any(|(map_id, ..)| map_id == id)
+    }
+
+    pub(super) fn running(&self) -> bool {
+        self.running
+    }
+
+    /// True for an enemy row in the current order (R109 map spots).
+    pub(super) fn has_enemy(&self, id: Uuid) -> bool {
+        self.position
+            .rows
+            .iter()
+            .any(|r| r.id == id && matches!(r.actor, Participant::Enemy(_)))
     }
 
     pub(super) fn has_row(&self, id: Uuid) -> bool {
@@ -2721,21 +2818,92 @@ impl Fight {
                     seconds = *amount;
                 }
             }
-            Edit::Save { name } if label(name) => {
-                self.saves.insert(name.clone(), self.position.clone());
+            Edit::Save {
+                name,
+                enemies_only,
+                spots,
+            } if label(name) => {
+                if spots.len() > MAX_IMPORT_ROWS || !spots.values().all(MapSpot::valid) {
+                    return Err(Rejection::InvalidInput);
+                }
+                if !self.saves.contains_key(name) && self.saves.len() >= MAX_SAVES {
+                    return Err(Rejection::InvalidInput);
+                }
+                let mut saved = self.position.clone();
+                if *enemies_only {
+                    // A prepared fight (R109): the enemies as they are now, ready for a new
+                    // fight. Players and their companions are never saved.
+                    saved
+                        .rows
+                        .retain(|r| matches!(r.actor, Participant::Enemy(_)));
+                    if saved.rows.is_empty() {
+                        return Err(Rejection::InvalidInput);
+                    }
+                    for row in &mut saved.rows {
+                        row.actions = Actions::default();
+                    }
+                    saved.round = 1;
+                    saved.current = None;
+                }
+                saved
+                    .spots
+                    .extend(spots.iter().map(|(id, spot)| (*id, spot.clone())));
+                let enemies: BTreeSet<Uuid> = saved
+                    .rows
+                    .iter()
+                    .filter(|r| matches!(r.actor, Participant::Enemy(_)))
+                    .map(|r| r.id)
+                    .collect();
+                saved.spots.retain(|id, _| enemies.contains(id));
+                self.saves.insert(name.clone(), saved);
             }
-            Edit::Load { name } if !self.running => {
+            Edit::Load { name } => {
                 let mut saved = self
                     .saves
                     .get(name)
                     .cloned()
                     .ok_or(Rejection::InvalidInput)?;
-                // A prepared fight has no players: keep the ones already in the order (R95).
-                if saved.rows.iter().all(|r| r.member().is_none()) {
-                    let keep = self.position.rows.iter().filter(|r| r.member().is_some());
-                    saved.rows.extend(keep.cloned());
+                let prepared = saved.rows.iter().all(|r| r.member().is_none());
+                if self.running && !prepared {
+                    return Err(Rejection::InvalidTransition);
                 }
-                self.position = saved;
+                if prepared {
+                    // New row IDs each time, so a fight can be loaded twice and the map places
+                    // fresh tokens (R109). Timers anchored to a saved row follow it.
+                    let fresh: BTreeMap<Uuid, Uuid> =
+                        saved.rows.iter().map(|r| (r.id, Uuid::new_v4())).collect();
+                    for row in &mut saved.rows {
+                        row.id = fresh[&row.id];
+                        if let Participant::Enemy(enemy) = &mut row.actor {
+                            for timer in &mut enemy.timers {
+                                if let Some(anchor) = timer.anchor.and_then(|a| fresh.get(&a)) {
+                                    timer.anchor = Some(*anchor);
+                                }
+                            }
+                        }
+                    }
+                    saved.spots = std::mem::take(&mut saved.spots)
+                        .into_iter()
+                        .filter_map(|(id, spot)| Some((*fresh.get(&id)?, spot)))
+                        .collect();
+                }
+                if self.running {
+                    // Reinforcements: the saved enemies join the running fight by their scores.
+                    if rows.len() + saved.rows.len() > MAX_IMPORT_ROWS {
+                        return Err(Rejection::InvalidInput);
+                    }
+                    let start = rows.len();
+                    rows.extend(saved.rows);
+                    number_duplicates(rows, start);
+                    self.position.spots.extend(saved.spots);
+                } else {
+                    // A prepared fight has no players: keep the ones already in the order (R95).
+                    if prepared {
+                        let keep = self.position.rows.iter().filter(|r| r.member().is_some());
+                        saved.rows.extend(keep.cloned());
+                    }
+                    self.position = saved;
+                }
             }
             Edit::Prepare {
                 name,
@@ -2753,6 +2921,7 @@ impl Fight {
                     rows: vec![],
                     round: 1,
                     current: None,
+                    spots: BTreeMap::new(),
                 });
                 if fight.rows.len() + added.len() > MAX_IMPORT_ROWS {
                     return Err(Rejection::InvalidInput);
@@ -2775,11 +2944,14 @@ impl Fight {
                     rows: vec![],
                     round: 1,
                     current: None,
+                    spots: BTreeMap::new(),
                 };
             }
             _ => return Err(Rejection::InvalidTransition),
         }
         self.position.rows.sort_by(|a, b| b.score.cmp(&a.score));
+        let present: BTreeSet<Uuid> = self.position.rows.iter().map(|r| r.id).collect();
+        self.position.spots.retain(|id, _| present.contains(id));
         if self.current().is_none() {
             self.position.current = if self.running {
                 self.position.rows.first().map(|r| r.id)
@@ -2839,10 +3011,9 @@ impl Fight {
             .then(|| previous.as_ref().and_then(Row::player))
             .flatten();
         let stopped = was_running && !self.running;
-        if matches!(
-            cmd.edit,
-            Edit::New | Edit::Load { .. } | Edit::Import { .. }
-        ) {
+        if matches!(cmd.edit, Edit::New | Edit::Import { .. })
+            || (matches!(cmd.edit, Edit::Load { .. }) && !was_running)
+        {
             self.areas.clear();
             self.log.clear();
             self.ended = false;

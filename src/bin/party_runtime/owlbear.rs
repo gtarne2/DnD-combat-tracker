@@ -4,7 +4,7 @@
 //! and a small token-gated API. See `aurora_combat_tracker::owlbear` for the reasoning and
 //! the pairing rules. It never binds to a LAN address.
 use aurora_combat_tracker::owlbear::{self, Pairing};
-use aurora_combat_tracker::party::{InsideReport, Principal, RoomService};
+use aurora_combat_tracker::party::{InsideReport, Principal, RoomService, SpotReport};
 use axum::{
     Json, Router,
     body::Bytes,
@@ -185,7 +185,7 @@ pub async fn start(host: lan::Shared, room: Uuid, store: PathBuf) -> Result<Link
     let app = Router::new()
         .route("/obr/bridge", get(bridge))
         .route("/obr/api/{action}", post(api))
-        .layer(DefaultBodyLimit::max(16 * 1024))
+        .layer(DefaultBodyLimit::max(256 * 1024))
         .with_state(link.clone());
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
@@ -238,6 +238,8 @@ struct ApiRequest {
     code: String,
     #[serde(default)]
     reports: Vec<InsideReport>,
+    #[serde(default)]
+    spots: Vec<SpotReport>,
     #[serde(default)]
     row: Option<Uuid>,
     #[serde(default)]
@@ -314,6 +316,12 @@ async fn api(
         "inside" => host
             .service
             .report_inside(Principal::LocalHost, link.room, request.reports)
+            .map(|()| json!({"ok": true}))
+            .map_err(Error::from),
+        // R109: where enemy tokens stand, so the dashboard can save them with a prepared fight.
+        "spots" => host
+            .service
+            .report_spots(Principal::LocalHost, link.room, request.spots)
             .map(|()| json!({"ok": true}))
             .map_err(Error::from),
         _ => return refuse(StatusCode::NOT_FOUND, "Unknown request."),

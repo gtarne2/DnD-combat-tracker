@@ -8,8 +8,8 @@ Current development happens on the `dev` branch. Start with the [handoff](docs/h
 - [Architecture](docs/architecture.md)
 - [Windows development and workflow](docs/development.md)
 - [Multiplayer UI handoff](docs/multiplayer-ui.md)
-- Latest Windows build of `dev`: [Roundtable-5e-Tracker-Windows.zip](https://github.com/gtarne2/DnD-combat-tracker/releases/download/dev-build/Roundtable-5e-Tracker-Windows.zip) (rebuilt by GitHub Actions on every push to `dev`)
-- [Owlbear Rodeo extension](owlbear/) · manifest `https://gtarne2.github.io/DnD-combat-tracker/manifest.json`
+- Latest Windows build of `dev`: [Roundtable-5e-Tracker-Windows.zip](https://github.com/gtarne2/roundtable-5e-tracker/releases/download/dev-build/Roundtable-5e-Tracker-Windows.zip) (rebuilt by GitHub Actions on every push to `dev`)
+- [Owlbear Rodeo extension](owlbear/) · manifest `https://gtarne2.github.io/roundtable-5e-tracker/manifest.json`
 - [Shared agent instructions](AGENTS.md) · [Current development handoff](docs/handoff.md)
 
 ## Open the tracker on Windows
@@ -42,7 +42,7 @@ During a fight, the DM can ask players about a reaction from an enemy card (**Le
 
 ### Owlbear Rodeo
 
-In Owlbear Rodeo, add the extension from `https://gtarne2.github.io/DnD-combat-tracker/manifest.json`. On the DM's PC, open the extension, open its bridge window and enter the pairing code shown on the DM dashboard. The DM adds the encounter to the map from the extension; hidden enemies stay hidden and unnamed until revealed, and enemy tokens never show HP. Players with the extension loaded can place spell templates from the cast dialog, see who is inside, and send area damage to the DM's queue. The token whose turn it is gets a yellow ring and a downed row gets a red ring. Under **HP on tokens** in the extension, the DM can turn on an orange **Bloodied** ring for enemies at half HP or less and HP bars under player tokens; both are off by default and neither shows numbers. A player's sheet portrait (with a crop editor) becomes their token, otherwise a class icon; **Art…** in the extension sets art for a creature type or class.
+In Owlbear Rodeo, add the extension from `https://gtarne2.github.io/roundtable-5e-tracker/manifest.json`. On the DM's PC, open the extension, open its bridge window and enter the pairing code shown on the DM dashboard. The DM adds the encounter to the map from the extension; hidden enemies stay hidden and unnamed until revealed, and enemy tokens never show HP. Players with the extension loaded can place spell templates from the cast dialog, see who is inside, and send area damage to the DM's queue. The token whose turn it is gets a yellow ring and a downed row gets a red ring. Under **HP on tokens** in the extension, the DM can turn on an orange **Bloodied** ring for enemies at half HP or less and HP bars under player tokens; both are off by default and neither shows numbers. A player's sheet portrait (with a crop editor) becomes their token, otherwise a class icon; **Art…** in the extension sets art for a creature type or class.
 
 Supported cantrips show their dice at your character's level. Choose a slot in the cast dialog to
 preview supported damage, healing, or projectile counts. Class features can use imported counters

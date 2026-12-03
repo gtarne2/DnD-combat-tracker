@@ -64,6 +64,17 @@ pub struct RoomService {
     /// Rows the DM's tabletop reports inside each template, by room and template. Map positions
     /// change constantly, so these stay in memory and never enter the journal or revisions.
     inside: BTreeMap<Uuid, BTreeMap<Uuid, Vec<Uuid>>>,
+    /// Where each enemy's token stands on the DM's tabletop, by room and row (R109). Like
+    /// `inside`, memory only; the dashboard sends them along when it saves a prepared fight.
+    spots: BTreeMap<Uuid, BTreeMap<Uuid, initiative::MapSpot>>,
+}
+
+/// One linked token's spot, from the DM's tabletop extension.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpotReport {
+    pub row: Uuid,
+    pub spot: initiative::MapSpot,
 }
 
 /// Rows a map template covers, from the DM's tabletop extension.
@@ -76,6 +87,8 @@ pub struct InsideReport {
 
 /// Most templates one inside report may describe.
 pub const MAX_INSIDE_REPORTS: usize = 64;
+/// Most token spots one report may carry.
+pub const MAX_SPOT_REPORTS: usize = 500;
 
 impl RoomService {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, PartyError> {
@@ -83,6 +96,7 @@ impl RoomService {
             db: store::open(path.as_ref())?,
             live: Connections::new(),
             inside: BTreeMap::new(),
+            spots: BTreeMap::new(),
         })
     }
 
@@ -227,6 +241,26 @@ impl RoomService {
         Ok(())
     }
 
+    /// R110: the portraits of the room's active members, for a player's turn list. Any active
+    /// member may ask; the same pictures already go on the shared map.
+    pub fn portraits(
+        &self,
+        principal: Principal,
+        room_id: Uuid,
+    ) -> Result<BTreeMap<Uuid, String>, PartyError> {
+        let room = store::load(&self.db, room_id)?.ok_or(Rejection::UnknownRoom)?;
+        room.active(principal)?;
+        Ok(room
+            .members
+            .iter()
+            .filter(|(_, m)| m.active)
+            .filter_map(|(&id, _)| {
+                let url = self.live.get(&(room_id, id))?.token.as_ref()?.portrait.clone()?;
+                Some((id, url))
+            })
+            .collect())
+    }
+
     /// Current display projection and one page of authorized events from the same DB snapshot.
     pub fn poll(
         &self,
@@ -256,6 +290,13 @@ impl RoomService {
                     } else {
                         None
                     },
+                    look: presence.and_then(|p| p.token.as_ref()).map(|look| TokenLook {
+                        class: look.class.clone(),
+                        portrait: if dm { look.portrait.clone() } else { None },
+                    }),
+                    portrait_tag: presence
+                        .and_then(|p| p.token.as_ref())
+                        .and_then(TokenLook::portrait_tag),
                 }
             })
             .collect();
@@ -277,6 +318,10 @@ impl RoomService {
             combat: (room.mode == HostMode::Dm).then(|| {
                 let mut combat = room.combat(id, dm);
                 self.add_inside(&room, room_id, dm, &mut combat);
+                if dm {
+                    let spots = self.spots.get(&room_id);
+                    combat["spots"] = serde_json::json!(spots.cloned().unwrap_or_default());
+                }
                 combat
             }),
             encounter: room.encounter,
@@ -413,6 +458,31 @@ impl RoomService {
             inside.insert(report.template, rows);
         }
         self.inside.insert(room_id, inside);
+        Ok(())
+    }
+
+    /// Replace the DM tabletop's record of where enemy tokens stand (R109). DM-only. Spots
+    /// for rows that are not enemies in the encounter, or that look wrong, are dropped.
+    pub fn report_spots(
+        &mut self,
+        principal: Principal,
+        room_id: Uuid,
+        reports: Vec<SpotReport>,
+    ) -> Result<(), PartyError> {
+        let room = store::load(&self.db, room_id)?.ok_or(Rejection::UnknownRoom)?;
+        room.active(principal)?;
+        if principal != Principal::LocalHost || room.mode != HostMode::Dm {
+            return Err(Rejection::Forbidden.into());
+        }
+        if reports.len() > MAX_SPOT_REPORTS {
+            return Err(Rejection::InvalidInput.into());
+        }
+        let spots = reports
+            .into_iter()
+            .filter(|r| r.spot.valid() && room.fight.has_enemy(r.row))
+            .map(|r| (r.row, r.spot))
+            .collect();
+        self.spots.insert(room_id, spots);
         Ok(())
     }
 

@@ -1,7 +1,7 @@
 //! R82 reaction calls, R84 damage from lasting spell areas, and R86 the fight log.
 use Operation::*;
 use aurora_combat_tracker::party::initiative::FightEdit;
-use aurora_combat_tracker::party::{PartyError, Principal, RoomService, wire::*};
+use aurora_combat_tracker::party::{PartyError, Principal, RoomService, SpotReport, wire::*};
 use serde_json::{Value, json};
 use std::{fs, path::PathBuf};
 use uuid::Uuid;
@@ -550,16 +550,24 @@ fn prepared_fights_load_with_the_seated_players() {
         )
         .is_err()
     );
-    // Loading waits for the fight to end, then keeps Lark and Wren.
-    assert!(
-        try_edit(
-            &mut t.service,
-            t.room,
-            HOST,
-            json!({"kind":"load","name":"Wolf den"})
-        )
-        .is_err()
+    // R109: during the fight, loading adds the den as reinforcements, numbered on.
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"load","name":"Wolf den"}),
     );
+    let during = view(&t.service, t.room, HOST);
+    assert_eq!(during["running"], true);
+    assert_eq!(during["rows"].as_array().unwrap().len(), 8);
+    assert!(
+        during["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["name"] == "Wolf 5")
+    );
+    // Between fights it replaces the enemies and keeps Lark and Wren.
     edit(&mut t.service, t.room, HOST, json!({"kind":"end"}));
     edit(
         &mut t.service,
@@ -717,4 +725,170 @@ fn the_dm_can_add_hidden_enemies_to_a_players_area() {
     let results = lark["areas"][0]["results"].as_array().unwrap();
     assert_eq!(results.len(), 1);
     assert_eq!(results[0]["row"], wren);
+}
+
+/// R109: the DM saves the enemies in the encounter as they stand, with their Owlbear token
+/// spots and no players, and loading the fight brings them back with fresh rows that the
+/// extension places on those spots.
+#[test]
+fn saved_fights_keep_enemy_state_and_token_spots() {
+    let mut t = table();
+    let wolf_a: Uuid = serde_json::from_value(t.wolves[0].clone()).unwrap();
+    let wolf_b: Uuid = serde_json::from_value(t.wolves[1].clone()).unwrap();
+    let lark: Uuid = serde_json::from_value(t.lark.clone()).unwrap();
+    let art = json!({"url":"https://images.owlbear.rodeo/wolf.webp","mime":"image/webp",
+        "width":300,"height":300,"dpi":300,"offset_x":150,"offset_y":150,"scale_x":2,"scale_y":2});
+    let spot = |x: f64, art: Option<&Value>| {
+        let mut s = json!({"x":x,"y":450.5,"scene":"scene-1"});
+        if let Some(a) = art {
+            s["art"] = a.clone();
+        }
+        s
+    };
+    // The extension reports spots; a player row and a bad spot are dropped.
+    let reports: Vec<SpotReport> = serde_json::from_value(json!([
+        {"row":wolf_a,"spot":spot(150.0, Some(&art))},
+        {"row":wolf_b,"spot":spot(300.0, None)},
+        {"row":lark,"spot":spot(600.0, None)},
+        {"row":wolf_b,"spot":{"x":1,"y":1,"scene":"bad tag!"}},
+    ]))
+    .unwrap();
+    t.service.report_spots(HOST, t.room, reports).unwrap();
+    assert!(t.service.report_spots(PLAYER, t.room, vec![]).is_err());
+    let board = view(&t.service, t.room, HOST);
+    let spots = board["spots"].as_object().unwrap();
+    assert_eq!(spots.len(), 2, "Lark's spot and the bad one are dropped");
+    assert!(spots.contains_key(&wolf_a.to_string()));
+    assert!(view(&t.service, t.room, PLAYER).get("spots").is_none());
+    let reports: Vec<SpotReport> = serde_json::from_value(json!([
+        {"row":wolf_a,"spot":spot(150.0, Some(&art))},
+        {"row":wolf_b,"spot":spot(300.0, None)},
+    ]))
+    .unwrap();
+    t.service.report_spots(HOST, t.room, reports).unwrap();
+    let spots = view(&t.service, t.room, HOST)["spots"].clone();
+
+    // Wolf A is hurt and prone when the DM saves.
+    let mut enemy = view(&t.service, t.room, HOST)["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == json!(wolf_a))
+        .unwrap()["enemy"]
+        .clone();
+    enemy["hp"] = json!(3);
+    enemy["conditions"] = json!("Prone");
+    enemy.as_object_mut().unwrap().remove("template");
+    enemy.as_object_mut().unwrap().remove("timers");
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"enemy","id":wolf_a,"score":10,"enemy":enemy}),
+    );
+    // A bad spot is refused outright when saving.
+    assert!(
+        try_edit(
+            &mut t.service,
+            t.room,
+            HOST,
+            json!({"kind":"save","name":"Den","enemies_only":true,
+                "spots":{wolf_a.to_string():{"x":f64::MAX,"y":0,"scene":"s"}}}),
+        )
+        .is_err()
+    );
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"save","name":"Den","enemies_only":true,"spots":spots}),
+    );
+    let board = view(&t.service, t.room, HOST);
+    let den = board["save_details"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "Den")
+        .unwrap()
+        .clone();
+    assert_eq!(den["players"], 0);
+    assert_eq!(den["enemies"].as_array().unwrap().len(), 2);
+    assert_eq!(den["spots"], 2);
+
+    // A new evening: the old wolves are gone, the players are seated.
+    edit(&mut t.service, t.room, HOST, json!({"kind":"end"}));
+    for id in [wolf_a, wolf_b] {
+        edit(
+            &mut t.service,
+            t.room,
+            HOST,
+            json!({"kind":"remove","id":id}),
+        );
+    }
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"load","name":"Den"}),
+    );
+    let rows = view(&t.service, t.room, HOST)["rows"].clone();
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 4);
+    let wolves: Vec<&Value> = rows.iter().filter(|r| r.get("enemy").is_some()).collect();
+    assert_eq!(wolves.len(), 2);
+    assert!(
+        wolves
+            .iter()
+            .all(|w| w["id"] != json!(wolf_a) && w["id"] != json!(wolf_b))
+    );
+    let hurt = wolves
+        .iter()
+        .find(|w| w["enemy"]["hp"] == 3)
+        .expect("saved HP kept");
+    assert_eq!(hurt["enemy"]["conditions"], "Prone");
+    // The DM extension gets each loaded row's spot and art for its first placement.
+    let map = t.service.table_view(HOST, t.room).unwrap();
+    let placed: Vec<&Value> = map["encounter"]["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["kind"] == "enemy")
+        .collect();
+    assert_eq!(placed.len(), 2);
+    assert!(placed.iter().all(|r| r["spot"]["scene"] == "scene-1"));
+    let with_art = placed.iter().find(|r| r["id"] == hurt["id"]).unwrap();
+    assert_eq!(with_art["spot"]["x"], 150.0);
+    assert_eq!(
+        with_art["spot"]["art"]["url"],
+        "https://images.owlbear.rodeo/wolf.webp"
+    );
+    // Loading it again during a fight adds two more wolves with their own rows and spots.
+    edit(&mut t.service, t.room, HOST, json!({"kind":"start"}));
+    edit(
+        &mut t.service,
+        t.room,
+        HOST,
+        json!({"kind":"load","name":"Den"}),
+    );
+    let map = t.service.table_view(HOST, t.room).unwrap();
+    let enemies: Vec<&Value> = map["encounter"]["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["kind"] == "enemy")
+        .collect();
+    assert_eq!(enemies.len(), 4);
+    assert!(enemies.iter().all(|r| r["spot"].is_object()));
+    // An empty encounter can't be saved as a fight.
+    edit(&mut t.service, t.room, HOST, json!({"kind":"end"}));
+    edit(&mut t.service, t.room, HOST, json!({"kind":"new"}));
+    assert!(
+        try_edit(
+            &mut t.service,
+            t.room,
+            HOST,
+            json!({"kind":"save","name":"Empty","enemies_only":true}),
+        )
+        .is_err()
+    );
 }

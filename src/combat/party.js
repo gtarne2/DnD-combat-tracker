@@ -623,6 +623,7 @@ function initiativeWriter(request) {
       roster.replaceChildren(...(state.members || []).map(member => {
         const item = document.createElement("li");
         item.textContent = member.name + (member.member_id === state.self_id ? " (you)" : "") + (member.online ? "" : " · Offline");
+        if (member.look && window.partyAvatar) item.prepend(window.partyAvatar.make(member.look, member.name));
         item.dataset.presence = member.online ? "online" : "offline";
         if (member.member_id === state.dm_id) item.dataset.role = "dm";
         return item;
@@ -794,7 +795,7 @@ const recapPopup = (() => {
 #recap-popup::backdrop { background: rgb(5 9 15 / .72); }
 #recap-popup canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .recap-card { position: relative; width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 18px 20px 16px;
-  border: 1px solid #52647b; border-radius: 12px; background: var(--panel, #131c28); box-shadow: 0 24px 70px rgb(0 0 0 / .6);
+  border: 1px solid var(--line-hover, #52647b); border-radius: 12px; background: var(--panel, #131c28); box-shadow: 0 24px 70px rgb(0 0 0 / .6);
   animation: recap-in .28s cubic-bezier(.2, .8, .3, 1.2); }
 @keyframes recap-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
 #recap-popup .recap-card > header { display: block; position: static; text-align: center; margin: 0 0 14px; padding: 0; border: 0; background: none; }
@@ -817,7 +818,7 @@ const recapPopup = (() => {
 .recap-table th:first-child, .recap-table td:first-child { text-align: left; }
 .recap-table td:first-child { font-weight: 600; white-space: normal; }
 .recap-table td.recap-zero { color: var(--faint, #8797ab); }
-.recap-bar { display: block; height: 3px; margin-top: 3px; margin-left: auto; border-radius: 2px; background: #4b5f74; }
+.recap-bar { display: block; height: 3px; margin-top: 3px; margin-left: auto; border-radius: 2px; background: var(--line-hover, #4b5f74); }
 .recap-table td.recap-top { color: var(--gold, #efc576); font-weight: 700; background: rgb(239 197 118 / .1); }
 .recap-table td.recap-top .recap-bar { background: var(--gold, #efc576); }
 .recap-table td.recap-top[data-tone=hurt] { color: var(--red, #ef7b70); background: rgb(239 123 112 / .1); }

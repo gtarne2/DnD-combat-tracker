@@ -160,6 +160,9 @@ const partyInitiative = (() => {
     return async state => {
       const hadBoard = Boolean(board());
       view = state;
+      // R110: a portrait that arrives or changes redraws the turn list.
+      const portraits = portraitKey();
+      if (portraits !== lastPortraits) { lastPortraits = portraits; document.dispatchEvent(new Event("preview-encounter-change")); }
       panel.hidden = !state?.combat || state.ended;
       if (hadBoard && !board()) { order = ""; document.dispatchEvent(new Event("preview-encounter-change")); }
       if (!state?.room_id || !state.self_id || state.role === "host") return;
@@ -805,5 +808,17 @@ const partyInitiative = (() => {
     return (view.members || []).filter(member => member.member_id !== view.self_id && member.member_id !== view.dm_id)
       .map(member => member.name);
   }
-  return {rows, setup, release, remember, board, players: companionsAtTable, templates, ownSave};
+  // R110: the portrait look for a turn-list row: this sheet's own row, or another player's.
+  // Enemies and companions get none.
+  function lookFor(row) {
+    if (row?.key === "owner") return {class: document.body.dataset.class || "", portrait: window.portraitToken?.url?.() || null};
+    if (!board() || row?.kind !== "player" || !row.member_id) return null;
+    const member = (view.members || []).find(member => member.member_id === row.member_id);
+    return member ? member.look || {} : null;
+  }
+  let lastPortraits = "";
+  window.portraitToken?.onChange(() => document.dispatchEvent(new Event("preview-encounter-change")));
+  const portraitKey = () => JSON.stringify([(view?.members || []).map(member => [member.member_id, member.look?.class, member.look?.portrait?.length]),
+    window.portraitToken?.url?.()?.length]);
+  return {rows, setup, release, remember, board, players: companionsAtTable, templates, ownSave, lookFor, portraitKey};
 })();

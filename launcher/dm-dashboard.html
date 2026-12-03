@@ -5,7 +5,7 @@
     <span class="dm-brand-mark"><svg class="icon" aria-hidden="true"><use href="#gi-dice-twenty-faces-twenty"/></svg></span>
     <div><p class="product-name">Roundtable: 5e Tracker</p><h1>DM dashboard</h1></div>
   </div>
-  <div class="dm-topbar-tools"><button type="button" id="dm-rules-open" title="Search spells, conditions, rules, items and monsters (Ctrl+K or /)" aria-keyshortcuts="Control+K /"><svg class="icon" aria-hidden="true"><use href="#gi-magnifying-glass"/></svg><span>Rules</span></button><button type="button" id="dm-files-open" title="Game time, saved rosters and encounter files">Files</button><button type="button" id="dm-settings-open">Settings</button><div id="party-controls"></div></div>
+  <div class="dm-topbar-tools"><button type="button" id="dm-rules-open" title="Search spells, conditions, rules, items and monsters (Ctrl+K or /)" aria-keyshortcuts="Control+K /"><svg class="icon" aria-hidden="true"><use href="#gi-magnifying-glass"/></svg><span>Rules</span></button><button type="button" id="dm-files-open" title="Game time, saved rosters and encounter files">Files</button><button type="button" id="dm-settings-open">Settings</button><button type="button" id="dm-shortcuts-open" class="dm-shortcuts-open" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" aria-keyshortcuts="Shift+?">?</button><div id="party-controls"></div></div>
 </header>
 <dialog id="dm-rules" class="dm-rules" aria-labelledby="dm-rules-title">
   <div class="dm-rules-head">
@@ -18,6 +18,22 @@
     <div id="dm-rules-results" class="dm-rules-results" aria-label="Matches"></div>
     <div id="dm-rules-detail" class="dm-rules-detail" aria-live="polite"></div>
   </div>
+</dialog>
+<dialog id="dm-shortcuts" class="shortcuts-dialog" aria-labelledby="dm-shortcuts-title">
+  <form method="dialog" class="dm-library-body">
+    <h2 id="dm-shortcuts-title">Keyboard shortcuts</h2>
+    <dl class="shortcut-list">
+      <dt><kbd>N</kbd></dt><dd>Next turn</dd>
+      <dt><kbd>D</kbd></dt><dd>Jump to the damage box of the selected creature</dd>
+      <dt><kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Search the rules, spells and monsters</dd>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>In the rules search: move through the results</dd>
+      <dt><kbd>Enter</kbd></dt><dd>In the rules search: open the first result</dd>
+      <dt><kbd>Esc</kbd> or click outside</dt><dd>Close a pop-up, the same as its Close or Cancel button</dd>
+      <dt><kbd>?</kbd></dt><dd>Show this list</dd>
+    </dl>
+    <p class="dm-settings-note">Shortcuts don't fire while you type in a box or while a pop-up is open.</p>
+    <div class="dm-controls dm-dialog-actions"><button class="dm-primary">Close</button></div>
+  </form>
 </dialog>
 <dialog id="dm-settings" aria-labelledby="dm-settings-title">
   <form method="dialog" class="dm-library-body">
@@ -57,6 +73,7 @@
         <label><input type="radio" name="palette" value="arcane" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#0f0c17"></span><span style="background:#1f1930"></span><span style="background:#4c416b"></span><span style="background:#c6bfdb"></span></span>Arcane</label>
         <label><input type="radio" name="palette" value="stone" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#101011"></span><span style="background:#212124"></span><span style="background:#4d4d54"></span><span style="background:#c6c6cc"></span></span>Stone</label>
         <label><input type="radio" name="palette" value="contrast" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#000000"></span><span style="background:#151517"></span><span style="background:#8f8f98"></span><span style="background:#ffffff"></span></span>High contrast</label>
+        <label><input type="radio" name="palette" value="light" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#eef2f7"></span><span style="background:#ffffff"></span><span style="background:#aab4c0"></span><span style="background:#364250"></span></span>Daylight</label>
       </div>
       <p class="dm-waiting-hint">Changes the app's backgrounds, borders and text. Gold always marks whose turn it is, and red, green and amber keep their meanings. High contrast suits a projector or a bright room. Shared by the DM dashboard and character sheets in this browser.</p>
     </fieldset>
@@ -171,7 +188,8 @@
             <button data-edit="load"><svg class="icon" aria-hidden="true"><use href="#gi-load"/></svg><span>Load roster</span></button><button data-edit="new">New encounter</button></div>
         </div>
         <div class="dm-tool dm-prepared-tool"><span class="dm-tool-title"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg>Prepared fights</span>
-          <p class="dm-muted">Build fights before the session: in Add monster, choose a prepared fight under Add to. Loading one keeps the players already in the order.</p>
+          <p class="dm-muted">Build a fight in this encounter (the difficulty shows as you add enemies), set their HP and conditions and put their tokens on the Owlbear map, then save it. Players aren't saved. Loading it between fights replaces the enemies and keeps the players; during a fight it adds them.</p>
+          <form id="dm-prepare-save" class="dm-prepare-save"><label>Fight name <input name="name" maxlength="120" required></label><button><svg class="icon" aria-hidden="true"><use href="#gi-save"/></svg><span>Save this fight's enemies</span></button></form>
           <ul id="dm-prepared" class="dm-prepared"></ul>
           <button type="button" id="dm-prepare-new">Prepare a fight…</button>
         </div>

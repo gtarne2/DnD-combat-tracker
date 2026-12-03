@@ -1,3 +1,41 @@
+// R110: round player portraits for the party list and turn order. The same helper lives in the
+// character sheet's portrait.js; the DM page doesn't load that file, so it is repeated here.
+window.partyAvatar = (() => {
+  // Ring colours, matching the Owlbear extension's class icons.
+  const CLASS_COLOURS = {
+    artificer: "#d59139", barbarian: "#e7623e", bard: "#ab6dac", "blood hunter": "#b8292f",
+    cleric: "#91a1b2", druid: "#7a9a3b", fighter: "#a0674e", monk: "#51a5c5",
+    paladin: "#c9ad57", ranger: "#4f9a6c", rogue: "#8d8f8a", sorcerer: "#c33b3b",
+    warlock: "#8b52b0", wizard: "#4a76d0",
+  };
+  function classColour(text) {
+    const words = String(text || "").toLowerCase();
+    let best = null;
+    for (const [name, colour] of Object.entries(CLASS_COLOURS)) {
+      const at = words.indexOf(name);
+      if (at >= 0 && (!best || at < best.at)) best = {at, colour};
+    }
+    return best?.colour || "#4f8cff";
+  }
+  /** A round avatar. `look` is {class, portrait} as the room shares it. */
+  function make(look, name) {
+    const node = document.createElement("span");
+    node.className = "party-avatar";
+    node.setAttribute("aria-hidden", "true");
+    node.style.setProperty("--ring", classColour(look?.class));
+    if (look?.portrait) {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.src = look.portrait;
+      node.append(image);
+    } else {
+      node.textContent = String(name || "?").trim().charAt(0).toUpperCase() || "?";
+    }
+    return node;
+  }
+  return {make, classColour};
+})();
+
 // DM settings: assists and layout choices, kept in this browser. Other scripts read them with
 // dmSettings.get(name) and listen for "dm-settings-change".
 const dmSettings = (() => {
@@ -39,6 +77,48 @@ const dmSettings = (() => {
   window.addEventListener("storage", (event) => { if (event.key === PALETTE_KEY) applyPalette(event.newValue); });
   document.getElementById("dm-settings-open").onclick = () => dialog.showModal();
   return {get: name => Boolean(values[name] ?? DEFAULTS[name])};
+})();
+
+// R110: a click outside any pop-up does what its Close or Cancel button does (Escape already
+// closes them). Only a press that starts and ends outside counts, so dragging to select text
+// in a form never closes it.
+;(() => {
+  const outside = (dialog, event) => {
+    if (event.target !== dialog) return false;
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  };
+  function dismiss(dialog) {
+    const named = [...dialog.querySelectorAll("button")].filter(button => button.closest("dialog") === dialog);
+    const control = named.find(button => button.matches("[data-close], [id$='-cancel'], [id$='-close']"))
+      || named.find(button => button.closest("form[method=dialog]") && /^(close|cancel)$/i.test(button.textContent.trim()))
+      || named.find(button => /^(close|cancel)$/i.test(button.textContent.trim()));
+    if (control && !control.disabled) { control.click(); return; }
+    if (dialog.dispatchEvent(new Event("cancel", {cancelable: true}))) dialog.close();
+  }
+  let pressed = null;
+  document.addEventListener("pointerdown", event => {
+    const dialog = event.target instanceof HTMLDialogElement && event.target.open ? event.target : null;
+    pressed = dialog && outside(dialog, event) ? dialog : null;
+  }, true);
+  document.addEventListener("click", event => {
+    const dialog = pressed;
+    pressed = null;
+    if (dialog && dialog.open && outside(dialog, event)) dismiss(dialog);
+  }, true);
+})();
+
+// R110: the keyboard shortcut list, from the ? button or the ? key.
+;(() => {
+  const dialog = document.getElementById("dm-shortcuts");
+  if (!dialog) return;
+  document.getElementById("dm-shortcuts-open").onclick = () => dialog.showModal();
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.key !== "?" || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    dialog.showModal();
+  });
 })();
 
 const renderDmParty = (() => {
@@ -146,6 +226,8 @@ const renderDmParty = (() => {
       card.dataset.presence = member.online ? "online" : "offline";
       const head = node("header", null, "dm-member-head");
       const name = node("h3", member.name, "dm-member-name");
+      const who = node("span", null, "dm-member-who");
+      who.append(partyAvatar.make(member.look, member.name), name);
       // Clicking the name shows the player in the middle panel when they're in the turn order.
       name.classList.add("dm-member-link");
       name.title = "Show " + member.name + " in the turn panel";
@@ -160,7 +242,7 @@ const renderDmParty = (() => {
       }
       const status = node("span", null, "dm-presence");
       status.append(node("span", null, "dm-dot"), node("span", presence(member)));
-      head.append(name, status);
+      head.append(who, status);
       card.append(head);
       const vitals = member.inspection?.vitals;
       const foot = node("span", null, "dm-member-foot");

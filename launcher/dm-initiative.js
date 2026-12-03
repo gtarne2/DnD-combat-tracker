@@ -76,7 +76,7 @@ function setupDmInitiative(request, refresh) {
     const board = room?.combat;
     const rows = board?.rows || [];
     const key = JSON.stringify([rows, board?.running, board?.current, board?.next, order.value,
-      room?.members?.map(m => [m.member_id, m.name, m.online, m.inspection?.vitals?.current_hp, m.inspection?.vitals?.max_hp, m.inspection?.vitals?.initiative_bonus, m.inspection?.vitals?.death_saves]), busy, [...ticked]]);
+      room?.members?.map(m => [m.member_id, m.name, m.online, m.inspection?.vitals?.current_hp, m.inspection?.vitals?.max_hp, m.inspection?.vitals?.initiative_bonus, m.inspection?.vitals?.death_saves, m.portrait_tag, m.look?.class]), busy, [...ticked]]);
     if (key === turnsKey) return;
     turnsKey = key;
     renderWaiting(rows);
@@ -99,6 +99,11 @@ function setupDmInitiative(request, refresh) {
       const score = make("span", row.score == null ? "—" : String(row.score), "dm-turn-score");
       const body = make("span", null, "dm-turn-body");
       const title = make("span", null, "dm-turn-name");
+      // R110: players show their portrait (or initial) before the name.
+      if (!enemy && row.damage_recipient) {
+        const member = room.members?.find(m => m.member_id === row.damage_recipient);
+        if (member) title.append(partyAvatar.make(member.look, member.name));
+      }
       title.append(make("span", shownName(row)));
       if (typeName(row)) title.append(make("small", typeName(row), "dm-turn-type"));
       if (enemy) title.append(icon(enemy.revealed ? "eyeball" : "invisible"));
@@ -1224,7 +1229,8 @@ function setupDmInitiative(request, refresh) {
       }
       const what = [...counts].map(([kind, n]) => kind + (n > 1 ? " × " + n : "")).join(", ") || "No enemies";
       const head = make("div", null, "dm-prepared-head");
-      head.append(make("strong", saved.name), make("small", what + (saved.players ? " · saved with " + saved.players + (saved.players === 1 ? " player" : " players") : ""), "dm-muted"));
+      head.append(make("strong", saved.name), make("small", what + (saved.players ? " · saved with " + saved.players + (saved.players === 1 ? " player" : " players") : "")
+        + (saved.spots ? " · " + saved.spots + (saved.spots === 1 ? " token spot" : " token spots") + " on the map" : ""), "dm-muted"));
       const rating = table.difficultyOf(saved.enemies);
       if (rating) {
         const line = make("small", rating.rating + " · " + rating.line, "dm-prepared-rating");
@@ -1234,10 +1240,16 @@ function setupDmInitiative(request, refresh) {
       }
       const load = make("button", "Load");
       load.type = "button";
-      load.disabled = board.running;
-      load.title = board.running ? "End the current encounter first" : saved.players ? "Replaces the order with this saved roster" : "Replaces the enemies and keeps the players in the order";
+      // R109: a prepared fight can join a running one as reinforcements; a roster can't.
+      load.disabled = board.running && saved.players > 0;
+      if (board.running && !saved.players) load.textContent = "Add to fight";
+      load.title = board.running ? (saved.players ? "End the current encounter first" : "Adds these enemies to the running fight")
+        : saved.players ? "Replaces the order with this saved roster" : "Replaces the enemies and keeps the players in the order";
       load.onclick = async () => {
-        if (await change({kind:"load", name:saved.name})) { closeFiles(); status.textContent = "Loaded " + saved.name + "."; }
+        if (await change({kind:"load", name:saved.name})) {
+          closeFiles();
+          status.textContent = (board.running ? "Added " : "Loaded ") + saved.name + "." + (saved.spots ? " Owlbear puts the tokens where they were saved." : "");
+        }
       };
       const add = make("button", "Add monsters");
       add.type = "button";
@@ -1272,6 +1284,37 @@ function setupDmInitiative(request, refresh) {
     if (!name) queueMicrotask(() => el("monster-add").elements.prepName.focus());
   }
   el("dm-prepare-new").onclick = () => openPrepare(null);
+  // R109: save the enemies in this encounter as a prepared fight, as they are now (HP,
+  // conditions, hidden or shown) and with their Owlbear token spots. Players aren't saved.
+  const prepSave = el("dm-prepare-save");
+  prepSave.onsubmit = async event => {
+    event.preventDefault();
+    const board = room?.combat, input = prepSave.elements.name, button = prepSave.querySelector("button");
+    const name = input.value.trim();
+    const enemies = (board?.rows || []).filter(row => row.enemy);
+    if (!enemies.length) { status.textContent = "Add enemies to this encounter first, then save them as a fight."; return; }
+    if (board.saves.includes(name) && button.dataset.confirm !== name) {
+      button.dataset.confirm = name;
+      button.querySelector("span").textContent = "Replace " + name + "?";
+      return;
+    }
+    delete button.dataset.confirm;
+    button.querySelector("span").textContent = "Save this fight's enemies";
+    const ids = new Set(enemies.map(row => row.id));
+    const spots = Object.fromEntries(Object.entries(board.spots || {}).filter(([id]) => ids.has(id)));
+    const placed = Object.keys(spots).length;
+    if (await change({kind:"save", name, enemies_only:true, spots})) {
+      input.value = "";
+      closeFiles();
+      status.textContent = "Saved " + name + ": " + enemies.length + (enemies.length === 1 ? " enemy" : " enemies")
+        + (placed ? ", " + placed + " with Owlbear token spots." : ". No Owlbear tokens were linked, so loading it places them in the middle of the map view.");
+    }
+  };
+  prepSave.elements.name.oninput = () => {
+    const button = prepSave.querySelector("button");
+    delete button.dataset.confirm;
+    button.querySelector("span").textContent = "Save this fight's enemies";
+  };
 
   // Keyboard shortcuts (R95): N runs Next Turn and D puts the cursor in the selected enemy's
   // damage box. They stay out of the way while typing, in a dialog, or with a modifier held.
