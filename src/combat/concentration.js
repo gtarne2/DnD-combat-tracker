@@ -208,6 +208,11 @@ const concentrationControls = (() => {
         const dice = String(roll || proposal.damage || "").match(/\d+d\d+(?:\s*[+-]\s*\d+(?:d\d+)?)*/i)?.[0].replace(/\s+/g, "");
         if (dice && dice.length <= 40) placement.damage = dice;
         if (proposal.damageType) placement.damage_type = proposal.damageType;
+        const extra = extraPart(roll || proposal.damage, proposal);
+        if (placement.damage && placement.damage_type && extra) {
+          placement.extra_damage = extra.dice;
+          placement.extra_damage_type = extra.type;
+        }
         if (/^#[0-9a-f]{6}$/i.test(proposal.colour || "")) placement.colour = proposal.colour;
         if (/^[a-z]{1,20}$/.test(proposal.look || "")) placement.look = proposal.look;
         const dc = Number(String(proposal.dc || "").match(/\d+/)?.[0]);
@@ -227,6 +232,9 @@ const concentrationControls = (() => {
           spellSend = {id: crypto.randomUUID(), spell: proposal.name, amount: Math.min(100000, amount), targets: proposal.saveTargets,
             save: {ability, dc, on_success: branch === "half" ? "half" : "none"}};
           if (/^[a-z]{1,20}$/.test(proposal.damageType || "")) spellSend.damage_type = proposal.damageType;
+          const extra = extraPart(roll || proposal.damage, proposal);
+          const extraAmount = extra && (Number.isInteger(proposal.saveExtra) ? proposal.saveExtra : partyInitiative.templates.rollDice(extra.dice));
+          if (spellSend.damage_type && Number.isInteger(extraAmount)) spellSend.extra = {amount: Math.min(100000, extraAmount), damage_type: extra.type};
         }
       }
       if (!proposal.focus) status.textContent = `Cast ${proposal.name}.`;
@@ -286,6 +294,15 @@ const concentrationControls = (() => {
     effectControls.recordShield(state, reaction.name, source);
     previewEncounter.log(state, "cast", "Cast " + reaction.name + " · spell slot", source);
     return true;
+  }
+
+  // R112: the second part of a two-type roll, such as Ice Storm's cold. The cast preview names
+  // both ("3d8 bludgeoning + 4d6 cold") when it can scale them; the spell's own text otherwise.
+  const title = text => String(text).charAt(0).toUpperCase() + String(text).slice(1);
+  function extraPart(roll, proposal) {
+    const found = /\+\s*(\d+d\d+)\s+([a-z]+)\s*$/i.exec(String(roll || ""))
+      || /^\s*(\d+d\d+)\s+([a-z]+)\s*$/i.exec(proposal.extraDamage || "");
+    return found && proposal.extraDamage ? {dice: found[1].toLowerCase(), type: found[2].toLowerCase()} : null;
   }
 
   function spellRoll(proposal, method, pool) {
@@ -459,9 +476,15 @@ const concentrationControls = (() => {
     saveReady = Boolean(ability && proposal.dc && proposal.damage && targets.length);
     byId("cast-save-field").hidden = !saveReady;
     castForm.elements.saveDamage.value = "";
+    castForm.elements.saveExtra.value = "";
+    // R112: two damage types are typed or rolled as two totals.
+    const extra = extraPart(proposal.damage, proposal);
+    byId("cast-save-extra").hidden = !extra;
+    byId("cast-save-first").textContent = extra && proposal.damageType ? title(proposal.damageType) + " damage" : "Damage total";
+    byId("cast-save-extra-label").textContent = extra ? title(extra.type) + " damage" : "Second damage";
     if (!saveReady) { byId("cast-save-targets").replaceChildren(); return; }
     byId("cast-save-rule").textContent = ability.charAt(0).toUpperCase() + ability.slice(1) + " save DC " + String(proposal.dc).match(/\d+/)?.[0]
-      + (branch === "half" ? ", half damage on a success" : ", no damage on a success") + (proposal.damageType ? " · " + proposal.damageType : "");
+      + (branch === "half" ? ", half damage on a success" : ", no damage on a success") + (proposal.damageType ? " · " + proposal.damageType + (extra ? " + " + extra.type : "") : "");
     byId("cast-save-targets").replaceChildren(...targets.map(row => {
       const label = document.createElement("label");
       const box = Object.assign(document.createElement("input"), {type: "checkbox", name: "saveTarget", value: row.id});
@@ -491,7 +514,7 @@ const concentrationControls = (() => {
       previews: control.dataset.castPreviews?.split("|") || [], effect: tools.dataset.spellEffect,
       targetCounts: tools.dataset.targetCounts?.split(",").map(Number) || [],
       advantage: tools.dataset.conditionalAdvantage, dc: tools.dataset.saveDc, damage: tools.dataset.baseDamage,
-      damageType: tools.dataset.damageType, spellSave: tools.dataset.spellSave, colour: tools.dataset.spellColour,
+      damageType: tools.dataset.damageType, extraDamage: tools.dataset.extraDamage, spellSave: tools.dataset.spellSave, colour: tools.dataset.spellColour,
       look: tools.dataset.spellLook, buff: readBuff(tools.dataset.spellBuff), summon: readSummon(tools.dataset.spellSummon)};
     proposal.healing = tools.hasAttribute("data-healing-cast");
     const mapReady = partyInitiative.templates.available() && Boolean(tools.dataset.spellArea);
@@ -589,6 +612,7 @@ const concentrationControls = (() => {
       }
       proposal.saveTargets = byId("cast-save-field").hidden ? [] : new FormData(castForm).getAll("saveTarget");
       proposal.saveDamage = castForm.elements.saveDamage.value === "" ? null : castForm.elements.saveDamage.valueAsNumber;
+      proposal.saveExtra = castForm.elements.saveExtra.value === "" ? null : castForm.elements.saveExtra.valueAsNumber;
       proposal.targets = new FormData(castForm).getAll("target");
       proposal.summonCreate = Boolean(proposal.summon) && castForm.elements.summon.checked;
       proposal.summonForm = castForm.elements.summonForm.value || "";

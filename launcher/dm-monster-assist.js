@@ -116,6 +116,9 @@ const monsterAssist = (() => {
     "sunbeam": [6, "6d8", 0, "radiant", "constitution", "half"],
     "delayed blast fireball": [7, "12d6", 1, "fire", "dexterity", "half"],
     "sacred flame": [0, "1d8", 0, "radiant", "dexterity", "none"],
+    // R112: two damage types. Upcasting adds dice to the first part.
+    "ice storm": [4, "2d8", 1, "bludgeoning", "dexterity", "half", "4d6", "cold"],
+    "flame strike": [5, "4d6", 1, "fire", "dexterity", "half", "4d6", "radiant"],
   };
   // R108: the rules database (SRD 5.1 and 5.2.1, matching the monster's edition) knows every
   // damaging save spell; the short table above is the fallback while it loads or if it can't.
@@ -126,12 +129,12 @@ const monsterAssist = (() => {
       for (const [key, spell] of db) {
         if (!spell.save || !spell.dice || !spell.type) continue;
         table.set(key, {name: spell.name, level: spell.level, dice: spell.dice, per: spell.per_slot || 0, type: spell.type,
-          ability: spell.save, success: spell.on_success === "half" ? "half" : "none"});
+          ability: spell.save, success: spell.on_success === "half" ? "half" : "none", extra: spell.extra});
       }
     }
-    for (const [spell, [level, dice, per, type, ability, success]] of Object.entries(SAVE_SPELLS)) {
+    for (const [spell, [level, dice, per, type, ability, success, extraDice, extraType]] of Object.entries(SAVE_SPELLS)) {
       if (!table.has(spell)) table.set(spell, {name: spell.replace(/\b\w/g, c => c.toUpperCase()).replace(/ Of /g, " of "),
-        level, dice, per, type, ability, success});
+        level, dice, per, type, ability, success, extra: extraDice ? {dice: extraDice, type: extraType} : undefined});
     }
     return table;
   }
@@ -144,7 +147,11 @@ const monsterAssist = (() => {
     if (!ability) return null;
     const damage = /\((\d+d\d+(?:\s*[+\u2212-]\s*\d+)?)\)\s+([a-z]+)\s+damage/i.exec(t);
     if (!damage || !DAMAGE_TYPES.includes(damage[2].toLowerCase())) return null;
-    return {dice: damage[1].replace(/\s+/g, "").replace("\u2212", "-"), type: damage[2].toLowerCase(),
+    // R112: "… fire damage and 22 (4d10) lightning damage" is a second part with its own type.
+    const second = /^\s*(?:and|plus)\s+(?:\d+\s*)?\((\d+d\d+(?:\s*[+\u2212-]\s*\d+)?)\)\s+([a-z]+)\s+damage/i.exec(t.slice(damage.index + damage[0].length));
+    const extra = second && DAMAGE_TYPES.includes(second[2].toLowerCase()) && second[2].toLowerCase() !== damage[2].toLowerCase()
+      ? {extra: {dice: second[1].replace(/\s+/g, "").replace("\u2212", "-"), type: second[2].toLowerCase()}} : {};
+    return {dice: damage[1].replace(/\s+/g, "").replace("\u2212", "-"), type: damage[2].toLowerCase(), ...extra,
       save: {ability: ability[2].toLowerCase(), dc: Number(ability[1]),
         on_success: /half as much|success:\s*half/i.test(t) ? "half" : "none"}};
   }
@@ -158,7 +165,7 @@ const monsterAssist = (() => {
       if (/spellcasting/i.test(block.name || "")) {
         const dc = /spell save DC\s*(\d+)/i.exec(block.text || "");
         if (!dc) continue;
-        for (const [spell, {name, level, dice, per, type, ability, success}] of saveSpellTable(template?.pack?.edition)) {
+        for (const [spell, {name, level, dice, per, type, ability, success, extra}] of saveSpellTable(template?.pack?.edition)) {
           const found = new RegExp("\\b" + spell.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b(?:\\s*\\((?:level|\\d+(?:st|nd|rd|th)[- ]level)\\s*(\\d*)[^)]*\\))?", "i").exec(block.text);
           if (!found) continue;
           const cast = Number(found[1]) || Number((/(\d+)(?:st|nd|rd|th)[- ]level/i.exec(found[0]) || [])[1]) || level;
@@ -166,12 +173,14 @@ const monsterAssist = (() => {
           if (!count) continue;
           const total = Number(count) + Math.max(0, cast - level) * per;
           out.push({label: name + (cast > level ? " (level " + cast + ")" : ""), dice: total + "d" + sides + (flat || ""), type,
-            save: {ability, dc: Number(dc[1]), on_success: success}});
+            ...(extra?.dice && extra?.type ? {extra} : {}), save: {ability, dc: Number(dc[1]), on_success: success}});
         }
         continue;
       }
-      const mechanics = block.resolution?.save && block.damage?.length === 1 && block.damage[0].dice ? {
-        dice: block.damage[0].dice.replace(/\s+/g, ""), type: String(block.damage[0].damage_type).toLowerCase(),
+      const second = block.damage?.length === 2 && block.damage[1].dice && String(block.damage[1].damage_type).toLowerCase() !== String(block.damage[0].damage_type).toLowerCase()
+        ? {extra: {dice: block.damage[1].dice.replace(/\s+/g, ""), type: String(block.damage[1].damage_type).toLowerCase()}} : null;
+      const mechanics = block.resolution?.save && (block.damage?.length === 1 || second) && block.damage[0].dice ? {
+        dice: block.damage[0].dice.replace(/\s+/g, ""), type: String(block.damage[0].damage_type).toLowerCase(), ...second,
         save: {ability: String(block.resolution.save.ability).toLowerCase(), dc: block.resolution.save.dc,
           on_success: block.resolution.save.on_success === "half" ? "half" : "none"}} : parseSave(block.text);
       if (mechanics) out.push({label: name, ...mechanics});

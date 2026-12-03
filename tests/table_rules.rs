@@ -482,10 +482,11 @@ fn players_answer_their_own_saves_and_the_damage_reaches_their_sheet() {
     assert_eq!(calls[0]["amount"], 40);
     assert_eq!(calls[0]["source"], "A hidden creature");
     assert!(calls[0]["answer"].is_null());
-    let answer = |outcome: &str, amount: u32| {
-        json!({"kind":"answer_save","id":request,"outcome":outcome,"amount":amount})
-    };
-    assert!(try_edit(&mut service, room, HOST, answer("failed", 40)).is_err(), "the DM uses Apply");
+    let answer = |outcome: &str, amount: u32| json!({"kind":"answer_save","id":request,"outcome":outcome,"amount":amount});
+    assert!(
+        try_edit(&mut service, room, HOST, answer("failed", 40)).is_err(),
+        "the DM uses Apply"
+    );
     assert!(try_edit(&mut service, room, ALLY, answer("maybe", 40)).is_err());
     edit(&mut service, room, ALLY, answer("succeeded", 20));
     assert!(
@@ -525,5 +526,140 @@ fn players_answer_their_own_saves_and_the_damage_reaches_their_sheet() {
             .as_array()
             .unwrap()
             .is_empty()
+    );
+}
+
+/// R112: spells and abilities with two damage types, such as Ice Storm (bludgeoning and cold)
+/// or Flame Strike (fire and radiant), carry the second part beside the first so the DM can
+/// halve and apply defenses to each.
+#[test]
+fn two_damage_types_travel_as_two_parts() {
+    let (_db, mut service) = open();
+    let room = Uuid::new_v4();
+    let (wolves, wren) = room_with_wolves(&mut service, room);
+    let save = json!({"ability":"dexterity","dc":15,"on_success":"half"});
+
+    // The DM's Damage several: Flame Strike, 14 fire and 12 radiant.
+    let strike = Uuid::new_v4();
+    let request = |id: Uuid, extra: Value| {
+        json!({"kind":"queue_damage","request":{"id":id,"label":"Flame Strike","amount":14,
+            "targets":[wolves[0], wren],"damage_type":"fire","extra":extra,"save":save}})
+    };
+    // A second part needs a type, a first type beside it and a sane amount.
+    for bad in [
+        json!({"amount":12,"damage_type":""}),
+        json!({"amount":12,"damage_type":"Radiant"}),
+        json!({"amount":200_000,"damage_type":"radiant"}),
+    ] {
+        assert!(try_edit(&mut service, room, HOST, request(strike, bad)).is_err());
+    }
+    assert!(
+        try_edit(
+            &mut service,
+            room,
+            HOST,
+            json!({"kind":"queue_damage","request":{"id":strike,"label":"Flame Strike","amount":14,
+                "targets":[wolves[0]],"extra":{"amount":12,"damage_type":"radiant"}}})
+        )
+        .is_err(),
+        "the first part needs a type too"
+    );
+    edit(
+        &mut service,
+        room,
+        HOST,
+        request(strike, json!({"amount":12,"damage_type":"radiant"})),
+    );
+    let queued = &board(&service, room)["areas"][0];
+    assert_eq!(queued["amount"], 14);
+    assert_eq!(
+        queued["extra"],
+        json!({"amount":12,"damage_type":"radiant"})
+    );
+    // Wren rolls their own save and sees both parts.
+    let calls = service.poll(ALLY, room, 0).unwrap().combat.unwrap()["save_calls"].clone();
+    assert_eq!(calls[0]["amount"], 14);
+    assert_eq!(calls[0]["extra"]["damage_type"], "radiant");
+    edit(
+        &mut service,
+        room,
+        ALLY,
+        json!({"kind":"answer_save","id":strike,"outcome":"succeeded","amount":13}),
+    );
+    let offers = serde_json::to_value(service.poll(ALLY, room, 0).unwrap().offers).unwrap();
+    assert_eq!(offers[0]["effect"], json!({"kind":"damage","amount":13}));
+    assert_eq!(offers[0]["source"], "Flame Strike (fire + radiant, saved)");
+
+    // A player's sheet sends a save spell with two parts.
+    let spell = Uuid::new_v4();
+    edit(
+        &mut service,
+        room,
+        PLAYER,
+        json!({"kind":"send_spell","request":{"id":spell,"spell":"Ice Storm","amount":9,"targets":[wolves[1]],
+            "damage_type":"bludgeoning","extra":{"amount":14,"damage_type":"cold"},"save":save}}),
+    );
+    let queued = board(&service, room)["areas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == json!(spell))
+        .unwrap()
+        .clone();
+    assert_eq!(queued["extra"], json!({"amount":14,"damage_type":"cold"}));
+
+    // A map template with two rolls: the sheet sends both amounts.
+    let storm = Uuid::new_v4();
+    let template = |id: Uuid, extra: Value| {
+        let mut t = json!({"id":id,"spell":"Ice Storm","shape":"cylinder","size":20,"lasts":"turn",
+            "damage":"2d8","damage_type":"bludgeoning","save":save});
+        for (k, v) in extra.as_object().unwrap() {
+            t[k] = v.clone();
+        }
+        json!({"kind":"place_template","template":t})
+    };
+    for bad in [
+        json!({"extra_damage":"4d6"}),
+        json!({"extra_damage_type":"cold"}),
+        json!({"extra_damage":"4d6;","extra_damage_type":"cold"}),
+    ] {
+        assert!(try_edit(&mut service, room, PLAYER, template(Uuid::new_v4(), bad)).is_err());
+    }
+    edit(
+        &mut service,
+        room,
+        PLAYER,
+        template(
+            storm,
+            json!({"extra_damage":"4d6","extra_damage_type":"cold"}),
+        ),
+    );
+    let sent = Uuid::new_v4();
+    edit(
+        &mut service,
+        room,
+        PLAYER,
+        json!({"kind":"send_area","request":{"id":sent,"template":storm,"amount":9,"extra_amount":15,"targets":[wolves[0]]}}),
+    );
+    let queued = board(&service, room)["areas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == json!(sent))
+        .unwrap()
+        .clone();
+    assert_eq!(queued["amount"], 9);
+    assert_eq!(queued["extra"], json!({"amount":15,"damage_type":"cold"}));
+    // A one-part template refuses a second amount.
+    let plain = Uuid::new_v4();
+    edit(&mut service, room, PLAYER, template(plain, json!({})));
+    assert!(
+        try_edit(
+            &mut service,
+            room,
+            PLAYER,
+            json!({"kind":"send_area","request":{"id":Uuid::new_v4(),"template":plain,"amount":9,"extra_amount":3,"targets":[wolves[0]]}})
+        )
+        .is_err()
     );
 }

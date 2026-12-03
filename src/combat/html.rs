@@ -739,6 +739,9 @@ fn render_option_row(html: &mut String, option: &CombatOption, group: ActionGrou
         roll_attribute(html, "data-spell-save", Some(&save.attribute()));
     }
     roll_attribute(html, "data-damage-type", spell.damage_type);
+    if let Some((dice, kind)) = &spell.extra_damage {
+        roll_attribute(html, "data-extra-damage", Some(&format!("{dice} {kind}")));
+    }
     roll_attribute(html, "data-spell-colour", spell.colour.as_deref());
     roll_attribute(html, "data-spell-look", spell.look.as_deref());
     roll_attribute(html, "data-spell-buff", spell.buff.as_deref());
