@@ -40,6 +40,11 @@
     <h2 id="dm-settings-title">Settings</h2>
     <p class="dm-muted">Saved in this browser.</p>
     <fieldset class="dm-settings-group">
+      <legend>Screen</legend>
+      <label><input type="checkbox" data-dm-setting="focusedScreen"> Screen that follows the fight</label>
+      <p class="dm-waiting-hint">Set-up, fight and after-fight each show only their own buttons. In a fight, anything waiting on you (area spells, reaction calls, lasting spells) sits right under Next Turn and End encounter moves to the bottom. Turn off for the classic screen with every tool.</p>
+    </fieldset>
+    <fieldset class="dm-settings-group">
       <legend>Assists</legend>
       <label><input type="checkbox" data-dm-setting="autoSaves"> Roll saves for area spells with Assist</label>
       <p class="dm-waiting-hint">When off, each area spell has a Roll saves button, or you can choose outcomes from the table's rolls.</p>
@@ -124,6 +129,14 @@
       <div id="dm-victory" class="dm-start-check dm-victory" role="status" hidden>
         <p><strong>Victory!</strong> Every enemy is down.</p>
         <div class="dm-controls"><button type="button" id="dm-victory-end" data-edit="end" class="dm-primary">End encounter and show the recap</button></div>
+      </div>
+      <div id="dm-after" class="dm-start-check dm-after" role="status" hidden>
+        <p><strong>The fight is over.</strong> <span id="dm-after-line"></span></p>
+        <div class="dm-controls">
+          <button type="button" data-edit="new" class="dm-primary" title="Removes the enemies and lair turns. Players stay for the next fight.">Clear the field</button>
+          <button type="button" data-after-rest="short">Short rest</button>
+          <button type="button" data-after-rest="long">Long rest</button>
+        </div>
       </div>
       <div id="dm-end-check" class="dm-start-check" role="alert" hidden>
         <p id="dm-end-check-text"></p>

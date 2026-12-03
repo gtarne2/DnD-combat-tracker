@@ -73,11 +73,12 @@ async function pageFor(name,info,{localOnly=false,waitForHeartbeat=false}={}) {
     || name === "observer" && process.argv.includes("--monster-damage"))) {
     await profile.addInitScript(() => Object.defineProperty(navigator, "locks", {value: undefined}));
   }
-  // Scenarios reach every dashboard control, so keep the "More options" sections open. They
+  // Scenarios reach every dashboard control, so keep the "More options" sections open and the
+  // classic screen (R116's phase screen hides tools a phase doesn't use). They
   // also count rows, so players join only when a scenario seats them, unless it asks for
   // automatic seating.
   if (name === "dm") await profile.addInitScript(autoSeat => {
-    try { if (!localStorage.getItem("aurora-dm-settings-v1")) localStorage.setItem("aurora-dm-settings-v1", JSON.stringify({openMore:true, autoSeat, autoRoll:autoSeat})); } catch {}
+    try { if (!localStorage.getItem("aurora-dm-settings-v1")) localStorage.setItem("aurora-dm-settings-v1", JSON.stringify({openMore:true, autoSeat, autoRoll:autoSeat, focusedScreen:false})); } catch {}
   }, process.argv.includes("--auto-seat"));
   // R115 turned automatic acceptance on for new sheets. The offer scenarios check the Accept,
   // Decline and acknowledgment paths, so players start with it off unless a scenario asks.

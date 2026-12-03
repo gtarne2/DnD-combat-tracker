@@ -649,6 +649,27 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .dm-lasts select { max-width: 22em; }
 .dm-timer-custom { margin-top: 6px; }
 .dm-timer-custom > summary { cursor: pointer; color: var(--faint); font-size: 12px; }
+/* UX rework C: "Screen that follows the fight". The panel carries data-phase (setup, fight,
+   after); each phase shows its own few tools, and a tool that can't act is hidden, not greyed. */
+#dm-initiative[data-focused] .dm-tracker { display: flex; flex-direction: column; }
+#dm-initiative[data-focused] .dm-tracker > * { order: 2; }
+#dm-initiative[data-focused] .dm-turn-controls { display: contents; }
+#dm-initiative[data-focused] .dm-tracker > :is(.panel-heading, .dm-start-check, #dm-concentration, #dm-calls, #dm-zones, #dm-areas, #dm-initiative-status),
+#dm-initiative[data-focused] .dm-turn-controls > :is([data-edit=next], [data-edit=start]) { order: 1; }
+#dm-initiative[data-focused] .dm-turn-controls > button { margin: 12px 0 4px; }
+#dm-initiative[data-focused] .dm-turn-controls > [data-edit=end] { order: 3; margin: 14px 0 0; align-self: flex-start; padding: 6px 12px; }
+#dm-initiative[data-focused] .dm-tracker > #dm-areas, #dm-initiative[data-focused] .dm-tracker > #dm-calls, #dm-initiative[data-focused] .dm-tracker > #dm-zones { margin: 4px 0 8px; }
+#dm-initiative[data-focused] .dm-cannot, #dm-initiative[data-focused] .dm-order-picker { display: none; }
+#dm-initiative[data-focused]:not([data-phase=fight]) .dm-turn-controls > :is([data-edit=next], [data-edit=end]) { display: none; }
+#dm-initiative[data-focused][data-phase=setup] .dm-turn-controls > [data-edit=start] { padding: 11px 12px; font-size: 16px; }
+#dm-initiative[data-focused][data-phase=fight] #dm-difficulty,
+#dm-initiative[data-focused][data-phase=after] :is(.dm-toolbar, #dm-difficulty, #dm-more-enemy, [data-edit=start]) { display: none; }
+#dm-initiative[data-focused][data-phase=after] .dm-tracker > #dm-recap { order: 1; }
+#dm-initiative[data-focused]:not([data-phase=fight]) #dm-monster-actions { display: none; }
+#dm-initiative:not([data-focused]) #dm-after { display: none; }
+.dm-after .dm-controls { flex-wrap: wrap; }
+.dm-after [hidden] { display: none; }
+
 /* R97: our own icons beside conditions and party rests (the generated block below defines them) */
 .dm-condition-pick { gap: 4px; }
 .dm-condition-pick .ri, .dm-tag .ri { width: 13px; height: 13px; }

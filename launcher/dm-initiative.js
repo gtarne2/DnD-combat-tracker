@@ -6,7 +6,7 @@ function setupDmInitiative(request, refresh) {
   const form = el("dm-enemy-form");
   const status = el("dm-initiative-status");
   const send = initiativeWriter(request);
-  let room, editing, busy = false, signature, damageSignature, currentEnemy;
+  let room, editing, busy = false, signature, damageSignature, currentEnemy, wasRunning = null;
   const selected = () => room?.combat?.rows.find(row => row.id === order.value);
   // R111: a lair's turn on 20. Its creature's row, whether that creature is down (the turn is
   // skipped), and what the DM picked for a round.
@@ -886,6 +886,21 @@ function setupDmInitiative(request, refresh) {
       add_lair:true,
       load:!board.running && board.saves.length, new:!board.running};
     for (const b of panel.querySelectorAll("[data-edit]")) b.disabled = busy || !allowed[b.dataset.edit];
+    // UX rework C: with "Screen that follows the fight" on, the panel shows one phase's tools
+    // (set-up, fight, after) and hides, rather than greys, a tool that can't act right now.
+    for (const b of panel.querySelectorAll("[data-edit]")) b.classList.toggle("dm-cannot", !allowed[b.dataset.edit]);
+    const ended = !board.running && board.rows.some(r => r.enemy || r.lair) && typeof fightRecap === "function" && Boolean(fightRecap(board.log));
+    panel.dataset.phase = board.running ? "fight" : ended ? "after" : "setup";
+    panel.toggleAttribute("data-focused", Boolean(dmSettings.get("focusedScreen")));
+    const startButton = panel.querySelector(".dm-turn-controls [data-edit=start]"), bigStart = dmSettings.get("focusedScreen") && !board.running;
+    startButton.classList.toggle("dm-primary", Boolean(bigStart));
+    startButton.classList.toggle("dm-secondary", !bigStart);
+    el("dm-after").hidden = !ended;
+    if (ended) {
+      const down = board.rows.filter(r => r.enemy && r.enemy.hp === 0).length, left = board.rows.filter(r => r.enemy && r.enemy.hp !== 0).length;
+      el("dm-after-line").textContent = (down ? down + (down === 1 ? " enemy down" : " enemies down") : "") + (down && left ? ", " : "") + (left ? left + " still standing" : "") + ". Clear the field when you're ready for the next one.";
+    }
+    for (const b of panel.querySelectorAll("[data-after-rest]")) b.hidden = el("dm-rest").hidden;
     // R113: once the last enemy falls, one click ends the fight, which opens the recap (R101).
     const enemies = board.rows.filter(r => r.enemy);
     el("dm-victory").hidden = !(board.running && enemies.length && enemies.every(r => r.enemy.hp === 0));
@@ -895,6 +910,7 @@ function setupDmInitiative(request, refresh) {
     catch (error) { console.error(error); status.textContent = "Couldn't show the monster actions: " + error.message; }
     el("dm-export-encounter").disabled = busy || !board.rows.length;
     el("dm-group-open").disabled = busy || !board.rows.some(tickable);
+    el("dm-group-open").classList.toggle("dm-cannot", !board.rows.some(tickable) || !board.running);
     el("dm-import-encounter").disabled = busy || board.running;
     const statBlock = el("dm-instance-stat-block");
     statBlock.hidden = !enemy?.template;
@@ -1403,6 +1419,11 @@ function setupDmInitiative(request, refresh) {
       + [done.length ? done.join(", ") + " done" : "", waiting.length ? "waiting on " + waiting.join(", ") : "",
         skipped.length ? skipped.join(", ") + " skipped" : ""].filter(Boolean).join(" · ") + ".";
   }
+  panel.addEventListener("click", event => {
+    const rest = event.target.closest("[data-after-rest]")?.dataset.afterRest;
+    if (rest) restBox.querySelector("[data-party-rest=" + rest + "]")?.click();
+  });
+  document.addEventListener("dm-settings-change", () => controls());
   restBox.addEventListener("click", async event => {
     const kind = event.target.closest("[data-party-rest]")?.dataset.partyRest;
     if (!kind || restBusy || !room) return;
@@ -1586,9 +1607,12 @@ function setupDmInitiative(request, refresh) {
         + (row.enemy?.template?.pack.edition ? " · " + row.enemy.template.pack.edition : "")
         + (row.shared?.length ? " with " + row.shared.join(", ") : ""),row.id)));
     const activeEnemy = board.running && board.rows.find(row => row.id === board.current && (row.enemy || row.lair));
-    order.value = activeEnemy && activeEnemy.id !== currentEnemy ? activeEnemy.id
+    // When the fight starts, show whoever goes first, not what was picked during set-up.
+    const started = dmSettings.get("focusedScreen") && board.running && wasRunning === false && board.current;
+    order.value = started ? board.current : activeEnemy && activeEnemy.id !== currentEnemy ? activeEnemy.id
       : board.rows.some(row => row.id === prior) ? prior : board.current || board.rows[0]?.id || "";
     currentEnemy = activeEnemy?.id;
+    wasRunning = board.running;
     el("dm-saves").replaceChildren(...board.saves.map(name => new Option(name,name)));
     if (board.saves.includes(save)) el("dm-saves").value = save;
     renderPrepared(board);
