@@ -163,6 +163,8 @@ function setupDmInitiative(request, refresh) {
   el("dm-ticked-clear").onclick = () => { ticked.clear(); turnsKey = null; renderTurns(); };
   const groupDialog = el("dm-group"), groupForm = el("dm-group-form");
   groupForm.elements.type.append(new Option("Any type", ""), ...monsterAssist.DAMAGE_TYPES.map(t => new Option(t.charAt(0).toUpperCase() + t.slice(1), t)));
+  // R112: a second damage type, such as Ice Storm's cold beside its bludgeoning.
+  groupForm.elements.extraType.append(new Option("None", ""), ...monsterAssist.DAMAGE_TYPES.map(t => new Option(t.charAt(0).toUpperCase() + t.slice(1), t)));
   const groupStatus = groupForm.querySelector("[role=status]");
   function groupSaveFields() {
     for (const field of groupForm.querySelectorAll(".dm-group-save")) field.hidden = !groupForm.elements.ability.value;
@@ -171,11 +173,11 @@ function setupDmInitiative(request, refresh) {
   groupForm.elements.ability.onchange = groupSaveFields;
   // Only weapon damage types have "from nonmagical attacks" defenses.
   const groupMagicField = () => {
-    const physical = ["bludgeoning","piercing","slashing"].includes(groupForm.elements.type.value);
+    const physical = [groupForm.elements.type.value, groupForm.elements.extraType.value].some(t => ["bludgeoning","piercing","slashing"].includes(t));
     groupForm.querySelector(".dm-group-magic").hidden = !physical;
     if (!physical) groupForm.elements.nonmagical.checked = false;
   };
-  groupForm.elements.type.onchange = groupMagicField;
+  groupForm.elements.type.onchange = groupForm.elements.extraType.onchange = groupMagicField;
   function groupTargets() {
     const rows = room.combat.rows.filter(tickable);
     el("dm-group-list").replaceChildren(...rows.map(row => {
@@ -208,14 +210,16 @@ function setupDmInitiative(request, refresh) {
   function groupSummary() {
     const f = groupForm.elements;
     const amount = f.amount.value.trim();
-    el("dm-group-summary").textContent = !f.use.value || !amount ? "" : [amount + (f.type.value ? " " + f.type.value : "") + " damage",
+    const extra = f.extraAmount.value.trim() && f.extraType.value ? " + " + f.extraAmount.value.trim() + " " + f.extraType.value : "";
+    el("dm-group-summary").textContent = !f.use.value || !amount ? "" : [amount + (f.type.value ? " " + f.type.value : "") + extra + " damage",
       f.ability.value ? SAVE_NAMES[f.ability.value] + " save DC " + (f.dc.value || "?") + ", " + (f.success.value === "half" ? "half on a success" : "nothing on a success") : "no save"].join(" · ");
   }
   function groupUses() {
     const f = groupForm.elements;
     const row = room.combat.rows.find(r => r.id === f.by.value);
     groupPresets = monsterAssist.savePresets(row?.enemy?.template);
-    f.use.replaceChildren(...groupPresets.map((preset, i) => new Option(preset.label + " (" + preset.dice + " " + preset.type + ")", String(i))), new Option("Type it in…", ""));
+    f.use.replaceChildren(...groupPresets.map((preset, i) => new Option(preset.label + " (" + preset.dice + " " + preset.type
+      + (preset.extra ? " + " + preset.extra.dice + " " + preset.extra.type : "") + ")", String(i))), new Option("Type it in…", ""));
     f.use.value = groupPresets.length ? "0" : "";
     groupUse();
   }
@@ -226,13 +230,15 @@ function setupDmInitiative(request, refresh) {
       f.label.value = preset.label;
       f.amount.value = preset.dice;
       f.type.value = preset.type;
+      f.extraAmount.value = preset.extra?.dice || "";
+      f.extraType.value = preset.extra?.type || "";
       f.ability.value = preset.save.ability;
       f.dc.value = preset.save.dc;
       f.success.value = preset.save.on_success;
       f.nonmagical.checked = false;
     } else {
-      for (const name of ["label", "amount", "dc"]) f[name].value = "";
-      f.type.value = f.ability.value = "";
+      for (const name of ["label", "amount", "dc", "extraAmount"]) f[name].value = "";
+      f.type.value = f.ability.value = f.extraType.value = "";
     }
     el("dm-group-details").open = f.use.value === "";
     groupSaveFields();
@@ -263,18 +269,28 @@ function setupDmInitiative(request, refresh) {
     const f = groupForm.elements;
     const targets = [...groupForm.querySelectorAll("[name=target]:checked")].map(box => box.value);
     if (!targets.length) { groupStatus.textContent = "Tick at least one creature."; return; }
-    const typed = f.amount.value.trim();
-    let amount = /^\d+$/.test(typed) ? Number(typed) : null, rolled = "";
-    if (amount === null) {
-      const terms = monsterAssist.damageTerms([{dice: typed}]);
-      if (!terms) { groupStatus.textContent = "Type a number, or dice such as 8d6."; return; }
-      amount = monsterAssist.rollDamage(terms, false).normal;
-      rolled = typed.replace(/\s+/g, "") + " rolled " + amount;
-    }
-    if (amount > 100000) { groupStatus.textContent = "That's more damage than the tracker allows."; return; }
+    // A number, or dice rolled here.
+    const rolls = [];
+    const read = text => {
+      if (/^\d+$/.test(text)) return Number(text);
+      const terms = monsterAssist.damageTerms([{dice: text}]);
+      if (!terms) return null;
+      const value = monsterAssist.rollDamage(terms, false).normal;
+      rolls.push(text.replace(/\s+/g, "") + " rolled " + value);
+      return value;
+    };
+    const amount = read(f.amount.value.trim());
+    if (amount === null) { groupStatus.textContent = "Type a number, or dice such as 8d6."; return; }
+    const extraTyped = f.extraAmount.value.trim();
+    if (extraTyped && (!f.extraType.value || !f.type.value)) { groupStatus.textContent = "Pick both damage types for two-part damage, or clear the second damage."; return; }
+    const extraAmount = extraTyped ? read(extraTyped) : null;
+    if (extraTyped && extraAmount === null) { groupStatus.textContent = "Type the second damage as a number, or dice such as 4d6."; return; }
+    if (amount > 100000 || extraAmount > 100000) { groupStatus.textContent = "That's more damage than the tracker allows."; return; }
+    const rolled = rolls.join(", ");
     const label = f.label.value.trim() || "Damage";
     const request = {id: crypto.randomUUID(), label, amount, targets};
     if (f.type.value) request.damage_type = f.type.value;
+    if (extraTyped) request.extra = {amount: extraAmount, damage_type: f.extraType.value};
     if (f.ability.value) {
       const dc = f.dc.valueAsNumber;
       if (!Number.isInteger(dc) || dc < 1 || dc > 40) { groupStatus.textContent = "Give the save a DC from 1 to 40."; return; }
@@ -492,6 +508,8 @@ function setupDmInitiative(request, refresh) {
   // immunities, resistances and vulnerabilities; "Magical" decides clauses such as "from
   // nonmagical attacks".
   let quickAmount = "", quickFocus = false, quickType = "", quickMagical = false;
+  // R112: a second amount with its own type, such as a flame tongue's fire beside its slashing.
+  let quickTwo = false, quickExtra = "", quickExtraType = "";
   function quickHp(row) {
     const enemy = row.enemy;
     const defenses = enemy.template?.monster.stats.defenses;
@@ -512,14 +530,45 @@ function setupDmInitiative(request, refresh) {
     magical.append(magicalBox, " Magical or silvered");
     magical.title = "For clauses such as \"from nonmagical attacks\". Spells count as magical.";
     const hint = make("span", "", "dm-quick-defense");
-    const check = () => monsterAssist.defense(defenses, type.value, {magical: magicalBox.checked});
+    const typeOptions = select => select.append(...monsterAssist.DAMAGE_TYPES.map(t => new Option(t.charAt(0).toUpperCase() + t.slice(1), t)));
+    const extra = Object.assign(document.createElement("input"), {type:"number", min:0, max:100000, value:quickExtra, placeholder:"Second", hidden:!quickTwo});
+    extra.setAttribute("aria-label", "Second damage amount for " + shownName(row));
+    const extraType = Object.assign(document.createElement("select"), {hidden:!quickTwo});
+    extraType.setAttribute("aria-label", "Second damage type");
+    typeOptions(extraType);
+    extraType.value = quickExtraType || "fire";
+    const more = Object.assign(make("button", quickTwo ? "−" : "+", "dm-quick-more"), {type:"button",
+      title: quickTwo ? "Back to one damage type" : "Add a second damage type, such as fire on top of slashing"});
+    more.setAttribute("aria-label", more.title);
+    more.onclick = () => {
+      quickTwo = !quickTwo;
+      quickExtraType = extraType.value;
+      if (!quickTwo) quickExtra = extra.value = "";
+      extra.hidden = extraType.hidden = !quickTwo;
+      more.textContent = quickTwo ? "−" : "+";
+      more.title = quickTwo ? "Back to one damage type" : "Add a second damage type, such as fire on top of slashing";
+      more.setAttribute("aria-label", more.title);
+      show();
+      if (quickTwo) extra.focus();
+    };
+    const check = (kind = type.value) => monsterAssist.defense(defenses, kind, {magical: magicalBox.checked});
+    // Each part meets its own defense, then they add up.
+    const parts = () => {
+      const list = [{value: amount.valueAsNumber, result: check()}];
+      if (quickTwo && Number.isInteger(extra.valueAsNumber) && extra.valueAsNumber > 0) list.push({value: extra.valueAsNumber, result: check(extraType.value)});
+      return list;
+    };
     const show = () => {
-      const result = check();
-      magical.hidden = !result.qualified;
-      const value = amount.valueAsNumber;
-      hint.textContent = result.note ? result.note + (Number.isInteger(value) && value > 0 ? ": " + value + " → " + result.apply(value) : "") : "";
+      const list = parts();
+      magical.hidden = !list.some(part => part.result.qualified) && !(quickTwo && check(extraType.value).qualified);
+      const notes = list.map(part => part.result.note).filter(Boolean);
+      const known = list.every(part => Number.isInteger(part.value) && part.value > 0);
+      const raw = list.reduce((sum, part) => sum + part.value, 0), taken = list.reduce((sum, part) => sum + part.result.apply(part.value), 0);
+      hint.textContent = notes.length ? notes.join(", ") + (known ? ": " + raw + " → " + taken : "") : quickTwo && known && list.length > 1 ? "Total " + raw : "";
     };
     type.onchange = () => { quickType = type.value; show(); };
+    extra.oninput = () => { quickExtra = extra.value; show(); };
+    extraType.onchange = () => { quickExtraType = extraType.value; show(); };
     magicalBox.onchange = () => { quickMagical = magicalBox.checked; show(); };
     amount.addEventListener("input", show);
     show();
@@ -529,8 +578,10 @@ function setupDmInitiative(request, refresh) {
         status.textContent = enemy.hp == null ? "Set this enemy's HP in Edit enemy first." : "Type a whole number first.";
         return;
       }
-      const result = sign < 0 ? check() : {note: "", apply: n => n};
-      const taken = result.apply(value);
+      const list = sign < 0 ? parts() : [{value, result: {note: "", apply: n => n}}];
+      const result = {note: list.map(part => part.result.note).filter(Boolean).join(", ")};
+      const raw = list.reduce((sum, part) => sum + part.value, 0);
+      const taken = list.reduce((sum, part) => sum + part.result.apply(part.value), 0);
       const hp = sign < 0 ? Math.max(0, enemy.hp - taken) : Math.min(enemy.max_hp ?? Number.MAX_SAFE_INTEGER, enemy.hp + value);
       const next = {revealed:enemy.revealed, hp, max_hp:enemy.max_hp, ac:enemy.ac};
       for (const name of ["name","alias","conditions","notes"]) next[name] = enemy[name] ?? "";
@@ -538,8 +589,8 @@ function setupDmInitiative(request, refresh) {
       const board = room.combat;
       const source = sign < 0 && board.running && board.current && board.current !== row.id ? board.current : undefined;
       if (await change({kind:"enemy", id:row.id, score:row.score, enemy:next, ...(source ? {source} : {})})) {
-        quickAmount = "";
-        const why = result.note && taken !== value ? " (" + value + ", " + result.note + ")" : "";
+        quickAmount = quickExtra = "";
+        const why = result.note && taken !== raw ? " (" + raw + ", " + result.note + ")" : list.length > 1 ? " (" + list.map(part => part.value).join(" + ") + ")" : "";
         status.textContent = (sign < 0 ? "Damaged " + shownName(row) + " by " + taken + why : "Healed " + shownName(row) + " by " + value) + ". HP " + hp + (enemy.max_hp == null ? "" : " / " + enemy.max_hp) + ".";
       }
     };
@@ -547,7 +598,7 @@ function setupDmInitiative(request, refresh) {
     const heal = Object.assign(make("button", "Heal"), {type:"button", disabled:busy});
     heal.onclick = () => apply(1);
     box.onsubmit = event => { event.preventDefault(); apply(-1); };
-    box.append(amount, type, magical, damage, heal, hint);
+    box.append(amount, type, more, extra, extraType, magical, damage, heal, hint);
     if (quickFocus) queueMicrotask(() => amount.focus({preventScroll:true}));
     return box;
   }
@@ -953,14 +1004,24 @@ function setupDmInitiative(request, refresh) {
   }
   // Spells are magical, so "from nonmagical attacks" clauses do not apply to them.
   // R105: the DM can mark their own group damage as not magical.
-  function defense(row, area) {
-    return monsterAssist.defense(row.enemy?.template?.monster.stats.defenses, area.damage_type, {magical: !area.nonmagical});
+  // R112: two damage types are two parts. A save halves each part, then each part meets the
+  // creature's own resistance, immunity or vulnerability, and the parts add up.
+  function areaParts(area) {
+    return [{amount: area.amount, type: area.damage_type}, ...(area.extra ? [{amount: area.extra.amount, type: area.extra.damage_type}] : [])];
+  }
+  function defense(row, area, type = area.damage_type) {
+    return monsterAssist.defense(row.enemy?.template?.monster.stats.defenses, type, {magical: !area.nonmagical});
+  }
+  function defenseNote(row, area) {
+    return areaParts(area).map(part => defense(row, area, part.type).note).filter(Boolean).join(", ");
   }
   function areaAmount(area, row, outcome) {
     if (outcome === "table") return 0;
-    let amount = area.amount;
-    if (outcome === "succeeded") amount = area.save?.on_success === "half" ? Math.floor(amount / 2) : 0;
-    return defense(row, area).apply(amount);
+    return areaParts(area).reduce((total, part) => {
+      let amount = part.amount;
+      if (outcome === "succeeded") amount = area.save?.on_success === "half" ? Math.floor(amount / 2) : 0;
+      return total + defense(row, area, part.type).apply(amount);
+    }, 0);
   }
   const rollNow = new Set();
   document.addEventListener("dm-settings-change", () => { areasKey = null; if (room?.combat) renderAreas(); });
@@ -982,7 +1043,8 @@ function setupDmInitiative(request, refresh) {
       const byRow = area.dm && board.rows.find(row => row.id === area.by);
       const caster = area.dm ? (byRow ? shownName(byRow) : "the DM") : board.rows.find(row => row.damage_recipient === area.member_id)?.name || "A player";
       const save = area.save ? " · " + title(area.save.ability) + " save DC " + area.save.dc + (area.save.on_success === "half" ? ", half on success" : ", none on success") : " · no save";
-      box.append(make("p", area.spell + " from " + caster + " · " + area.amount + " " + (area.damage_type || "") + " damage" + save, "dm-area-head"));
+      const damageText = areaParts(area).map(part => part.amount + (part.type ? " " + part.type : "")).join(" + ") + (area.extra ? " (" + (area.amount + area.extra.amount) + ")" : "");
+      box.append(make("p", area.spell + " from " + caster + " · " + damageText + " damage" + save, "dm-area-head"));
       const table = make("table");
       const head = make("tr");
       for (const label of ["Target", "Save", "Outcome", "Damage"]) head.append(make("th", label));
@@ -1042,7 +1104,7 @@ function setupDmInitiative(request, refresh) {
         amount.onchange = () => { choice.amount = amount.valueAsNumber; };
         const cell = make("td");
         cell.append(outcome);
-        const note = defense(row, area).note || (companion ? "companion" : "");
+        const note = defenseNote(row, area) || (companion ? "companion" : "");
         if (note) cell.append(make("span", " " + note, "dm-area-note"));
         tr.append(cell);
         const damage = make("td");

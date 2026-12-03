@@ -433,6 +433,7 @@
       <label class="dm-group-what">What it is <input name="label" maxlength="80" autocomplete="off" placeholder="Fireball"></label>
       <label>Damage <input name="amount" required autocomplete="off" placeholder="28 or 8d6" title="A number, or dice such as 8d6 or 2d10+4 to roll it here"></label>
       <label>Type <select name="type"></select></label>
+      <div class="dm-group-second"><label>Second damage <input name="extraAmount" autocomplete="off" placeholder="4d6" title="Only for two damage types, such as Ice Storm's cold or Flame Strike's radiant. A number or dice."></label><label>Second type <select name="extraType"></select></label><p class="dm-group-second-hint">For two damage types, such as Ice Storm (bludgeoning and cold). Saves halve each part and resistances apply to each.</p></div>
       <label>Save <select name="ability"><option value="">No save</option><option value="strength">Strength</option><option value="dexterity">Dexterity</option><option value="constitution">Constitution</option><option value="intelligence">Intelligence</option><option value="wisdom">Wisdom</option><option value="charisma">Charisma</option></select></label>
       <label class="dm-group-save">DC <input type="number" name="dc" min="1" max="40" placeholder="15"></label>
       <label class="dm-group-save">On a success <select name="success"><option value="half">Half damage</option><option value="none">No damage</option></select></label>

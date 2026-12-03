@@ -116,6 +116,12 @@ pub struct AreaTemplate {
     pub damage: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_type: Option<String>,
+    /// R112: a second damage roll with its own type, such as Ice Storm's "4d6" cold after its
+    /// "2d8" bludgeoning. Both or neither, and only beside `damage`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_damage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_damage_type: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save: Option<AreaSave>,
     /// Fill colour as `#rrggbb`, from the sheet's mechanics overlay. The outline keeps the
@@ -170,6 +176,28 @@ pub struct AreaRequest {
     /// Damage rolled on the caster's sheet, before saves and defenses.
     pub amount: u32,
     pub targets: Vec<Uuid>,
+    /// R112: the template's second damage roll, rolled on the sheet like `amount`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_amount: Option<u32>,
+}
+
+/// R112: the second part of a two-type damage roll, such as Flame Strike's radiant beside its
+/// fire. Saves halve and damage defenses apply to each part separately.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DamagePart {
+    pub amount: u32,
+    pub damage_type: String,
+}
+
+fn damage_kind(kind: &str) -> bool {
+    !kind.is_empty() && kind.len() <= 20 && kind.chars().all(|c| c.is_ascii_lowercase())
+}
+
+fn valid_part(part: Option<&DamagePart>, first: Option<&str>) -> bool {
+    part.is_none_or(|part| {
+        part.amount <= 100_000 && damage_kind(&part.damage_type) && first.is_some()
+    })
 }
 
 /// A caster's request to resolve a save spell without a map template: the sheet names the
@@ -184,6 +212,9 @@ pub struct SpellRequest {
     pub targets: Vec<Uuid>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_type: Option<String>,
+    /// R112: a second damage type, rolled separately.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra: Option<DamagePart>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save: Option<AreaSave>,
 }
@@ -201,6 +232,9 @@ pub struct DamageRequest {
     pub targets: Vec<Uuid>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_type: Option<String>,
+    /// R112: a second damage type, rolled separately.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra: Option<DamagePart>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save: Option<AreaSave>,
     /// The row the fight log credits, usually the creature whose turn it is.
@@ -230,6 +264,9 @@ pub(super) struct QueuedArea {
     request: AreaRequest,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     damage_type: Option<String>,
+    /// R112: a second damage roll with its own type. `request.amount` is the first part.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    extra: Option<DamagePart>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     save: Option<AreaSave>,
     round: u32,
@@ -317,9 +354,20 @@ fn valid_template(template: &AreaTemplate) -> bool {
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || " +-".contains(c))
         })
-        && template.damage_type.as_deref().is_none_or(|kind| {
-            !kind.is_empty() && kind.len() <= 20 && kind.chars().all(|c| c.is_ascii_lowercase())
+        && template.damage_type.as_deref().is_none_or(damage_kind)
+        && template.extra_damage.is_some() == template.extra_damage_type.is_some()
+        && template.extra_damage.as_deref().is_none_or(|dice| {
+            template.damage.is_some()
+                && !dice.is_empty()
+                && dice.len() <= 40
+                && dice
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || " +-".contains(c))
         })
+        && template
+            .extra_damage_type
+            .as_deref()
+            .is_none_or(damage_kind)
         && template.look.as_deref().is_none_or(|look| {
             !look.is_empty() && look.len() <= 20 && look.chars().all(|c| c.is_ascii_lowercase())
         })
@@ -389,6 +437,9 @@ pub enum Edit {
         template: Uuid,
         targets: Vec<Uuid>,
         amount: u32,
+        /// R112: the template's second damage roll.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        extra_amount: Option<u32>,
     },
     /// The DM asks players whether they react to a creature (R82).
     CallReaction {
@@ -1368,6 +1419,9 @@ impl Fight {
                         "damage_type": a.damage_type, "save": a.save, "round": a.round,
                         "results": results,
                     });
+                    if let Some(extra) = &a.extra {
+                        view["extra"] = json!(extra);
+                    }
                     let settled: Vec<_> = a
                         .settled
                         .iter()
@@ -1417,11 +1471,13 @@ impl Fight {
                                 })
                             });
                         let answer = a.settled.iter().find(|r| r.row == row);
-                        Some(
-                            json!({"id": a.request.id, "spell": a.spell, "source": source,
+                        let mut call = json!({"id": a.request.id, "spell": a.spell, "source": source,
                             "amount": a.request.amount, "damage_type": a.damage_type,
-                            "save": a.save, "answer": answer}),
-                        )
+                            "save": a.save, "answer": answer});
+                        if let Some(extra) = &a.extra {
+                            call["extra"] = json!(extra);
+                        }
+                        Some(call)
                     })
                     .collect::<Vec<_>>()
             );
@@ -1750,7 +1806,12 @@ impl Fight {
         } else {
             Some("area")
         };
-        let damage_type = area.damage_type.clone();
+        // R112: two types read "fire + radiant".
+        let damage_type = match (&area.damage_type, &area.extra) {
+            (Some(first), Some(extra)) => Some(format!("{first} + {}", extra.damage_type)),
+            (None, Some(extra)) => Some(extra.damage_type.clone()),
+            (first, None) => first.clone(),
+        };
         let spell_name = area.spell.clone();
         let source = |save: Option<&str>| {
             let mut parts: Vec<String> = how.map(String::from).into_iter().collect();
@@ -2218,15 +2279,28 @@ impl Fight {
                     .iter_mut()
                     .find(|t| t.member == actor && t.template.id == request.template)
                     .ok_or(Rejection::InvalidInput)?;
-                if placed.template.damage.is_none() {
+                if placed.template.damage.is_none()
+                    || request.extra_amount.is_some_and(|extra| {
+                        extra > 100_000 || placed.template.extra_damage.is_none()
+                    })
+                {
                     return Err(Rejection::InvalidInput);
                 }
+                // An older sheet that sends only the first part still queues it.
+                let extra = request
+                    .extra_amount
+                    .zip(placed.template.extra_damage_type.clone())
+                    .map(|(amount, damage_type)| DamagePart {
+                        amount,
+                        damage_type,
+                    });
                 placed.confirmed = Some(request.targets.clone());
                 self.areas.push(QueuedArea {
                     member: actor,
                     spell: placed.template.spell.clone(),
                     request: request.clone(),
                     damage_type: placed.template.damage_type.clone(),
+                    extra,
                     save: placed.template.save.clone(),
                     round: self.position.round,
                     results: None,
@@ -2244,11 +2318,11 @@ impl Fight {
                     || request.amount > 100_000
                     || !label(&request.spell)
                     || request.spell.chars().count() > 80
-                    || request.damage_type.as_deref().is_some_and(|kind| {
-                        kind.is_empty()
-                            || kind.len() > 20
-                            || !kind.chars().all(|c| c.is_ascii_lowercase())
-                    })
+                    || request
+                        .damage_type
+                        .as_deref()
+                        .is_some_and(|kind| !damage_kind(kind))
+                    || !valid_part(request.extra.as_ref(), request.damage_type.as_deref())
                     || request.save.as_ref().is_some_and(|save| {
                         !ABILITY_NAMES.contains(&save.ability.as_str())
                             || !(1..=40).contains(&save.dc)
@@ -2270,8 +2344,10 @@ impl Fight {
                         template: Uuid::nil(),
                         amount: request.amount,
                         targets: request.targets.clone(),
+                        extra_amount: None,
                     },
                     damage_type: request.damage_type.clone(),
+                    extra: request.extra.clone(),
                     save: request.save.clone(),
                     round: self.position.round,
                     results: None,
@@ -2289,11 +2365,11 @@ impl Fight {
                     || request.amount > 100_000
                     || !label(&request.label)
                     || request.label.chars().count() > 80
-                    || request.damage_type.as_deref().is_some_and(|kind| {
-                        kind.is_empty()
-                            || kind.len() > 20
-                            || !kind.chars().all(|c| c.is_ascii_lowercase())
-                    })
+                    || request
+                        .damage_type
+                        .as_deref()
+                        .is_some_and(|kind| !damage_kind(kind))
+                    || !valid_part(request.extra.as_ref(), request.damage_type.as_deref())
                     || request.save.as_ref().is_some_and(|save| {
                         !ABILITY_NAMES.contains(&save.ability.as_str())
                             || !(1..=40).contains(&save.dc)
@@ -2317,8 +2393,10 @@ impl Fight {
                         template: Uuid::nil(),
                         amount: request.amount,
                         targets: request.targets.clone(),
+                        extra_amount: None,
                     },
                     damage_type: request.damage_type.clone(),
+                    extra: request.extra.clone(),
                     save: request.save.clone(),
                     round: self.position.round,
                     results: None,
@@ -2333,6 +2411,7 @@ impl Fight {
                 template,
                 targets,
                 amount,
+                extra_amount,
             } => {
                 let unique: BTreeSet<Uuid> = targets.iter().copied().collect();
                 let placed = self
@@ -2345,6 +2424,9 @@ impl Fight {
                     || targets.len() > MAX_TEMPLATE_TARGETS
                     || *amount > 100_000
                     || placed.template.damage.is_none()
+                    || extra_amount.is_some_and(|extra| {
+                        extra > 100_000 || placed.template.extra_damage.is_none()
+                    })
                     || !targets.iter().all(|t| rows.iter().any(|r| r.id == *t))
                     || self.areas.iter().any(|a| a.request.id == *id)
                 {
@@ -2358,8 +2440,15 @@ impl Fight {
                         template: *template,
                         amount: *amount,
                         targets: targets.clone(),
+                        extra_amount: *extra_amount,
                     },
                     damage_type: placed.template.damage_type.clone(),
+                    extra: extra_amount
+                        .zip(placed.template.extra_damage_type.clone())
+                        .map(|(amount, damage_type)| DamagePart {
+                            amount,
+                            damage_type,
+                        }),
                     save: placed.template.save.clone(),
                     round: self.position.round,
                     results: None,
