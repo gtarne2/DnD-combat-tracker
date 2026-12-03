@@ -1197,6 +1197,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 :root[data-palette="light"] .dm-group-summary { color: var(--gold); }
 :root[data-palette="light"] .dm-group-details { border-color: var(--line-soft); }
 :root[data-palette="light"] .dm-group-details summary { color: var(--muted); }
+:root[data-palette="light"] .dm-group-second-hint { color: var(--muted); }
 :root[data-palette="light"] .dm-group-targets { border-color: var(--line-soft); background-color: var(--well); }
 :root[data-palette="light"] .dm-group-targets legend { color: var(--gold); }
 :root[data-palette="light"] .dm-group-list small { color: var(--faint); }
