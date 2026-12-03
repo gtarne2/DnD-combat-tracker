@@ -94,7 +94,7 @@ module.exports = async function monsterDamage({launch,pageFor,open,api}) {
   await dialog.getByLabel("Rules text").fill("Throws individual paper needles.");
   await button("Add action").click();
   await dialog.waitFor({state:"hidden"});
-  await button("Start / resume encounter").click();
+  await button("Start encounter").click();
   if (process.argv.includes("--assist")) await dashboard.getByLabel("Action mode").selectOption("assist");
   await button("Preview action").click();
 
@@ -346,6 +346,8 @@ module.exports = async function monsterDamage({launch,pageFor,open,api}) {
   await expect(sheet,[100,1],[[4,10]]);
 
   await button("End encounter").click();
+  // End asks once while enemies are still standing.
+  if (await dashboard.locator("#dm-end-confirm").isVisible()) await dashboard.locator("#dm-end-confirm").click();
   await dashboard.locator("#dm-round").getByText("Encounter inactive",{exact:true}).waitFor();
   // The fight recap pop-up (R101) opens once when a fight this page saw ends.
   await dashboard.locator("#recap-popup[open]").waitFor({timeout:5000}).then(()=>dashboard.keyboard.press("Escape"),()=>{});

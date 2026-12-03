@@ -308,13 +308,15 @@ module.exports = async function monsterLibrary({launch,pageFor,open,api}) {
   await wait(async () => !(await (await api(guest,"state")).text()).includes("Copper shadow"),"Guest no longer sees the alias");
   const laterProjection = await (await api(guest,"state")).text();
   for (const text of ["Mosaic Beta","Facet Nip","While the bell rings","mosaic-wolf-2024"]) assert.ok(!laterProjection.includes(text));
-  await button("Start / resume encounter").click();
+  await button("Start encounter").click();
   await wait(async () => (await board()).running,"Encounter started");
   await button("Next Turn").click();
   await wait(async () => (await board()).current === wolves[0].id,"Second tied wolf took its turn");
   await saveRoster("Both editions");
   const savedBoth = await board();
   await button("End encounter").click();
+  // End asks once while enemies are still standing.
+  if (await page.locator("#dm-end-confirm").isVisible()) await page.locator("#dm-end-confirm").click();
   await wait(async () => !(await board()).running,"Encounter ended");
   // The fight recap pop-up (R101) opens once when a fight this page saw ends.
   await page.locator("#recap-popup[open]").waitFor({timeout:5000}).then(()=>page.keyboard.press("Escape"),()=>{});

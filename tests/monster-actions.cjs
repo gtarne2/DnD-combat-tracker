@@ -40,6 +40,8 @@ module.exports = async function monsterActions({launch,pageFor,open,api,pkg}) {
   async function clickAndWait(name) {
     const previous = (await board()).revision;
     await button(name).click();
+    // End asks once while enemies are still standing.
+    if (name === "End encounter" && await page.locator("#dm-end-confirm").isVisible()) await page.locator("#dm-end-confirm").click();
     await wait(board,b=>b.revision > previous,name);
     await page.waitForFunction(() => !document.querySelector("#dm-save button").disabled);
   }
@@ -65,7 +67,7 @@ module.exports = async function monsterActions({launch,pageFor,open,api,pkg}) {
   await modal.getByLabel("Rules text").fill("Hurls a copper thread across the room.");
   await button("Add action").click();
   await modal.waitFor({state:"hidden"});
-  await clickAndWait("Start / resume encounter");
+  await clickAndWait("Start encounter");
   await button("Preview action").click();
   await modal.getByLabel("Target",{exact:true}).selectOption(targets[0]);
   await modal.getByLabel("Physical roll total").fill("16");
@@ -244,7 +246,7 @@ module.exports = async function monsterActions({launch,pageFor,open,api,pkg}) {
   await dm.stop();
   dm = await launch("dm","resume-dm");
   await open(page,dm);
-  await clickAndWait("Start / resume encounter");
+  await clickAndWait("Start encounter");
   assert.equal(beam(await row(first)).queued,6);
   assert.equal((await row(first)).actions.legendary_left,1);
   await order.selectOption(hand);

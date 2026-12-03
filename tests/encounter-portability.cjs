@@ -81,7 +81,7 @@ module.exports = async function encounterPortability({launch,pageFor,api,pkg}) {
   const enemy = imported.rows.find(row => row.id === ogre.id).enemy;
   assert.deepEqual([enemy.hp,enemy.max_hp,enemy.conditions],[30,40,"Prone"]);
   assert.equal(imported.rows.find(row => row.name === "Lark").damage_recipient,rejoinId);
-  await targetPage.getByRole("button",{name:"Start / resume encounter"}).click();
+  await targetPage.getByRole("button",{name:"Start encounter"}).click();
   await eventually(async () => (await state(target)).combat, board => board.running && board.current === ogre.id, "resume");
   assert.deepEqual(errors,[]);
   for (const helper of [first,second,rejoin,source,target]) await helper.stop();

@@ -195,7 +195,18 @@ const encounterTracker = (() => {
     order.replaceChildren();
     const compactOrder = byId("combat-turn-order");
     compactOrder.replaceChildren();
+    // Hidden enemies reach players as "DM turn" rows with no score. A run of them shows as one
+    // row (the one whose turn it is, or that is up next), so six hidden goblins don't fill the
+    // rail with six identical lines or hint at how many there are.
+    const hiddenTurn = (row) => party && row.score == null && String(row.key || "").startsWith("party:") && !row.member_id && !Array.isArray(row.shared);
+    const shownRows = [];
     for (const row of rows) {
+      const last = shownRows.at(-1);
+      if (last && hiddenTurn(row) && hiddenTurn(last)) {
+        if (row.key === active?.key || (next && row.id === next.id && last.key !== active?.key)) shownRows[shownRows.length - 1] = row;
+      } else shownRows.push(row);
+    }
+    for (const row of shownRows) {
       const item = html("li");
       const score = html("span", row.score ?? "—");
       score.className = "initiative-score";

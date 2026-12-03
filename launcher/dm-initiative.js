@@ -420,6 +420,13 @@ function setupDmInitiative(request, refresh) {
     }
     if (await change({kind:"start"})) status.textContent = "";
   };
+  // End sits right under Next Turn, and a Start after End begins a new fight, so a stray click
+  // used to lose the fight. With enemies still standing, End asks once; with every enemy down
+  // (or none) it ends straight away.
+  const endCheck = el("dm-end-check");
+  const standing = () => (room?.combat?.rows || []).filter(r => r.enemy && r.enemy.hp !== 0);
+  el("dm-end-keep").onclick = () => { endCheck.hidden = true; };
+  el("dm-end-confirm").onclick = () => { endCheck.hidden = true; change({kind:"end"}); };
   let cardKey;
   function renderEnemyCard(row) {
     const card = el("dm-enemy-detail");
@@ -855,6 +862,7 @@ function setupDmInitiative(request, refresh) {
     reveal.querySelector("use").setAttribute("href", enemy?.revealed ? "#gi-invisible" : "#gi-eyeball");
     el("dm-advance").querySelector("button").disabled = busy || !board.running;
     if (board.running || !unrolled().length) startCheck.hidden = true;
+    if (!board.running) endCheck.hidden = true;
     // A greyed Start beside a running fight read as "can't start" (playtest 5): show it only
     // when there's something to start, and say the fight is on otherwise.
     panel.querySelector("[data-edit=start]").hidden = board.running;
@@ -937,6 +945,12 @@ function setupDmInitiative(request, refresh) {
     }
     else if (["remove","duplicate","move_up","group","correct"].includes(kind)) change({kind,id:row.id});
     else if (kind === "add_lair") change(row?.enemy && !lairOf(row) ? {kind, owner:row.id} : {kind});
+    else if (kind === "end" && event.target.closest("#dm-victory-end") === null && standing().length) {
+      const n = standing().length;
+      el("dm-end-check-text").textContent = (n === 1 ? "1 enemy is" : n + " enemies are") + " still standing. End the fight anyway?";
+      endCheck.hidden = false;
+      el("dm-end-keep").focus();
+    }
     else if (kind === "start" && unrolled().length) {
       const names = unrolled().map(m => m.name);
       el("dm-start-check-text").textContent = (names.length === 1 ? names[0] + " hasn't" : names.slice(0, -1).join(", ") + " and " + names.at(-1) + " haven't")
@@ -1049,7 +1063,7 @@ function setupDmInitiative(request, refresh) {
     }
     if (await change({kind:"import", encounter:pendingEncounter.encounter, seats}, room)) {
       importDialog.close();
-      status.textContent = "Imported the encounter. Review the order, then Start / resume encounter.";
+      status.textContent = "Imported the encounter. Review the order, then Start encounter.";
     } else importForm.querySelector("[role=status]").textContent = status.textContent;
   };
 

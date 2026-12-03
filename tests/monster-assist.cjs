@@ -83,7 +83,7 @@ module.exports = async function monsterAssist({launch,pageFor,api}) {
   await dashboard.locator("#monster-matches").selectOption("paper-tower");
   await button("Add to encounter").click();
   await dashboard.locator("#dm-monster-library").waitFor({state:"hidden"});
-  await button("Start / resume encounter").click();
+  await button("Start encounter").click();
   await dashboard.getByLabel("Action mode").selectOption("assist");
   await preview("triple");
   const [first, second, third] = [0,1,2].map(i=>dialog.locator("fieldset").nth(i));

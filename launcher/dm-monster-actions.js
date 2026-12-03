@@ -238,6 +238,11 @@ function setupMonsterActions(el, change, selectRow) {
     picker.replaceChildren(...choices);
     if (actions.rules.some(r => r.id === prior)) picker.value = prior;
     picker.disabled = busy || !choices.length;
+    // A creature with no actions (a quick Custom enemy) shows its action pills and a pointer to
+    // "Add hand-entered action" instead of an empty picker, a greyed Preview and an empty list.
+    const none = !choices.length;
+    for (const part of [panel.querySelector(".dm-action-pick"), el("dm-preview-action").parentElement, panel.querySelector(".dm-action-catalog")]) part.hidden = none;
+    el("dm-no-actions").hidden = !none;
     if (rowChanged) recharge.reset();
     renderRule();
     history.hidden = !actions.history.length;
