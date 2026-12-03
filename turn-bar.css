@@ -2,7 +2,7 @@
    same dark band in Owlbear's light and dark themes so it reads the same on every screen.
    Kept calm on purpose: gold marks only whose turn it is, everything else is white or grey,
    and there are three text sizes (small labels, the next names, the current name). */
-:root { --h: 96px; --ink: #f5f3ea; --muted: #a9a7b8; --gold: #ffd433; --rule: rgba(255, 255, 255, .14); }
+:root { --h: 96px; --ink: #f5f3ea; --muted: #a9a7b8; --gold: #ffd433; --rule: rgba(255, 255, 255, .14); --blood: #e0483a; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
 body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
@@ -28,3 +28,28 @@ body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var
 .tag { font-size: calc(var(--h) * .15); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-left: .5em; }
 #next li[data-round]::before { content: "· New round ·"; font-size: calc(var(--h) * .15); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 #next li:first-child[data-round]::before { content: "New round ·"; margin-left: 0; }
+
+/* R113: a kill moment. It covers the bar in the same dark band, with the bar's two big sizes:
+   the felled enemy at the current-name size and the credit at the next-names size. Red is used
+   only for the edge, so gold still means "whose turn". Fades in, holds, fades out within the
+   3 s (4.5 s for Victory) the page shows it; it never takes clicks. */
+#kill {
+  position: absolute; inset: 0; height: var(--h);
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--h) * .3);
+  padding: 0 calc(var(--h) * .4); pointer-events: none;
+  background: rgb(18, 18, 26); border: 1px solid var(--rule); border-left: calc(var(--h) * .08) solid var(--blood);
+  border-radius: calc(var(--h) * .2);
+  animation: kill-moment var(--ms, 3s) ease-out both;
+}
+/* Victory: the one time gold leaves the current turn, since the fight is over. */
+#kill.victory { border-left-color: var(--gold); }
+#kill.victory .kill-names { color: var(--gold); letter-spacing: .04em; }
+.kill-names { font-size: calc(var(--h) * .46); font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.kill-line { font-size: calc(var(--h) * .28); font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+@keyframes kill-moment {
+  0% { opacity: 0; transform: scale(1.06); }
+  8% { opacity: 1; transform: scale(1); }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #kill { animation: none; } }
