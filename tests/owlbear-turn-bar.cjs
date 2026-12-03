@@ -65,6 +65,23 @@ const table = (current, extra = {}) => ({
   bar = mod.turnBar({ room_id: ROOM, encounter: { running: true, round: 1, current: "b", rows: rows.slice(0, 2) } });
   assert(bar.next.length === 1 && bar.next[0].name === "Mira" && bar.next[0].round === 2, "two rows: the other one, starting round 2");
 
+  // R111: a lair turn reads "Lair" (or "DM turn" while its creature is hidden), shows the DM's
+  // pick on its own turn, and is skipped while its creature is down.
+  const lairRows = [
+    { id: "a", kind: "player", name: "Mira" },
+    { id: "l", kind: "lair", name: "Lair", revealed: true, down: false, action: "Magma erupts from a point" },
+    { id: "b", kind: "enemy", name: "Red Dragon", revealed: true, down: false },
+  ];
+  const lairTable = (current, list = lairRows) => ({ room_id: ROOM, encounter: { running: true, round: 1, current, rows: list } });
+  bar = mod.turnBar(lairTable("a"));
+  assert(bar.next[0].name === "Lair" && bar.next[0].kind === "lair" && !bar.next[0].action, "Lair is next, without its pick: " + JSON.stringify(bar.next));
+  bar = mod.turnBar(lairTable("l"));
+  assert(bar.now.name === "Lair" && bar.now.action === "Magma erupts from a point", "the lair's turn shows the pick: " + JSON.stringify(bar.now));
+  bar = mod.turnBar(lairTable("a", lairRows.map((r) => (r.id === "l" ? { ...r, revealed: false } : r))));
+  assert(bar.next[0].name === "DM turn" && bar.next[0].kind === "hidden", "a hidden creature's lair is a DM turn");
+  bar = mod.turnBar(lairTable("a", lairRows.map((r) => (r.id === "l" ? { ...r, down: true } : r))));
+  assert(bar.next[0].name === "Red Dragon", "a down creature's lair is skipped: " + JSON.stringify(bar.next));
+
   // Settings default to sharing, top, large; bad saved values fall back.
   assert(mod.loadShare() === true, "the DM shares by default");
   mod.saveShare(false);

@@ -23,6 +23,9 @@ function render(bar) {
   if (!bar) return;
   $("round").textContent = String(bar.round);
   nameWithDown($("now"), bar.now);
+  // R111: on the lair's turn, the label says "Lair action" and the big name is what it does.
+  $("now-label").textContent = bar.now.action ? "Lair action" : "Now";
+  if (bar.now.action) $("now").textContent = bar.now.action;
   const list = $("next");
   list.replaceChildren();
   for (const entry of bar.next || []) {

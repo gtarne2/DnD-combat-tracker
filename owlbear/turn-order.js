@@ -15,12 +15,14 @@ const HIDDEN = "DM turn";
 /** The name players know a row by. */
 export function publicName(row) {
   if (row.kind === "enemy") return row.revealed ? row.name || "Enemy" : HIDDEN;
+  // R111: a lair reads as a DM turn while its creature is hidden.
+  if (row.kind === "lair") return row.revealed ? "Lair" : HIDDEN;
   return row.name || (row.kind === "companion" ? "Companion" : "Player");
 }
 
 /** Enemies at 0 HP lose their turns, as in the tracker (R102); players and companions keep
  * theirs for death saves. */
-const skipped = (row) => row.kind === "enemy" && row.down;
+const skipped = (row) => (row.kind === "enemy" || row.kind === "lair") && row.down;
 
 /**
  * The bar for a table feed, or null when there is nothing to show: no feed, the fight is not
@@ -33,8 +35,9 @@ export function turnBar(table) {
   const at = rows.findIndex((row) => row.id === encounter.current);
   if (at < 0) return null;
   const entry = (row) => {
-    const shown = { name: publicName(row), kind: row.kind === "enemy" && !row.revealed ? "hidden" : row.kind };
-    if (row.down && row.kind !== "enemy") shown.down = true;
+    const hidden = (row.kind === "enemy" || row.kind === "lair") && !row.revealed;
+    const shown = { name: publicName(row), kind: hidden ? "hidden" : row.kind };
+    if (row.down && row.kind !== "enemy" && row.kind !== "lair") shown.down = true;
     return shown;
   };
   const next = [];
@@ -48,7 +51,10 @@ export function turnBar(table) {
     if (index >= rows.length && !next.some((n) => n.round)) shown.round = round + 1;
     next.push(shown);
   }
-  return { v: 1, room: table.room_id, round, now: entry(rows[at]), next };
+  const now = entry(rows[at]);
+  // R111: on the lair's turn, the DM's pick replaces the name, under a "Lair action" label.
+  if (now.kind === "lair" && rows[at].action) now.action = String(rows[at].action).slice(0, 120);
+  return { v: 1, room: table.room_id, round, now, next };
 }
 
 /** The DM's choice to share the bar with the table, kept in the DM's browser. On by default. */

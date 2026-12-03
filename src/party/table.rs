@@ -147,6 +147,8 @@ pub(super) enum LogEvent {
     Spell { by: Named, spell: String },
     /// A player answered a reaction call by reacting.
     Reaction { by: Named, note: String },
+    /// R111: the DM picked what a lair does on its turn.
+    Lair { by: Named, action: String },
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -196,6 +198,9 @@ impl LogEntry {
             }
             LogEvent::Reaction { by, note } => {
                 json!({"kind": "reaction", "by": named(by), "note": note})
+            }
+            LogEvent::Lair { by, action } => {
+                json!({"kind": "lair", "by": named(by), "action": action})
             }
         };
         view["round"] = json!(self.round);

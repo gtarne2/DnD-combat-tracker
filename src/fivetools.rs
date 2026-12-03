@@ -3,7 +3,7 @@
 //! Rules text keeps the printed wording with 5etools `{@tag ...}` markup rendered as plain text.
 //! Records that inherit through `_copy` are reported instead of resolved.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -67,9 +67,221 @@ const MODERN_BOOKS: [&str; 3] = ["XPHB", "XMM", "XDMG"];
 /// rules edition come from the file. Reimporting the same book gives the same pack ID, so it
 /// replaces the earlier copy.
 pub fn import_fivetools_file(file_name: &str, json: &str) -> Result<FiveToolsImport, String> {
+    import_fivetools_file_with_lairs(file_name, json, None)
+}
+
+/// As `import_fivetools_file`, with the lair actions from a 5etools `legendarygroups.json`
+/// (R111). 5etools keeps lair actions there rather than in the bestiary files, and each
+/// monster names its group with `legendaryGroup`.
+pub fn import_fivetools_file_with_lairs(
+    file_name: &str,
+    json: &str,
+    lairs: Option<&LairBook>,
+) -> Result<FiveToolsImport, String> {
     let value = parse(json)?;
     let info = fivetools_pack_info(file_name, &value);
-    import_value(info, &value)
+    import_value(info, &value, lairs)
+}
+
+/// The lair actions and regional effects of a 5etools `legendarygroups.json`, by group name
+/// and source (R111).
+#[derive(Debug, Default)]
+pub struct LairBook {
+    groups: BTreeMap<(String, String), LairGroup>,
+}
+
+#[derive(Debug, Default, Clone)]
+struct LairGroup {
+    preamble: Option<String>,
+    actions: Vec<Action>,
+    regional: Option<String>,
+}
+
+impl LairBook {
+    pub fn len(&self) -> usize {
+        self.groups.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.groups.is_empty()
+    }
+    fn find(&self, reference: &Value) -> Option<&LairGroup> {
+        let name = reference.get("name").and_then(Value::as_str)?;
+        let source = reference
+            .get("source")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        self.groups
+            .get(&(name.to_lowercase(), source.to_lowercase()))
+            .or_else(|| {
+                // A group whose source differs (a reprint): fall back to the name alone.
+                self.groups
+                    .iter()
+                    .find(|((n, _), _)| *n == name.to_lowercase())
+                    .map(|(_, group)| group)
+            })
+    }
+}
+
+/// Reads a 5etools `legendarygroups.json` (`{"legendaryGroup": [...]}`).
+pub fn parse_lairs(json: &str) -> Result<LairBook, String> {
+    let value = parse(json)?;
+    let Some(list) = value.get("legendaryGroup").and_then(Value::as_array) else {
+        return Err(
+            "Expected a 5etools legendarygroups.json with a \"legendaryGroup\" list.".into(),
+        );
+    };
+    let mut book = LairBook::default();
+    for group in list {
+        let Some(name) = group.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        let source = group.get("source").and_then(Value::as_str).unwrap_or("");
+        let mut parsed = LairGroup::default();
+        if let Some(entries) = group.get("lairActions") {
+            let mut lead = vec![];
+            lair_entries(entries, &mut lead, &mut parsed.actions);
+            if parsed.actions.is_empty() && !lead.is_empty() {
+                // Prose only: the whole text is the one thing the lair does.
+                parsed.actions.push(Action::text(
+                    "lair_actions.lair-action".into(),
+                    "Lair action".into(),
+                    lead.join("\n"),
+                ));
+            } else if !lead.is_empty() {
+                parsed.preamble = Some(lead.join("\n"));
+            }
+            let mut used = BTreeSet::new();
+            for action in &mut parsed.actions {
+                unique_id(action, &mut used);
+            }
+            parsed.actions.truncate(40);
+        }
+        if let Some(regional) = group.get("regionalEffects") {
+            parsed.regional = Some(entries_text(regional)).filter(|t| !t.trim().is_empty());
+        }
+        if parsed.actions.is_empty() && parsed.regional.is_none() {
+            continue;
+        }
+        book.groups
+            .insert((name.to_lowercase(), source.to_lowercase()), parsed);
+    }
+    Ok(book)
+}
+
+/// Splits 5etools lair entries into lead-in prose and one action per list item or named entry.
+fn lair_entries(value: &Value, lead: &mut Vec<String>, actions: &mut Vec<Action>) {
+    match value {
+        Value::Array(list) => list
+            .iter()
+            .for_each(|item| lair_entries(item, lead, actions)),
+        Value::String(text) => lead.push(plain(text)),
+        Value::Object(object) => {
+            let kind = object.get("type").and_then(Value::as_str).unwrap_or("");
+            let name = object
+                .get("name")
+                .and_then(Value::as_str)
+                .map(|n| plain(n).trim().to_owned())
+                .filter(|n| !n.is_empty());
+            if kind == "list" {
+                for item in object
+                    .get("items")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    let (name, text) = match item {
+                        Value::Object(inner) => {
+                            let text = ["entry", "entries"]
+                                .iter()
+                                .filter_map(|key| inner.get(*key))
+                                .map(entries_text)
+                                .collect::<Vec<_>>()
+                                .join("\n");
+                            let name = inner
+                                .get("name")
+                                .and_then(Value::as_str)
+                                .map(|n| plain(n).trim().trim_end_matches('.').to_owned());
+                            (name, text)
+                        }
+                        other => (None, entries_text(other)),
+                    };
+                    push_lair_action(actions, name, text);
+                }
+                return;
+            }
+            let has_list = object
+                .get("entries")
+                .is_some_and(|e| e.to_string().contains("\"type\":\"list\""));
+            match (name, has_list) {
+                // A titled block that holds a list, such as Fizban's "Additional Lair Actions":
+                // its own prose joins the lead-in, its list items become actions.
+                (Some(name), true) => {
+                    let mut inner = vec![];
+                    lair_entries(
+                        object.get("entries").unwrap_or(&Value::Null),
+                        &mut inner,
+                        actions,
+                    );
+                    if !inner.is_empty() {
+                        lead.push(format!("{name}. {}", inner.join(" ")));
+                    }
+                }
+                (Some(name), false) => {
+                    let text = object.get("entries").map(entries_text).unwrap_or_default();
+                    push_lair_action(actions, Some(name), text);
+                }
+                (None, _) => {
+                    if let Some(entries) = object.get("entries") {
+                        lair_entries(entries, lead, actions);
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn push_lair_action(actions: &mut Vec<Action>, name: Option<String>, text: String) {
+    if text.trim().is_empty() {
+        return;
+    }
+    let name = name
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| lair_name(&text));
+    let name: String = name.chars().take(120).collect();
+    actions.push(Action::text(
+        format!("lair_actions.{}", slug(&name)),
+        name,
+        text,
+    ));
+}
+
+/// A short label for an unnamed lair action, from its opening words: "Magma erupts",
+/// "A tremor shakes the lair". The DM's card and the projector's turn bar show it.
+pub fn lair_name(text: &str) -> String {
+    const LOOSE: [&str; 21] = [
+        "a", "an", "the", "of", "from", "on", "in", "to", "and", "or", "at", "within", "that",
+        "with", "is", "are", "can", "as", "for", "until", "by",
+    ];
+    let clause = text
+        .split(['.', ',', ';', ':', '(', '\n'])
+        .next()
+        .unwrap_or("")
+        .trim();
+    let mut words: Vec<&str> = clause.split_whitespace().take(5).collect();
+    while words.len() > 1
+        && words.last().is_some_and(|w| {
+            LOOSE.contains(&w.to_lowercase().as_str()) || w.chars().any(|c| c.is_ascii_digit())
+        })
+    {
+        words.pop();
+    }
+    let name = words.join(" ");
+    if name.is_empty() {
+        "Lair action".into()
+    } else {
+        name
+    }
 }
 
 pub fn fivetools_pack_info(file_name: &str, value: &Value) -> PackInfo {
@@ -145,10 +357,22 @@ pub fn fivetools_pack_info(file_name: &str, value: &Value) -> PackInfo {
 }
 
 pub fn import_fivetools_pack(info: PackInfo, json: &str) -> Result<FiveToolsImport, String> {
-    import_value(info, &parse(json)?)
+    import_value(info, &parse(json)?, None)
 }
 
-fn import_value(info: PackInfo, value: &Value) -> Result<FiveToolsImport, String> {
+pub fn import_fivetools_pack_with_lairs(
+    info: PackInfo,
+    json: &str,
+    lairs: Option<&LairBook>,
+) -> Result<FiveToolsImport, String> {
+    import_value(info, &parse(json)?, lairs)
+}
+
+fn import_value(
+    info: PackInfo,
+    value: &Value,
+    lairs: Option<&LairBook>,
+) -> Result<FiveToolsImport, String> {
     let records = match value {
         Value::Object(root) => match root.get("monster") {
             Some(Value::Array(list)) => list.clone(),
@@ -201,6 +425,7 @@ fn import_value(info: PackInfo, value: &Value) -> Result<FiveToolsImport, String
             name.chars().take(120).collect(),
             record,
             modern,
+            lairs,
             &mut warnings,
         );
         monsters.push(monster);
@@ -226,6 +451,7 @@ fn convert(
     name: String,
     record: &Map<String, Value>,
     modern: bool,
+    lairs: Option<&LairBook>,
     warnings: &mut Vec<String>,
 ) -> Monster {
     let get = |key: &str| record.get(key);
@@ -384,11 +610,30 @@ fn convert(
             });
         }
     }
-    if get("legendaryGroup").is_some() {
-        notes.push(
-            "Lair actions and regional effects live in a separate 5etools file and were not imported."
-                .into(),
-        );
+    // R111: lair actions come from legendarygroups.json when the DM imported it alongside.
+    let mut lair_actions = vec![];
+    let mut lair_preamble = None;
+    if let Some(reference) = get("legendaryGroup") {
+        match lairs.and_then(|book| book.find(reference)) {
+            Some(group) => {
+                lair_actions = group.actions.clone();
+                lair_preamble = group.preamble.clone();
+                if let Some(regional) = &group.regional {
+                    sections.push(RuleSection {
+                        title: "Regional effects".into(),
+                        text: regional.clone(),
+                    });
+                }
+            }
+            None if lairs.is_none() => notes.push(
+                "Lair actions are in 5etools' legendarygroups.json. Import it with the bestiary files to get them."
+                    .into(),
+            ),
+            None => {}
+        }
+    }
+    for action in &mut lair_actions {
+        unique_id(action, &mut used);
     }
 
     // 2024 stat blocks print initiative; 5etools omits the field when it is only the Dexterity modifier.
@@ -446,6 +691,7 @@ fn convert(
         bonus_actions,
         reactions,
         legendary_actions,
+        lair_actions,
         details: Some(StatDetails {
             sizes: if sizes.len() > 1 { sizes } else { vec![] },
             alignment: alignment(get("alignment")),
@@ -457,6 +703,7 @@ fn convert(
             skills_text: (!skills_text.is_empty()).then(|| skills_text.join(", ")),
             gear,
             legendary_preamble,
+            lair_preamble,
             sections,
         }),
     };

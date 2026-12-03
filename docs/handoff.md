@@ -88,6 +88,16 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 | Next action | Grant tries Daylight on the projector and names any spot that looks off; fix it in the dark rule or with a hand rule after the generated section. |
 
 
+## Lair actions handoff (R111)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-03 on `claude/project-thread-cnwsm3`, from `dev` at `a1c9b15`. Grant asked for lair actions: a turn on initiative 20 (losing ties) for monsters that have them, few clicks, and the lair on the projector turn bar. |
+| Completed | R111: `StatBlock.lair_actions` and `StatDetails.lair_preamble` (`src/monsters.rs`); `parse_lairs`, `LairBook`, `lair_name` and the `*_with_lairs` imports (`src/fivetools.rs`), the route's optional `groups` field and `legendarygroups.json` in launcher bestiary folders (`src/bin/party_runtime/monster_library.rs`); `Participant::Lair`, `LAIR_SCORE`, `turn_order`, `Edit::AddLair`, `Edit::LairAction`, `lair` on `AddMonsters`/`Prepare`, skip-while-down in `defeated`, owner remap on load, `PortableActor::Lair`, table feed `kind: "lair"` (`src/party/initiative.rs`); `LogEvent::Lair` (`src/party/table.rs`). Dashboard: In its lair tick, Lair action rule category, stat block section, legendarygroups.json in file/folder import (`dm-monsters.js`), lair card, turn list, Add lair turn (`dm-initiative.js`), monster action targets skip lairs. Sheet: lair pick in the turn list, lairs out of save-spell targets, recap line. Extension 0.18.0: turn bar "Lair action" label, no tokens for lairs. |
+| Validation | Linux cloud: `cargo test --locked` 115 passed, 1 ignored (new `tests/lair_actions.rs`: order and ties, hidden owner, pick and log, down owner skip, removal, blank lair, prepared fight and encounter file round trip, 5etools parsing). `FIVETOOLS_FILE=bestiary-mm.json FIVETOOLS_GROUPS=legendarygroups.json cargo test --test lair_actions -- --ignored` gave 34 of 450 MM monsters lair actions. `node tests/owlbear-turn-bar.cjs` and `owlbear-tokens.cjs` passed; `node tools/build-light-palette.cjs --check` current. Harness `--initiative`, `--dashboard`, `--encounters` passed; `--monsters` fails at "Named roster restored" on `dev` too (pre-existing). Project-files demo `lair-actions/lair-demo.cjs` (real MM + legendarygroups import, add, pick, player view, round 2) passed; `lair-actions/turn-bar-preview.cjs` draws the bar; screenshots in `lair-actions/screenshots/`. `x86_64-pc-windows-gnu` release build clean. |
+| Not verified | Real Owlbear (turn bar with a pick, lair rows left out of the token list). Windows WebView. The SRD packs have no lair actions, so SRD dragons need Add lair turn plus a typed note. Unnamed 5etools lair actions get names from their first words, some awkward ("The flow of time"). |
+| Next action | Grant imports bestiary-mm.json together with legendarygroups.json, adds a dragon in its lair, and runs a round with the projector bar showing. |
+
 ## Rules database and search handoff (R108)
 
 | Field | Record |

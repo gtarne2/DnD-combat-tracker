@@ -8,6 +8,12 @@ function setupDmInitiative(request, refresh) {
   const send = initiativeWriter(request);
   let room, editing, busy = false, signature, damageSignature, currentEnemy;
   const selected = () => room?.combat?.rows.find(row => row.id === order.value);
+  // R111: a lair's turn on 20. Its creature's row, whether that creature is down (the turn is
+  // skipped), and what the DM picked for a round.
+  const lairOwner = row => row?.lair?.owner ? room?.combat?.rows.find(r => r.id === row.lair.owner) : null;
+  const lairSkipped = row => lairOwner(row)?.enemy?.hp === 0;
+  const lairPick = (row, round) => [...(row?.lair?.used || [])].reverse().find(u => u.round === round)?.action;
+  const lairOf = row => row?.enemy ? room?.combat?.rows.find(r => r.lair?.owner === row.id) : null;
   // Enemies go by the alias players know them by. The monster type follows in small text when
   // the alias doesn't already say it.
   const shownName = row => row.enemy?.alias || row.name;
@@ -89,10 +95,10 @@ function setupDmInitiative(request, refresh) {
       const item = make("li", null, "dm-turn");
       item.dataset.row = row.id;
       const enemy = row.enemy;
-      item.dataset.kind = enemy ? "enemy" : row.damage_recipient ? "player" : "companion";
+      item.dataset.kind = enemy ? "enemy" : row.lair ? "lair" : row.damage_recipient ? "player" : "companion";
       if (board.running && row.id === board.current) item.dataset.current = "true";
       // R102: an enemy at 0 HP keeps its row but Next Turn skips it.
-      const defeated = enemy && enemy.hp === 0;
+      const defeated = enemy ? enemy.hp === 0 : Boolean(row.lair && lairSkipped(row));
       if (defeated) item.dataset.defeated = "true";
       if (board.running && row.id === board.next && board.next !== board.current) item.dataset.next = "true";
       if (row.id === order.value) item.dataset.selected = "true";
@@ -111,7 +117,11 @@ function setupDmInitiative(request, refresh) {
       const sub = [];
       if (board.running && row.id === board.current) sub.push("Current turn");
       else if (board.running && row.id === board.next && board.next !== board.current) sub.push("Up next");
-      if (defeated) sub.push("Defeated · turn skipped");
+      if (defeated) sub.push(row.lair ? "Its creature is down · turn skipped" : "Defeated · turn skipped");
+      if (row.lair) {
+        const pick = board.running && lairPick(row, board.round);
+        sub.push(pick ? "This round: " + pick : "Lair action on 20, after ties");
+      }
       if (enemy) sub.push(enemy.revealed ? "Revealed" : "Hidden from players");
       if (enemy?.template?.pack.edition) sub.push(enemy.template.pack.edition);
       if (row.shared?.length) sub.push("with " + row.shared.join(", "));
@@ -425,6 +435,7 @@ function setupDmInitiative(request, refresh) {
       for (const fold of card.querySelectorAll("details > summary")) if (open.has(fold.textContent.replace(/ \(\d+\)$/, ""))) fold.parentElement.open = true;
     });
     if (!row) return;
+    if (row.lair) return renderLairCard(card, row);
     const head = make("div", null, "dm-enemy-head");
     const title = make("h3", shownName(row));
     if (typeName(row)) title.append(make("small", typeName(row), "dm-turn-type"));
@@ -502,6 +513,73 @@ function setupDmInitiative(request, refresh) {
     card.append(timerForm(row));
     if (board.running) card.append(table.callForm(row));
     if (enemy.notes) card.append(make("p", enemy.notes, "dm-enemy-notes"));
+    // R111: a monster with lair actions that has no lair turn yet (added before R111, or
+    // with "In its lair" unticked) gets it in one click.
+    if (enemy.template?.monster.stats.lair_actions?.length && !lairOf(row)) {
+      const add = make("button", "Add lair turn (initiative 20)", "dm-lair-add");
+      add.type = "button";
+      add.disabled = busy;
+      add.onclick = () => change({kind:"add_lair", owner:row.id});
+      card.append(add);
+    }
+  }
+  // R111: the lair's turn. One click records what the lair does this round; the pick shows on
+  // the players' turn lists and the projector's turn bar, and goes in the fight log.
+  let lairNote = "";
+  function renderLairCard(card, row) {
+    const board = room.combat, lair = row.lair;
+    const head = make("div", null, "dm-enemy-head");
+    head.append(make("h3", lair.name));
+    if (board.running && row.id === board.current) head.append(make("span", "Current turn", "dm-badge dm-badge-current"));
+    head.append(make("span", "Initiative 20 · after ties", "dm-badge"));
+    card.append(head);
+    if (lairSkipped(row)) card.append(make("p", (lairOwner(row).enemy.name || "Its creature") + " is down, so Next Turn skips the lair.", "dm-enemy-notes"));
+    if (lair.preamble) card.append(make("p", lair.preamble, "dm-enemy-notes dm-lair-preamble"));
+    const now = lairPick(row, board.round), last = lairPick(row, board.round - 1);
+    const pick = action => change({kind:"lair_action", id:row.id, action});
+    const list = make("div", null, "dm-lair-options");
+    for (const action of lair.actions || []) {
+      const option = make("button", null, "dm-lair-option");
+      option.type = "button";
+      option.disabled = busy;
+      if (action.name === now) option.dataset.picked = "true";
+      if (action.name === last) option.dataset.last = "true";
+      const title = make("strong", action.name);
+      if (action.name === now) title.append(make("small", "This round", "dm-lair-tag"));
+      else if (action.name === last) title.append(make("small", "Used last round", "dm-lair-tag"));
+      option.append(title, make("span", action.text, "dm-lair-text"));
+      option.onclick = () => pick(action.name === now ? "" : action.name);
+      option.title = action.name === now ? "Click again to clear this round's pick" : "Use this lair action this round";
+      list.append(option);
+    }
+    if (list.childElementCount) card.append(list);
+    else card.append(make("p", "No lair actions on this stat block. Note what the lair does below.", "dm-enemy-notes"));
+    // Anything else: a short note, such as a lair action from the book or "Nothing this round".
+    const other = make("form", null, "dm-lair-other");
+    const text = Object.assign(document.createElement("input"), {type:"text", maxLength:120, value:lairNote,
+      placeholder: list.childElementCount ? "Something else…" : "What the lair does"});
+    text.setAttribute("aria-label", "Other lair action");
+    text.oninput = () => { lairNote = text.value; };
+    const use = make("button", "Use", "dm-primary");
+    use.disabled = busy;
+    other.append(text, use);
+    other.onsubmit = async event => {
+      event.preventDefault();
+      if (!text.value.trim()) return text.focus();
+      if (await pick(text.value.trim())) lairNote = "";
+    };
+    card.append(other);
+    const custom = now && !(lair.actions || []).some(a => a.name === now);
+    if (custom) {
+      const line = make("p", null, "dm-lair-now");
+      const clear = make("button", "Clear", "dm-timer-remove");
+      clear.type = "button";
+      clear.disabled = busy;
+      clear.onclick = () => pick("");
+      line.append(make("span", "This round: " + now), clear);
+      card.append(line);
+    }
+    if (last && !(lair.actions || []).some(a => a.name === last)) card.append(make("p", "Last round: " + last, "dm-enemy-notes"));
   }
   // Quick damage and healing for the selected enemy, without opening Edit enemy. The typed
   // amount survives the dashboard's refresh. A damage type applies the enemy's imported
@@ -747,7 +825,8 @@ function setupDmInitiative(request, refresh) {
     const index = board.rows.indexOf(row);
     const allowed = {start:!board.running && board.rows.length, next:board.running, end:board.running,
       move_up:index > 0 && row.score === board.rows[index-1].score, correct:board.running && row,
-      edit:enemy, duplicate:enemy, reveal:enemy, reveal_group:enemy, remove:enemy || Boolean(row?.damage_recipient), group:enemy,
+      edit:enemy, duplicate:enemy, reveal:enemy, reveal_group:enemy, remove:enemy || Boolean(row?.lair || row?.damage_recipient), group:enemy,
+      add_lair:true,
       load:!board.running && board.saves.length, new:!board.running};
     for (const b of panel.querySelectorAll("[data-edit]")) b.disabled = busy || !allowed[b.dataset.edit];
     // The turn buttons are set first, so a fault drawing the monster actions can't leave
@@ -768,7 +847,8 @@ function setupDmInitiative(request, refresh) {
       : (enemy.revealed ? "Hide every " : "Reveal every ") + kindOf(row) + " (" + group.length + ")";
     const reveal = panel.querySelector("[data-edit=reveal]");
     reveal.querySelector(".dm-label").textContent = enemy?.revealed ? "Hide" : "Reveal";
-    panel.querySelector("[data-edit=remove] .dm-label").textContent = row && !enemy ? "Remove from encounter" : "Remove enemy";
+    panel.querySelector("[data-edit=remove] .dm-label").textContent = row?.lair ? "Remove lair turn" : row && !enemy ? "Remove from encounter" : "Remove enemy";
+    panel.querySelector("[data-edit=add_lair] .dm-label").textContent = enemy && !lairOf(row) ? "Add lair turn for " + shownName(row) : "Add blank lair turn";
     reveal.querySelector("use").setAttribute("href", enemy?.revealed ? "#gi-invisible" : "#gi-eyeball");
     el("dm-advance").querySelector("button").disabled = busy || !board.running;
     if (board.running || !unrolled().length) startCheck.hidden = true;
@@ -853,6 +933,7 @@ function setupDmInitiative(request, refresh) {
       change({kind,id:row.id});
     }
     else if (["remove","duplicate","move_up","group","correct"].includes(kind)) change({kind,id:row.id});
+    else if (kind === "add_lair") change(row?.enemy && !lairOf(row) ? {kind, owner:row.id} : {kind});
     else if (kind === "start" && unrolled().length) {
       const names = unrolled().map(m => m.name);
       el("dm-start-check-text").textContent = (names.length === 1 ? names[0] + " hasn't" : names.slice(0, -1).join(", ") + " and " + names.at(-1) + " haven't")
@@ -1437,7 +1518,7 @@ function setupDmInitiative(request, refresh) {
       (board.running && row.id === board.current ? "Current · " : "") + row.score + " · " + shownName(row) + (typeName(row) ? " (" + typeName(row) + ")" : "")
         + (row.enemy?.template?.pack.edition ? " · " + row.enemy.template.pack.edition : "")
         + (row.shared?.length ? " with " + row.shared.join(", ") : ""),row.id)));
-    const activeEnemy = board.running && board.rows.find(row => row.id === board.current && row.enemy);
+    const activeEnemy = board.running && board.rows.find(row => row.id === board.current && (row.enemy || row.lair));
     order.value = activeEnemy && activeEnemy.id !== currentEnemy ? activeEnemy.id
       : board.rows.some(row => row.id === prior) ? prior : board.current || board.rows[0]?.id || "";
     currentEnemy = activeEnemy?.id;

@@ -96,7 +96,8 @@ function renderRows(table) {
   const list = $("rows");
   list.replaceChildren();
   const encounter = table?.encounter;
-  const rows = encounter?.rows || [];
+  // R111: lair turns have no token, so the token list leaves them out.
+  const rows = (encounter?.rows || []).filter((row) => row.kind !== "lair");
   const onMap = state.onMap || {};
   const art = loadArt();
   $("encounter-title").textContent = encounter?.running ? `Encounter · round ${encounter.round}` : "Encounter (not started)";

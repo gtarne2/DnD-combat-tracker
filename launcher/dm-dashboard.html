@@ -149,6 +149,7 @@
         <div class="dm-toolbar" role="group" aria-label="More enemy options">
           <button data-edit="duplicate"><svg class="icon" aria-hidden="true"><use href="#gi-files"/></svg><span>Duplicate</span></button>
           <button data-edit="group"><svg class="icon" aria-hidden="true"><use href="#gi-tabletop-players"/></svg><span>Group initiative by name</span></button>
+          <button data-edit="add_lair" title="A turn on initiative 20 (after ties) for the selected enemy's lair, or a blank one to note what the lair does"><svg class="icon" aria-hidden="true"><use href="#gi-dragon-head"/></svg><span class="dm-label">Add lair turn</span></button>
           <button data-edit="remove" class="dm-danger-quiet"><svg class="icon" aria-hidden="true"><use href="#gi-skull-crossed-bones"/></svg><span class="dm-label">Remove enemy</span></button>
         </div>
         <div class="dm-toolbar dm-fixes" role="group" aria-label="Turn fixes">
@@ -285,7 +286,7 @@
           <button type="button" id="monster-export">Export pack JSON</button>
           <label class="dm-file">Import pack JSON <input id="monster-import" type="file" accept=".json,application/json"></label>
           <button type="button" id="monster-aurora">Import Aurora folder</button>
-          <button type="button" id="monster-fivetools" title="Choose one or more 5etools bestiary JSON files">Import 5etools files</button>
+          <button type="button" id="monster-fivetools" title="Choose one or more 5etools bestiary JSON files. Add legendarygroups.json from the same folder for lair actions.">Import 5etools files</button>
           <button type="button" id="monster-fivetools-folder" title="Choose a 5etools data or bestiary folder">Import 5etools folder</button>
           <input id="monster-fivetools-files" type="file" accept=".json,application/json" multiple hidden>
           <input id="monster-fivetools-dir" type="file" webkitdirectory multiple hidden>
@@ -304,6 +305,7 @@
         <label>Initiative <input name="score" type="number" min="-2147483648" max="2147483647" value="0" required></label>
         <button type="button" id="monster-roll-init" title="Roll a d20 plus this monster's initiative bonus">Roll</button>
         <label>Player alias <input name="alias" type="text" maxlength="120" placeholder="Same as name" title="The name players see once revealed. Several are numbered: Bandit 1, Bandit 2."></label>
+        <label id="monster-lair-label" class="dm-check" hidden title="Adds a lair turn on initiative 20 (after ties). Untick when the fight is away from its lair."><input type="checkbox" name="lair" checked> In its lair</label>
         <label>Add to <select name="target" id="monster-target"><option value="">This encounter</option><option value="__new">New prepared fight…</option></select></label>
         <label id="monster-target-name" hidden>Fight name <input name="prepName" type="text" maxlength="120" placeholder="Goblin ambush"></label>
         <button class="dm-primary"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg><span id="monster-add-label">Add to encounter</span></button>
@@ -362,7 +364,7 @@
         <div><label for="monster-rule-category">Category</label> <select id="monster-rule-category" name="rule_category">
           <option value="traits">Trait</option><option value="actions">Action</option>
           <option value="bonus_actions">Bonus action</option><option value="reactions">Reaction</option>
-          <option value="legendary_actions">Legendary action</option>
+          <option value="legendary_actions">Legendary action</option><option value="lair_actions">Lair action</option>
         </select></div>
         <label>Rule name <input name="rule_name" maxlength="120"></label>
         <label>Rules text <textarea name="rule_text" rows="3"></textarea></label>

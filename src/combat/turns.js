@@ -204,6 +204,12 @@ const encounterTracker = (() => {
       const look = window.partyAvatar && partyInitiative.lookFor(row);
       if (look) name.prepend(window.partyAvatar.make(look, row.key === "owner" ? document.querySelector(".identity h1, h1")?.textContent || row.name : row.name));
       item.append(score, name);
+      // R111: what the lair does this round, once the DM has picked it.
+      if (row.lair_action) {
+        const what = html("small", row.lair_action);
+        what.className = "initiative-hp";
+        item.append(what);
+      }
       if (row.hp != null || row.shared?.length) {
         const hp = html("small", row.shared?.length
           ? "With " + row.shared.length + (row.shared.length === 1 ? " companion" : " companions")
