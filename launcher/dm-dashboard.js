@@ -40,7 +40,7 @@ window.partyAvatar = (() => {
 // dmSettings.get(name) and listen for "dm-settings-change".
 const dmSettings = (() => {
   const KEY = "aurora-dm-settings-v1";
-  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true, autoRoll: false, rollHp: false, tokenBloodied: false, tokenHpBars: false, tokenKills: true, tokenVictory: true, tokenDying: true};
+  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, quickHit: false, openMore: false, autoSeat: true, autoRoll: false, rollHp: false, tokenBloodied: false, tokenHpBars: false, tokenKills: true, tokenVictory: true, tokenDying: true};
   const values = {...DEFAULTS};
   try { Object.assign(values, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
   const dialog = document.getElementById("dm-settings");

@@ -123,10 +123,11 @@ function setupMonsterActions(el, change, selectRow) {
   const quickTarget = new Map(), quickAmounts = new Map();
   let quickKey = null;
   const printedAverage = text => { const m = /Hit:\s*(\d+)/.exec(text || ""); return m ? Number(m[1]) : null; };
+  document.addEventListener("dm-settings-change", () => { quickKey = null; if (row) renderRule(); });
   function renderQuick(power, available) {
     const players = (room?.combat.rows || []).filter(r => r.damage_recipient);
     const strikes = power ? power.strikes.map(id => row.actions.rules.find(r => r.id === id)) : [];
-    const show = Boolean(power && strikes.length && strikes.every(s => s && printedAverage(s.text) !== null) && players.length);
+    const show = Boolean(dmSettings.get("quickHit") && power && strikes.length && strikes.every(s => s && printedAverage(s.text) !== null) && players.length);
     quick.hidden = !show;
     el("dm-preview-action").classList.toggle("dm-primary", !show);
     if (!show) { quickKey = null; return; }
