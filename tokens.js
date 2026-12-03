@@ -191,13 +191,17 @@ function placeholder(kind, prefix = "token-") {
   };
 }
 
-function buildToken(row, room, position, art, forceHidden = false) {
-  const chosen = artFor(row, art);
-  const cells = row.kind === "enemy" ? cellsFor(row.template?.size) : 1;
+function buildToken(row, room, position, art, forceHidden = false, kept = null) {
+  const usual = artFor(row, art);
+  // R109: a prepared fight's token comes back with the picture and size it had when saved.
+  const chosen = kept || usual;
+  const cells = row.kind === "enemy" && !kept ? cellsFor(row.template?.size) : 1;
   const base = chosen.scale || { x: 1, y: 1 };
   const name = publicName(row);
   const hidden = row.kind === "enemy" && (forceHidden || !row.revealed);
-  return buildImage(chosen.image, chosen.grid)
+  // A kept picture that isn't the row's usual art is marked as the DM's own, so syncArt leaves it.
+  const tag = chosen.image.url === usual.image.url ? artTag(chosen.image.url) : "kept";
+  const built = buildImage(chosen.image, chosen.grid)
     .name(name)
     // R104: the name is our own label above the markers (syncNames), not Owlbear's, which
     // draws under every attachment.
@@ -208,8 +212,58 @@ function buildToken(row, room, position, art, forceHidden = false) {
     .layer("CHARACTER")
     .visible(!hidden)
     .locked(false)
-    .metadata({ [LINK]: { room, row: row.id, kind: row.kind, created: true, revealed: !hidden, art: artTag(chosen.image.url) } })
+    .rotation(kept?.rotation || 0)
+    .metadata({ [LINK]: { room, row: row.id, kind: row.kind, created: true, revealed: !hidden, art: tag } })
     .build();
+  return built;
+}
+
+// R109: each Owlbear scene gets our own tag in its metadata, so a saved token spot is only
+// used on the map it was saved on.
+export const SCENE = "com.aurora-tracker/scene";
+export async function sceneTag(create = false) {
+  if (!(await OBR.scene.isReady())) return null;
+  const tag = (await OBR.scene.getMetadata())?.[SCENE]?.tag;
+  if (typeof tag === "string" && /^[A-Za-z0-9-]{1,64}$/.test(tag)) return tag;
+  if (!create) return null;
+  const fresh = crypto.randomUUID();
+  await OBR.scene.setMetadata({ [SCENE]: { tag: fresh } });
+  return fresh;
+}
+
+/** The picture a saved spot keeps, in the shape artFor returns, or null. */
+function keptArt(spot) {
+  const art = spot?.art;
+  if (!art) return null;
+  return {
+    image: { url: art.url, mime: art.mime, width: art.width, height: art.height },
+    grid: { dpi: art.dpi, offset: { x: art.offset_x, y: art.offset_y } },
+    scale: { x: art.scale_x, y: art.scale_y },
+    rotation: art.rotation || 0,
+  };
+}
+
+/** Where each linked enemy token stands now, and its picture, for the helper (R109). */
+export async function tokenSpots(table, scene) {
+  if (!scene) return [];
+  const enemies = new Set(table.encounter.rows.filter((row) => row.kind === "enemy").map((row) => row.id));
+  const items = await OBR.scene.items.getItems((item) => item.type === "IMAGE" && Boolean(linkOf(item, table.room_id)));
+  const spots = [];
+  for (const item of items) {
+    const row = linkOf(item, table.room_id).row;
+    if (!enemies.has(row)) continue;
+    const spot = { x: item.position.x, y: item.position.y, scene };
+    const image = item.image;
+    if (image && /^https:\/\//.test(image.url) && image.url.length <= 2048) {
+      spot.art = {
+        url: image.url, mime: image.mime, width: image.width, height: image.height,
+        dpi: item.grid.dpi, offset_x: item.grid.offset.x, offset_y: item.grid.offset.y,
+        scale_x: item.scale.x, scale_y: item.scale.y, rotation: item.rotation || 0,
+      };
+    }
+    spots.push({ row, spot });
+  }
+  return spots;
 }
 
 export function linkOf(item, room) {
@@ -243,7 +297,7 @@ const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1,
  * Put tokens for the given rows on the map. A companion goes in a free cell beside its owner's
  * token when that token is on the map; the rest go in a row of cells around the DM's view centre.
  */
-export async function addTokens(table, rowIds, { hidden = false, near = null } = {}) {
+export async function addTokens(table, rowIds, { hidden = false, near = null, scene = null } = {}) {
   if (!(await OBR.scene.isReady())) throw new Error("Open a scene in Owlbear first.");
   const room = table.room_id;
   const onMap = await linkedRows(room);
@@ -258,6 +312,13 @@ export async function addTokens(table, rowIds, { hidden = false, near = null } =
   const taken = characters.map((item) => item.position);
   const free = (spot) => !taken.some((p) => Math.abs(p.x - spot.x) < dpi / 2 && Math.abs(p.y - spot.y) < dpi / 2);
   for (const row of rows) {
+    // R109: a loaded prepared fight puts the token back where it stood, on the same map.
+    if (row.spot && scene && row.spot.scene === scene) {
+      const spot = { x: row.spot.x, y: row.spot.y };
+      taken.push(spot);
+      items.push(buildToken(row, room, spot, art, hidden, keptArt(row.spot)));
+      continue;
+    }
     const owner = await ownerToken(table, row, onMap);
     if (!owner) {
       loose.push(row);
@@ -904,8 +965,14 @@ export async function placeNewRows(table) {
   if (!ready.length) return;
   const enemies = ready.filter((row) => row.kind === "enemy" && !onMap[row.id]).map((row) => row.id);
   const companions = ready.filter((row) => row.kind === "companion" && !onMap[row.id]).map((row) => row.id);
-  if (enemies.length) await addTokens(table, enemies);
+  let elsewhere = 0;
+  if (enemies.length) {
+    const scene = await sceneTag();
+    elsewhere = ready.filter((row) => enemies.includes(row.id) && row.spot && row.spot.scene !== scene).length;
+    await addTokens(table, enemies, { scene });
+  }
   if (companions.length) await addTokens(table, companions);
   for (const row of ready) placed.add(row.id);
   rememberPlaced(key, placed);
+  return elsewhere;
 }
