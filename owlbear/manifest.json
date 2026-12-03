@@ -4,13 +4,13 @@
   "manifest_version": 1,
   "description": "Links an Owlbear Rodeo room to Roundtable: 5e Tracker running on the DM's Windows PC.",
   "author": "Roundtable",
-  "homepage_url": "https://github.com/gtarne2/DnD-combat-tracker",
-  "icon": "https://gtarne2.github.io/DnD-combat-tracker/icon.svg",
-  "background_url": "https://gtarne2.github.io/DnD-combat-tracker/background.html",
+  "homepage_url": "https://github.com/gtarne2/roundtable-5e-tracker",
+  "icon": "https://gtarne2.github.io/roundtable-5e-tracker/icon.svg",
+  "background_url": "https://gtarne2.github.io/roundtable-5e-tracker/background.html",
   "action": {
     "title": "Roundtable: 5e Tracker",
-    "icon": "https://gtarne2.github.io/DnD-combat-tracker/icon.svg",
-    "popover": "https://gtarne2.github.io/DnD-combat-tracker/popover.html",
+    "icon": "https://gtarne2.github.io/roundtable-5e-tracker/icon.svg",
+    "popover": "https://gtarne2.github.io/roundtable-5e-tracker/popover.html",
     "width": 380,
     "height": 600
   }
