@@ -105,6 +105,7 @@ function setupMonsterActions(el, change, selectRow) {
         || current && ["action", "bonus"].includes(policy.cost) && state[policy.cost];
     }
     el("dm-preview-action").disabled = busy || !available;
+    renderQuick(power, available);
     el("dm-correct-rule").disabled = busy || !power;
     recharge.hidden = !(policy?.recharge && counter.spent);
     if (!recharge.hidden) {
@@ -113,6 +114,90 @@ function setupMonsterActions(el, change, selectRow) {
       recharge.querySelector("button").disabled = busy;
       el("dm-clear-roll").disabled = busy || counter.queued == null;
     }
+  }
+
+  // UX rework A: a quick strike for a table that rolls at the table and says the damage. Pick
+  // who it hits, check the damage (the printed average to start), then Hit or Miss: the action
+  // is recorded and the damage goes to the player's sheet. The full form stays on Preview action.
+  const quick = el("dm-quick-strike"), quickStatus = el("dm-quick-status");
+  const quickTarget = new Map(), quickAmounts = new Map();
+  let quickKey = null;
+  const printedAverage = text => { const m = /Hit:\s*(\d+)/.exec(text || ""); return m ? Number(m[1]) : null; };
+  function renderQuick(power, available) {
+    const players = (room?.combat.rows || []).filter(r => r.damage_recipient);
+    const strikes = power ? power.strikes.map(id => row.actions.rules.find(r => r.id === id)) : [];
+    const show = Boolean(power && strikes.length && strikes.every(s => s && printedAverage(s.text) !== null) && players.length);
+    quick.hidden = !show;
+    el("dm-preview-action").classList.toggle("dm-primary", !show);
+    if (!show) { quickKey = null; return; }
+    const key = JSON.stringify([row.id, power.id, available, busy, players.map(p => [p.id, p.name]), quickTarget.get(row.id)]);
+    if (key === quickKey) return;
+    quickKey = key;
+    if (!players.some(p => p.id === quickTarget.get(row.id))) {
+      const recent = [...(row.actions.history || [])].sort((a, b) => b.round - a.round)
+        .flatMap(entry => [...entry.input.strikes].reverse().map(strike => strike.target))
+        .find(target => players.some(p => p.id === target));
+      if (recent || players.length === 1) quickTarget.set(row.id, recent || players[0].id);
+      else quickTarget.delete(row.id);
+    }
+    const chips = make("div");
+    chips.className = "dm-quick-targets";
+    chips.setAttribute("role", "group");
+    chips.setAttribute("aria-label", "Who it hits");
+    chips.append(Object.assign(make("span", "Hits"), {className:"dm-group-label"}));
+    for (const player of players) {
+      const chip = Object.assign(make("button", player.name), {type:"button", className:"dm-quick-target", disabled:busy});
+      chip.setAttribute("aria-pressed", String(quickTarget.get(row.id) === player.id));
+      chip.onclick = () => { quickTarget.set(row.id, player.id); quickKey = null; renderQuick(power, available); };
+      chips.append(chip);
+    }
+    const lines = strikes.map((strike, index) => {
+      const amountKey = row.id + "/" + power.id + "/" + index;
+      const line = make("label");
+      line.className = "dm-quick-line";
+      const hit = Object.assign(make("input"), {type:"checkbox", checked:true, disabled:busy});
+      hit.setAttribute("aria-label", strike.name + " hits");
+      const amount = Object.assign(make("input"), {type:"number", min:0, max:100000, disabled:busy,
+        value:String(quickAmounts.get(amountKey) ?? printedAverage(strike.text))});
+      amount.setAttribute("aria-label", "Damage from " + strike.name);
+      amount.oninput = () => quickAmounts.set(amountKey, amount.value);
+      if (strikes.length > 1) line.append(hit);
+      line.append(make("span", strike.name), amount);
+      return {strike, hit, amount, amountKey};
+    });
+    const actor = row;
+    const record = async hits => {
+      const target = quickTarget.get(actor.id);
+      const player = players.find(p => p.id === target);
+      if (!player) { quickStatus.textContent = "Pick who it hits."; return; }
+      const id = crypto.randomUUID();
+      const parts = lines.map((line, index) => ({...line, strikeId:crypto.randomUUID(), hits:hits[index],
+        damage:Math.max(0, Math.min(100000, Math.floor(Number(line.amount.value)) || 0))}));
+      const action = {kind:"record", action:{id, rule:power.id, note:"", strikes:parts.map(part => ({
+        id:part.strikeId, rule:part.strike.id, target, target_note:"", total:null,
+        outcome:part.hits ? "hit" : "miss", attack_roll:null, assist_damage:false}))}};
+      const who = actor.name;
+      if (!await change({kind:"monster_action", id:actor.id, action})) { quickStatus.textContent = el("dm-initiative-status").textContent; return; }
+      let total = 0;
+      for (const part of parts) {
+        if (!part.hits || part.damage < 1) continue;
+        if (!await change({kind:"finalize_damage", action_id:id, strike_id:part.strikeId, decision:{kind:"final", amount:part.damage}})) break;
+        total += part.damage;
+        quickAmounts.delete(part.amountKey);
+      }
+      quickStatus.textContent = !parts.some(part => part.hits) ? who + " missed " + player.name + "."
+        : who + " hit " + player.name + (total ? " for " + total + ". It's on their sheet." : ".");
+    };
+    const buttons = make("div");
+    buttons.className = "dm-controls";
+    const hitButton = Object.assign(make("button", strikes.length > 1 ? "Record hits" : "Hit"), {type:"button", className:"dm-primary", disabled:busy || !available});
+    hitButton.onclick = () => record(lines.map(line => strikes.length === 1 || line.hit.checked));
+    const missButton = Object.assign(make("button", strikes.length > 1 ? "All missed" : "Miss"), {type:"button", disabled:busy || !available});
+    missButton.onclick = () => record(lines.map(() => false));
+    buttons.append(hitButton, missButton);
+    const focused = quick.contains(document.activeElement) ? document.activeElement.getAttribute("aria-label") : null;
+    quick.replaceChildren(chips, ...lines.map(line => line.amount.closest("label") || line.amount.parentElement), buttons);
+    if (focused) [...quick.querySelectorAll("[aria-label]")].find(node => node.getAttribute("aria-label") === focused)?.focus({preventScroll:true});
   }
 
   // The strikes a composite action makes, as rule id → count. Packs list them when they can;

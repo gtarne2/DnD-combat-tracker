@@ -314,6 +314,21 @@ function setupDmInitiative(request, refresh) {
       ticked.clear();
       turnsKey = null;
       renderTurns();
+      // UX rework A: with no save there is nothing to wait for, so it applies at once:
+      // resistances and immunities are worked out as Apply would, players get it on their
+      // sheets, and companions are left to the table. Applied damage still shows in the log.
+      const area = !request.save && room.combat.areas?.find(a => a.id === request.id && !a.results);
+      if (area) {
+        const results = area.targets.map(id => room.combat.rows.find(r => r.id === id)).filter(Boolean).map(row => {
+          const outcome = !row.enemy && !row.damage_recipient ? "table" : "failed";
+          return {row: row.id, amount: Math.max(0, Math.min(100000, areaAmount(area, row, outcome))), save: outcome};
+        });
+        if (await change({kind: "apply_area", id: area.id, results})) {
+          status.textContent = (rolled ? rolled + ". " : "") + label + ": "
+            + results.filter(r => r.save !== "table").map(r => shownName(room.combat.rows.find(x => x.id === r.row) || {name: "?"}) + " " + r.amount).join(", ") + ".";
+          return;
+        }
+      }
       const players = targets.some(id => room.combat.rows.find(r => r.id === id && !r.enemy));
       status.textContent = (rolled ? rolled + ". " : "") + label + " is under Area spells to resolve."
         + (request.save && players ? " Players roll their saves on their sheets." : "")
@@ -483,6 +498,7 @@ function setupDmInitiative(request, refresh) {
         if (vitals.concentration) tags.append(withConditionRule(iconTag(conditionIcon("concentrating"), "Concentrating · " + vitals.concentration, "dm-tag dm-concentration"), "concentrating"));
         if (tags.childElementCount) card.append(tags);
       }
+      if (row.damage_recipient) card.append(playerHp(row));
       const details = member?.inspection?.details;
       if (details) {
         const sheet = make("div", null, "dm-sheet-details");
@@ -685,6 +701,40 @@ function setupDmInitiative(request, refresh) {
     box.onsubmit = event => { event.preventDefault(); apply(-1); };
     box.append(amount, type, more, extra, extraType, magical, damage, heal, hint);
     if (quickFocus) queueMicrotask(() => amount.focus({preventScroll:true}));
+    return box;
+  }
+  // UX rework A: damage or healing for a player straight from their card. It reaches their
+  // sheet like damage from the Owlbear token menu (R95), credited to whoever's turn it is.
+  let playerAmount = "", playerFocus = false, playerNote = {row:null, text:""};
+  function playerHp(row) {
+    const box = make("form", null, "dm-quick-hp dm-player-hp");
+    const amount = Object.assign(document.createElement("input"), {type:"number", min:1, max:100000, value:playerAmount, placeholder:"Amount"});
+    amount.setAttribute("aria-label", "HP change for " + shownName(row));
+    amount.setAttribute("aria-keyshortcuts", "D");
+    amount.title = "Press D to jump here";
+    amount.oninput = () => { playerAmount = amount.value; };
+    amount.onfocus = () => { playerFocus = true; };
+    amount.onblur = () => { playerFocus = false; };
+    const note = make("span", playerNote.row === row.id ? playerNote.text : "", "dm-quick-defense");
+    const apply = async healing => {
+      const value = amount.valueAsNumber;
+      if (!Number.isInteger(value) || value < 1) { note.textContent = "Type a whole number first."; return; }
+      if (busy || !room?.combat) return;
+      busy = true; controls();
+      try {
+        await request("row_hp", {room_id:room.room_id, row:row.id, healing, amount:value});
+        playerAmount = "";
+        playerNote = {row:row.id, text:(healing ? "Healed " + shownName(row) + " by " : "Sent " + shownName(row) + " ") + value + (healing ? "." : " damage.") + " It's on their sheet."};
+      } catch (error) {
+        playerNote = {row:row.id, text:error.message};
+      } finally { await refresh(); busy = false; controls(); }
+    };
+    const damage = Object.assign(make("button", "Damage"), {type:"submit", disabled:busy});
+    const heal = Object.assign(make("button", "Heal"), {type:"button", disabled:busy});
+    heal.onclick = () => apply(true);
+    box.onsubmit = event => { event.preventDefault(); apply(false); };
+    box.append(amount, damage, heal, note);
+    if (playerFocus) queueMicrotask(() => amount.focus({preventScroll:true}));
     return box;
   }
   // Timed conditions (R77): each counts the start or end of a chosen creature's turn, like the

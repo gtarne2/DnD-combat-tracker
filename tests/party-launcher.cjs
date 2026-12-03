@@ -79,6 +79,11 @@ async function pageFor(name,info,{localOnly=false,waitForHeartbeat=false}={}) {
   if (name === "dm") await profile.addInitScript(autoSeat => {
     try { if (!localStorage.getItem("aurora-dm-settings-v1")) localStorage.setItem("aurora-dm-settings-v1", JSON.stringify({openMore:true, autoSeat, autoRoll:autoSeat})); } catch {}
   }, process.argv.includes("--auto-seat"));
+  // R115 turned automatic acceptance on for new sheets. The offer scenarios check the Accept,
+  // Decline and acknowledgment paths, so players start with it off unless a scenario asks.
+  else await profile.addInitScript(autoAccept => {
+    try { if (!localStorage.getItem("aurora-sheet-settings-v1")) localStorage.setItem("aurora-sheet-settings-v1", JSON.stringify({autoAcceptOffers:autoAccept, offersOnByDefault:true})); } catch {}
+  }, process.argv.includes("--auto-accept"));
   const page=await profile.newPage();
   // Exercise the copy button without replacing the Windows user's clipboard.
   await page.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copiedInvitation=text;}}}));

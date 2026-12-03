@@ -118,7 +118,9 @@ function setupPartySharing(panel, request) {
       const saved = localStorage.getItem(key);
       if (Object.hasOwn(choices, saved)) return saved;
     } catch {}
-    return "party_name_only";
+    // UX rework B: a new room shares Vitals (HP, AC, conditions, concentration), so the DM can
+    // track them from the start. A player's own choice for a room is kept.
+    return "vitals";
   }
 
   async function send() {

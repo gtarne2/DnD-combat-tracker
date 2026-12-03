@@ -535,6 +535,17 @@ article p { white-space: pre-line; overflow-wrap: anywhere; margin: 4px 0; color
 button.dm-pill { cursor: pointer; font-family: inherit; line-height: 1.5; }
 button.dm-pill:hover:not(:disabled) { filter: brightness(1.25); }
 .dm-quick-hp { display: flex; gap: 6px; align-items: center; margin: 8px 0 4px; }
+/* UX rework A: quick strike under the selected action, and damage or healing on a player's card. */
+.dm-quick-strike { display: grid; gap: 8px; margin: 10px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.dm-quick-targets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dm-quick-target { border-radius: 999px; padding: 4px 12px; }
+.dm-quick-target[aria-pressed=true] { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.dm-quick-line { display: flex; gap: 8px; align-items: center; }
+.dm-quick-line span { flex: 1; }
+.dm-quick-line input[type=number] { width: 80px; }
+.dm-quick-strike .dm-controls { margin: 0; }
+.dm-quick-status:empty { display: none; }
+.dm-quick-status { margin: 4px 0; color: var(--green); font-size: 13px; }
 .dm-quick-hp input { width: 90px; }
 .dm-quick-hp .dm-quick-more { min-width: 28px; padding-inline: 6px; }
 .dm-quick-hp [hidden] { display: none; }
@@ -1131,6 +1142,9 @@ h1, h2, h3, h4 { text-wrap: balance; }
 :root[data-palette="light"] .dm-area-note { color: var(--faint); }
 :root[data-palette="light"] .dm-area-hidden summary { color: var(--faint); }
 :root[data-palette="light"] button.dm-pill:hover:not(:disabled) { filter: brightness(1.25); }
+:root[data-palette="light"] .dm-quick-strike { border-color: var(--line); background-color: var(--surface); }
+:root[data-palette="light"] .dm-quick-target[aria-pressed=true] { border-color: var(--gold); color: var(--gold); background-color: color-mix(in srgb, var(--gold) 14%, transparent); }
+:root[data-palette="light"] .dm-quick-status { color: var(--green); }
 :root[data-palette="light"] .dm-quick-hp .dm-quick-magical { color: var(--muted); }
 :root[data-palette="light"] .dm-quick-defense { color: #866218; }
 :root[data-palette="light"] .dm-timer-remove { border-color: currentcolor; background: none; color: inherit; }

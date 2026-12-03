@@ -23,12 +23,13 @@ module.exports = async function monsterDamage({launch,pageFor,open,api}) {
   [dashboard,sheet,other].forEach(watch);
   async function waitFor(read,check,label) {
     const end = Date.now()+18000;
+    let value;
     do {
-      const value = await read();
+      value = await read();
       if (check(value)) return value;
       await delay(100);
     } while (Date.now() < end);
-    assert.fail(label + " · " + errors.join(", "));
+    assert.fail(label + " · last " + JSON.stringify(value) + " · " + errors.join(", "));
   }
   const post = (helper, route, body) => fetch(helper.url+"/"+route,{
     method:"POST",headers:{origin:"null"},body:JSON.stringify(body)

@@ -3,9 +3,13 @@
 // listen for "sheet-settings-change".
 const sheetSettings = (() => {
   const KEY = "aurora-sheet-settings-v1";
-  const DEFAULTS = {trackActions: true, trackActionsSolo: false, autoRollArea: false, concentrationReminder: true, autoAcceptOffers: false, rollDeathSaves: false, rollConcentration: false, turnChime: false};
+  const DEFAULTS = {trackActions: true, trackActionsSolo: false, autoRollArea: false, concentrationReminder: true, autoAcceptOffers: true, rollDeathSaves: false, rollConcentration: false, turnChime: false};
   let values = {...DEFAULTS};
   try { Object.assign(values, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+  // UX rework A: damage from the DM and healing from the party apply by themselves (Undo stays
+  // on the rail). Settings saved before this change kept the old "off" as a value, not as a
+  // choice, so they start on once; turning it off again after that is kept.
+  if (!values.offersOnByDefault) { values.autoAcceptOffers = true; values.offersOnByDefault = true; }
   const status = document.getElementById("sheet-settings-status");
   const inputs = [...document.querySelectorAll("[data-sheet-setting]")];
   function render() {
