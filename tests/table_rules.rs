@@ -527,3 +527,71 @@ fn players_answer_their_own_saves_and_the_damage_reaches_their_sheet() {
             .is_empty()
     );
 }
+
+/// R113: the map's kill moment names who felled an enemy and with what, from the fight log.
+#[test]
+fn the_map_feed_says_who_felled_an_enemy() {
+    let (_db, mut service) = open();
+    let room = Uuid::new_v4();
+    let (wolves, wren) = room_with_wolves(&mut service, room);
+    let lark = board(&service, room)["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["name"] == "Lark")
+        .unwrap()["id"]
+        .clone();
+    edit(&mut service, room, HOST, json!({"kind":"start"}));
+    let felled = |service: &RoomService, wolf: &Value| {
+        service.table_view(HOST, room).unwrap()["encounter"]["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == *wolf)
+            .unwrap()
+            .get("felled")
+            .cloned()
+    };
+    assert_eq!(felled(&service, &wolves[0]), None);
+
+    // A spell the DM resolves for a player.
+    let request = Uuid::new_v4();
+    edit(
+        &mut service,
+        room,
+        HOST,
+        json!({"kind":"queue_damage","request":{"id":request,"label":"Fireball","amount":500,
+            "targets":[wolves[0]],"by":lark}}),
+    );
+    edit(
+        &mut service,
+        room,
+        HOST,
+        json!({"kind":"apply_area","id":request,"results":[{"row":wolves[0],"amount":500}]}),
+    );
+    assert_eq!(
+        felled(&service, &wolves[0]),
+        Some(json!({"by":"Lark","what":"Fireball"}))
+    );
+
+    // Quick damage credited to a player, with no spell or action named.
+    let row = board(&service, room)["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == wolves[1])
+        .unwrap()
+        .clone();
+    let mut enemy = row["enemy"].clone();
+    enemy["hp"] = json!(0);
+    edit(
+        &mut service,
+        room,
+        HOST,
+        json!({"kind":"enemy","id":wolves[1],"score":row["score"],"enemy":enemy,"source":wren}),
+    );
+    assert_eq!(
+        felled(&service, &wolves[1]),
+        Some(json!({"by":"Wren","what":null}))
+    );
+}

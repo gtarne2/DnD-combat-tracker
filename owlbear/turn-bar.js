@@ -2,6 +2,7 @@
 // map; it reads what the DM's extension shares in room metadata and redraws on each change.
 import OBR from "./obr-sdk-3.1.0.js";
 import { SIZES, TURN_BAR } from "./turn-order.js";
+import { banner } from "./moments.js";
 
 const $ = (id) => document.getElementById(id);
 const size = new URLSearchParams(location.search).get("size");
@@ -41,6 +42,31 @@ const shown = (metadata) => {
 // Tell this screen's background page the bar is still open; it reopens a bar that went quiet.
 const channel = new BroadcastChannel("aurora-obr");
 const alive = () => channel.postMessage({ type: "turn-bar-alive" });
+
+// R113: this screen's background page passes on each kill moment as it arrives.
+let killTimer = null;
+function showKill(moment) {
+  const view = banner(moment);
+  if (!view) return;
+  const box = $("kill");
+  box.classList.toggle("victory", Boolean(view.victory));
+  $("kill-names").textContent = view.names;
+  $("kill-line").textContent = view.line;
+  // Restart the animation for a moment that follows close on another.
+  box.hidden = true;
+  void box.offsetWidth;
+  box.hidden = false;
+  clearTimeout(killTimer);
+  box.style.setProperty("--ms", `${view.ms}ms`);
+  killTimer = setTimeout(() => { box.hidden = true; }, view.ms);
+}
+let lastKill = null;
+channel.addEventListener("message", (event) => {
+  if (event.data?.type !== "kill" || event.data.moment?.id === lastKill) return;
+  lastKill = event.data.moment?.id;
+  showKill(event.data.moment);
+});
+channel.postMessage({ type: "turn-bar-ready" });
 alive();
 setInterval(alive, 2000);
 

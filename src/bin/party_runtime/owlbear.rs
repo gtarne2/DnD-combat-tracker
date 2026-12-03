@@ -42,13 +42,38 @@ pub struct Link {
     markers: Arc<Mutex<Option<TokenMarkers>>>,
 }
 
-/// Which optional HP markers Owlbear tokens show. Neither shows a number.
-#[derive(Default, Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, Deserialize)]
+/// Which optional HP markers Owlbear tokens show. Neither shows a number. The projector
+/// moments (R113) are on unless the DM turns them off: `kill_moments` flashes a felled enemy's
+/// token and names who felled it on the turn bar, `victory` puts Victory on the turn bar when
+/// the last enemy falls, and `dying_pulse` makes a dying player's token beat.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, Deserialize)]
 pub struct TokenMarkers {
     #[serde(default)]
     pub bloodied: bool,
     #[serde(default)]
     pub hp_bars: bool,
+    #[serde(default = "on")]
+    pub kill_moments: bool,
+    #[serde(default = "on")]
+    pub victory: bool,
+    #[serde(default = "on")]
+    pub dying_pulse: bool,
+}
+
+fn on() -> bool {
+    true
+}
+
+impl Default for TokenMarkers {
+    fn default() -> Self {
+        Self {
+            bloodied: false,
+            hp_bars: false,
+            kill_moments: true,
+            victory: true,
+            dying_pulse: true,
+        }
+    }
 }
 
 #[derive(Default, Clone, serde::Serialize)]
