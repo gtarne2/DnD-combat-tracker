@@ -1677,6 +1677,47 @@ impl Fight {
         view
     }
 
+    /// R113: who dropped an enemy and with what, from the fight log's latest `Down` entry for
+    /// it and the damage just before. Only names players may see: a player or companion, or an
+    /// enemy that is revealed now. A spell or action name is kept unless it is the generic
+    /// "Damage" label. `None` when the log has no drop for it.
+    fn felled(&self, id: Uuid) -> Option<Value> {
+        let at = self
+            .log
+            .iter()
+            .rposition(|e| matches!(&e.event, LogEvent::Down { who, .. } if who.id == id))?;
+        let LogEvent::Down { by, .. } = &self.log[at].event else {
+            return None;
+        };
+        let by_id = by.as_ref().map(|b| b.id);
+        let what = self.log[..at].iter().rev().find_map(|e| match &e.event {
+            LogEvent::Damage { by, to, what, .. } if to.id == id => {
+                Some(what.clone().filter(|_| by.as_ref().map(|b| b.id) == by_id))
+            }
+            _ => None,
+        });
+        let what = what
+            .flatten()
+            .map(|w| w.trim().to_string())
+            .filter(|w| !w.is_empty() && !w.eq_ignore_ascii_case("damage"));
+        let name = by.as_ref().and_then(|b| {
+            if !b.enemy {
+                return Some(b.name.clone());
+            }
+            match self
+                .position
+                .rows
+                .iter()
+                .find(|r| r.id == b.id)
+                .map(|r| &r.actor)
+            {
+                Some(Participant::Enemy(enemy)) if enemy.revealed => Some(enemy.alias.clone()),
+                _ => None,
+            }
+        });
+        Some(json!({"by": name, "what": what}))
+    }
+
     /// Map-facing projection for the DM's virtual tabletop link (Owlbear Rodeo): row IDs,
     /// kinds, revealed names, the turn pointer, and for enemies whether they are down plus the
     /// monster template's key, name and size for token art, and whether it is bloodied. No HP
@@ -1703,6 +1744,12 @@ impl Fight {
                         // Markers on the token, for conditions applied during the fight.
                         "conditions": enemy.marker_conditions(),
                     });
+                    // R113: who felled a downed enemy, for the kill moment on the map.
+                    if enemy.hp == Some(0)
+                        && let Some(felled) = self.felled(row.id)
+                    {
+                        view["felled"] = felled;
+                    }
                     // R109: where a loaded prepared fight's token stood, for its first placement.
                     if let Some(spot) = self.position.spots.get(&row.id) {
                         view["spot"] = json!(spot);

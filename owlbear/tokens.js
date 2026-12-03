@@ -734,20 +734,30 @@ export async function applyPickedArt(table, rowId) {
   return true;
 }
 
-// One ring per state, concentric and 10% smaller each, centred on the token's grid footprint.
-function buildRing(token, ring, index, dpi) {
+/** The circle a token fills on the map: its centre and unscaled diameter in scene units, and
+ * the token's own scale. Rings and the kill flash (R113) are drawn on it. */
+export function tokenCircle(token, dpi) {
   const dpiScale = dpi / (token.grid?.dpi || dpi);
   const width = (token.image?.width || dpi) * dpiScale;
   const height = (token.image?.height || dpi) * dpiScale;
-  const diameter = Math.min(width, height);
   const offsetX = token.grid?.offset && token.image?.width ? (token.grid.offset.x / token.image.width) * width : width / 2;
   const offsetY = token.grid?.offset && token.image?.height ? (token.grid.offset.y / token.image.height) * height : height / 2;
-  const scale = Math.abs(token.scale?.x || 1) * (1 - index * 0.1);
+  return {
+    diameter: Math.min(width, height),
+    centre: { x: token.position.x - offsetX + width / 2, y: token.position.y - offsetY + height / 2 },
+    scale: Math.abs(token.scale?.x || 1),
+  };
+}
+
+// One ring per state, concentric and 10% smaller each, centred on the token's grid footprint.
+function buildRing(token, ring, index, dpi) {
+  const { diameter, centre, scale: size } = tokenCircle(token, dpi);
+  const scale = size * (1 - index * 0.1);
   return buildShape()
     .width(diameter)
     .height(diameter)
     .scale({ x: scale, y: scale })
-    .position({ x: token.position.x - offsetX + width / 2, y: token.position.y - offsetY + height / 2 })
+    .position(centre)
     .fillOpacity(0)
     .strokeColor(ring.colour)
     .strokeOpacity(1)

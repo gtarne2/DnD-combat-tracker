@@ -7,6 +7,8 @@ import { LINK, addTokens, linkOf, adoptPlayerTokens, applyPickedArt, linkToken, 
 import { autoMatch } from "./players.js";
 import { insideReports, listenForDraws, syncTemplates } from "./template-sync.js";
 import { TURN_BAR, TURN_BAR_POPOVER, barBox, loadPlace, loadShare, turnBar } from "./turn-order.js";
+import { KILL, KillWatch, MOMENTS, moment, momentSettings } from "./moments.js";
+import { flashTokens, startHeartbeats } from "./moment-effects.js";
 
 // Send inside reports when they change, and now and then in case the helper restarted.
 const RESEND_MS = 10000;
@@ -135,7 +137,10 @@ function placeTurnBar() {
   barPage.busy = barPage.busy.then(async () => {
     const metadata = await OBR.room.getMetadata();
     const settings = loadPlace();
-    if (!metadata?.[TURN_BAR]?.now || settings.place === "off") {
+    // R113: a moment keeps the bar's page open until its banner is done, even once the fight
+    // has ended or when the DM doesn't share the turn bar.
+    const banner = Date.now() < bannerUntil;
+    if ((!metadata?.[TURN_BAR]?.now && !banner) || settings.place === "off") {
       if (barPage.key) await OBR.popover.close(TURN_BAR_POPOVER);
       barPage.key = null;
       return;
@@ -161,12 +166,49 @@ function placeTurnBar() {
   return barPage.busy;
 }
 
+// R113: projector moments. The DM's page notices revealed enemies that just dropped (and the
+// last enemy falling) and shares one moment in room metadata; every screen's page flashes the
+// tokens on its own map and hands the line to its turn bar. The DM's heartbeat choice goes in
+// room metadata too, since every screen draws its own heartbeats.
+const killWatch = new KillWatch();
+let sharedPulse;
+async function shareKills() {
+  const kills = killWatch.update(state.table);
+  const settings = momentSettings(state.table);
+  if (settings.pulse !== sharedPulse) {
+    await OBR.room.setMetadata({ [MOMENTS]: { v: 1, pulse: settings.pulse } });
+    sharedPulse = settings.pulse;
+  }
+  const victory = killWatch.victory && settings.victory;
+  if (!victory && !(kills.length && settings.kills)) return;
+  const shared = moment(kills, state.onMap, state.table.room_id, victory);
+  // With kill moments off, a victory still names the last enemy but no token flashes.
+  if (!settings.kills) for (const kill of shared.kills) kill.item = null;
+  await OBR.room.setMetadata({ [KILL]: shared });
+}
+
+// The moment already in the room when this page opened is old news.
+let seenKill = null;
+let bannerUntil = 0;
+let lastMoment = null;
+function showKill(metadata) {
+  const shared = metadata?.[KILL];
+  if (!shared || shared.v !== 1 || !shared.id || shared.id === seenKill) return;
+  seenKill = shared.id;
+  bannerUntil = Date.now() + 5500;
+  // A page that opens for the moment asks for it once it is listening.
+  lastMoment = shared;
+  placeTurnBar().then(() => channel.postMessage({ type: "kill", moment: shared }));
+  flashTokens((shared.kills || []).map((k) => k.item)).catch(() => {});
+}
+
 async function refresh() {
   if (client && client.connected && client.paired) {
     try {
       state.table = await client.table();
       state.error = null;
       await syncMap();
+      await shareKills().catch(() => {});
       await followDashboard();
     } catch (error) {
       state.error = error.message;
@@ -198,6 +240,7 @@ channel.onmessage = async (event) => {
   const msg = event.data || {};
   if (msg.type === "get") publish();
   if (msg.type === "turn-bar-alive") barPage.aliveAt = Date.now();
+  if (msg.type === "turn-bar-ready" && lastMoment && Date.now() < bannerUntil - 1500) channel.postMessage({ type: "kill", moment: lastMoment });
   if (msg.type === "turn-bar-settings") {
     await shareTurnBar().catch(() => {});
     await placeTurnBar();
@@ -320,6 +363,7 @@ function createMenus() {
 OBR.onReady(async () => {
   state.role = await OBR.player.getRole();
   createRulesMenu();
+  startHeartbeats().catch(() => {});
   if (state.role === "GM") {
     client = new BridgeClient({ onChange: () => refresh() });
     createMenus();
@@ -330,7 +374,11 @@ OBR.onReady(async () => {
     listenForDraws();
   }
   publish();
-  OBR.room.onMetadataChange(() => placeTurnBar());
+  seenKill = (await OBR.room.getMetadata().catch(() => ({})))?.[KILL]?.id || null;
+  OBR.room.onMetadataChange((metadata) => {
+    showKill(metadata);
+    placeTurnBar();
+  });
   setInterval(placeTurnBar, 3000);
   placeTurnBar();
   let selection = "";

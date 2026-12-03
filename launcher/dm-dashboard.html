@@ -61,6 +61,13 @@
       <p class="dm-waiting-hint">Off by default, so HP stays secret. Neither shows numbers. Owlbear follows these while it is linked.</p>
     </fieldset>
     <fieldset class="dm-settings-group">
+      <legend>Moments on the map</legend>
+      <label><input type="checkbox" data-dm-setting="tokenKills"> Kill moments: a felled enemy's token flashes and the turn bar says who felled it</label>
+      <label><input type="checkbox" data-dm-setting="tokenVictory"> Victory on the turn bar when the last enemy falls</label>
+      <label><input type="checkbox" data-dm-setting="tokenDying"> Heartbeat on a dying player's token until they are stable, healed or dead</label>
+      <p class="dm-waiting-hint">On by default. Each lasts a few seconds and never waits for a click; hidden enemies never get one. They show on every screen with the Owlbear extension, the projector included.</p>
+    </fieldset>
+    <fieldset class="dm-settings-group">
       <legend>Monsters</legend>
       <label><input type="checkbox" data-dm-setting="rollHp"> Roll monster HP from hit dice</label>
       <p class="dm-waiting-hint">Each monster you add gets its own HP, such as 2d8 + 2 for a wolf. When off, monsters use the printed average. Monsters without hit dice always use it.</p>
@@ -111,6 +118,10 @@
         <button data-edit="next" class="dm-primary dm-next" title="Next Turn (N)" aria-keyshortcuts="N"><svg class="icon" aria-hidden="true"><use href="#gi-next-button"/></svg><span>Next Turn</span></button>
         <button data-edit="start" class="dm-secondary"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg><span>Start / resume encounter</span></button>
         <button data-edit="end" class="dm-danger"><span class="icon ri" data-icon="end-encounter" aria-hidden="true"></span><span>End encounter</span></button>
+      </div>
+      <div id="dm-victory" class="dm-start-check dm-victory" role="status" hidden>
+        <p><strong>Victory!</strong> Every enemy is down.</p>
+        <div class="dm-controls"><button type="button" id="dm-victory-end" data-edit="end" class="dm-primary">End encounter and show the recap</button></div>
       </div>
       <div id="dm-start-check" class="dm-start-check" role="alert" hidden>
         <p id="dm-start-check-text"></p>

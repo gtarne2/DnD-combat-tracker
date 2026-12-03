@@ -829,6 +829,9 @@ function setupDmInitiative(request, refresh) {
       add_lair:true,
       load:!board.running && board.saves.length, new:!board.running};
     for (const b of panel.querySelectorAll("[data-edit]")) b.disabled = busy || !allowed[b.dataset.edit];
+    // R113: once the last enemy falls, one click ends the fight, which opens the recap (R101).
+    const enemies = board.rows.filter(r => r.enemy);
+    el("dm-victory").hidden = !(board.running && enemies.length && enemies.every(r => r.enemy.hp === 0));
     // The turn buttons are set first, so a fault drawing the monster actions can't leave
     // Start or Next Turn stuck disabled (playtest 5).
     try { renderActions(room, row, busy); }
