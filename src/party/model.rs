@@ -476,10 +476,8 @@ impl Room {
                     &players,
                 )?);
                 self.stale_windows(
-                    matches!(
-                        cmd.edit,
-                        Edit::End | Edit::Load { .. } | Edit::New | Edit::Import { .. }
-                    ),
+                    matches!(cmd.edit, Edit::End | Edit::New | Edit::Import { .. })
+                        || (matches!(cmd.edit, Edit::Load { .. }) && !self.fight.running()),
                     matches!(cmd.edit, Edit::Next | Edit::EndTurn { .. } | Edit::Start),
                     None,
                     &mut change,

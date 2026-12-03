@@ -171,7 +171,8 @@
             <button data-edit="load"><svg class="icon" aria-hidden="true"><use href="#gi-load"/></svg><span>Load roster</span></button><button data-edit="new">New encounter</button></div>
         </div>
         <div class="dm-tool dm-prepared-tool"><span class="dm-tool-title"><svg class="icon" aria-hidden="true"><use href="#gi-crossed-swords"/></svg>Prepared fights</span>
-          <p class="dm-muted">Build fights before the session: in Add monster, choose a prepared fight under Add to. Loading one keeps the players already in the order.</p>
+          <p class="dm-muted">Build a fight in this encounter (the difficulty shows as you add enemies), set their HP and conditions and put their tokens on the Owlbear map, then save it. Players aren't saved. Loading it between fights replaces the enemies and keeps the players; during a fight it adds them.</p>
+          <form id="dm-prepare-save" class="dm-prepare-save"><label>Fight name <input name="name" maxlength="120" required></label><button><svg class="icon" aria-hidden="true"><use href="#gi-save"/></svg><span>Save this fight's enemies</span></button></form>
           <ul id="dm-prepared" class="dm-prepared"></ul>
           <button type="button" id="dm-prepare-new">Prepare a fight…</button>
         </div>
