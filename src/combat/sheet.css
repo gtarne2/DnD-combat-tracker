@@ -361,7 +361,7 @@ body:is(.has-companions, .show-empty-roster) #open-companion-sidebar { display: 
 #spell-filter-form > label, #cast-targets label, #ongoing-spell-targets label { display: block; margin-top: 4px; }
 #cast-save-targets { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 8px; }
 #cast-save-field > label { display: block; }
-#cast-save-field input[name=saveDamage] { width: 140px; margin-left: 6px; }
+#cast-save-field input[name=saveDamage], #cast-save-field input[name=saveExtra] { width: 140px; margin-left: 6px; }
 #cast-target-field { max-height: 24vh; overflow: auto; border: 1px solid var(--line); }
 #cast-map-field { border: 1px solid var(--line); }
 #cast-map-field .cast-map-options { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; }

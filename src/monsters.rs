@@ -97,6 +97,10 @@ pub struct StatBlock {
     pub bonus_actions: Vec<Action>,
     pub reactions: Vec<Action>,
     pub legendary_actions: Vec<Action>,
+    /// R111: what the creature's lair does on initiative count 20 (losing ties). Empty for
+    /// most monsters, and absent from packs written before R111.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lair_actions: Vec<Action>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub details: Option<StatDetails>,
 }
@@ -124,6 +128,10 @@ pub struct StatDetails {
     pub gear: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub legendary_preamble: Option<String>,
+    /// R111: the lair's printed lead-in, such as "the dragon can't use the same effect two
+    /// rounds in a row".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lair_preamble: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sections: Vec<RuleSection>,
 }
@@ -391,6 +399,7 @@ impl Monster {
             &self.stats.bonus_actions,
             &self.stats.reactions,
             &self.stats.legendary_actions,
+            &self.stats.lair_actions,
         ];
         if schema == LEGACY_SCHEMA
             && (self.source_locator.is_some()
@@ -436,6 +445,7 @@ impl Monster {
         }
         if lists[..4]
             .iter()
+            .chain(&lists[5..])
             .flat_map(|list| list.iter())
             .any(|action| {
                 action

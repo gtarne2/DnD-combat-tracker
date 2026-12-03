@@ -14,6 +14,8 @@ pub struct SpellOptions {
     pub save: Option<SpellSave>,
     /// The first damage type the description names, such as "fire".
     pub damage_type: Option<&'static str>,
+    /// R112: the second part of a two-type damage roll, such as Ice Storm's ("4d6", "cold").
+    pub extra_damage: Option<(String, &'static str)>,
     /// Template fill colour as `#rrggbb`, from the mechanics overlay.
     pub colour: Option<String>,
     /// Map template look, such as "fire" or "mist", from the mechanics overlay or the damage
@@ -91,6 +93,40 @@ pub fn damage_type(description: &str) -> Option<&'static str> {
             .then(|| DAMAGE_TYPES.iter().find(|t| **t == w[0]).copied())
             .flatten()
     })
+}
+
+/// R112: a damage roll that names two types in one sentence, such as Ice Storm's "2d8
+/// bludgeoning damage and 4d6 cold damage" or Flame Strike's fire and radiant. A choice between
+/// types ("3d8 radiant damage ... or 3d8 necrotic damage") is not two parts.
+pub fn damage_parts(description: &str) -> Option<[(String, &'static str); 2]> {
+    let lower = description.to_ascii_lowercase();
+    for sentence in lower.split(['.', '!', '?', ';']) {
+        let words = super::words(sentence);
+        let mut parts: Vec<(usize, String, &'static str)> = Vec::new();
+        for (index, window) in words.windows(3).enumerate() {
+            let dice = window[0].split_once('d').is_some_and(|(count, sides)| {
+                !count.is_empty()
+                    && !sides.is_empty()
+                    && count.bytes().all(|ch| ch.is_ascii_digit())
+                    && sides.bytes().all(|ch| ch.is_ascii_digit())
+            });
+            if !dice || window[2] != "damage" {
+                continue;
+            }
+            if let Some(kind) = DAMAGE_TYPES.iter().find(|t| **t == window[1]) {
+                parts.push((index, window[0].to_owned(), kind));
+            }
+        }
+        if let [(first, a, a_type), (second, b, b_type)] = parts.as_slice()
+            && a_type != b_type
+        {
+            let between = &words[first + 3..*second];
+            if between.iter().any(|w| matches!(*w, "and" | "plus")) && !between.contains(&"or") {
+                return Some([(a.clone(), a_type), (b.clone(), b_type)]);
+            }
+        }
+    }
+    None
 }
 
 /// A spell's area of effect in feet, for drawing a template on a virtual tabletop.
@@ -356,6 +392,7 @@ impl SpellOptions {
             area: area(range, &plain),
             save: spell_save(&plain),
             damage_type: damage_type(&plain),
+            extra_damage: damage_parts(&plain).map(|[_, second]| second),
             colour: None,
             look: None,
             overlay: false,

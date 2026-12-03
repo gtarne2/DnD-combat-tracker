@@ -40,7 +40,7 @@ window.partyAvatar = (() => {
 // dmSettings.get(name) and listen for "dm-settings-change".
 const dmSettings = (() => {
   const KEY = "aurora-dm-settings-v1";
-  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true, autoRoll: false, rollHp: false, tokenBloodied: false, tokenHpBars: false};
+  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true, autoRoll: false, rollHp: false, tokenBloodied: false, tokenHpBars: false, tokenKills: true, tokenVictory: true, tokenDying: true};
   const values = {...DEFAULTS};
   try { Object.assign(values, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
   const dialog = document.getElementById("dm-settings");
@@ -392,10 +392,12 @@ function dmCharacterSections(vitals, details, {folded = false, withVitals = true
   }
   // R98: HP on tokens lives in Settings; the helper passes it to the extension. Sent again
   // whenever the helper's copy differs, such as after a helper restart.
-  const markers = () => ({bloodied: dmSettings.get("tokenBloodied"), hp_bars: dmSettings.get("tokenHpBars")});
+  // R113: the projector moments ride along with the markers.
+  const markers = () => ({bloodied: dmSettings.get("tokenBloodied"), hp_bars: dmSettings.get("tokenHpBars"),
+    kill_moments: dmSettings.get("tokenKills"), victory: dmSettings.get("tokenVictory"), dying_pulse: dmSettings.get("tokenDying")});
   async function syncMarkers(link) {
     const want = markers();
-    if (link.markers && link.markers.bloodied === want.bloodied && link.markers.hp_bars === want.hp_bars) return;
+    if (link.markers && Object.keys(want).every(key => link.markers[key] === want[key])) return;
     try { await call("owlbear_markers", want); } catch {}
   }
   document.addEventListener("dm-settings-change", () => { if (!stopped) call("owlbear_markers", markers()).catch(() => {}); });

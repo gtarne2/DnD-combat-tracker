@@ -59,6 +59,9 @@ pub(super) fn preview(
             slots: Vec::new(),
         });
     }
+    if let Some(two) = two_parts(&text, spell_level) {
+        return Some(two);
+    }
     let (base, upcast) = text.split_once("at higher levels")?;
     let (increase, floor) = upcast.split_once(" for each slot level above ")?;
     if ordinal(floor.split_whitespace().next()?.trim_end_matches('.'))? != spell_level {
@@ -113,6 +116,48 @@ pub(super) fn preview(
         });
     }
     None
+}
+
+/// R112: a roll with two damage types, such as "2d8 bludgeoning + 4d6 cold" for Ice Storm.
+/// Upcasting adds dice to the part the "At Higher Levels" text names first.
+fn two_parts(text: &str, spell_level: u8) -> Option<SpellPreview> {
+    let base_text = text.split("at higher levels").next()?;
+    let [(a, a_type), (b, b_type)] = super::spell_options::damage_parts(base_text)?;
+    let (a, b) = (Dice::parse(&a)?, Dice::parse(&b)?);
+    let render = |a: Dice, b: Dice| format!("{} {a_type} + {} {b_type}", a.display(), b.display());
+    let upcast = || {
+        let (_, upcast) = text.split_once("at higher levels")?;
+        let (increase, floor) = upcast.split_once(" for each slot level above ")?;
+        if ordinal(floor.split_whitespace().next()?.trim_end_matches('.'))? != spell_level {
+            return None;
+        }
+        let (named, delta) = increase.rsplit_once("increases by ")?;
+        let delta = Dice::parse(delta.trim())?;
+        let first_named = |kind: &str| named.find(kind).unwrap_or(usize::MAX);
+        let grow_a = if first_named(a_type) == first_named(b_type) {
+            delta.sides == a.sides
+        } else {
+            first_named(a_type) < first_named(b_type)
+        };
+        let grown = if grow_a { a } else { b };
+        if grown.sides != delta.sides {
+            return None;
+        }
+        at_slots(spell_level, "Damage", |extra| {
+            let count = grown.count.checked_add(delta.count.checked_mul(extra)?)?;
+            let grown = Dice { count, ..grown };
+            Some(if grow_a {
+                render(grown, b)
+            } else {
+                render(a, grown)
+            })
+        })
+    };
+    Some(upcast().unwrap_or_else(|| SpellPreview {
+        label: "Damage",
+        roll: render(a, b),
+        slots: Vec::new(),
+    }))
 }
 
 fn at_slots(
@@ -316,4 +361,27 @@ fn positive(word: &str) -> Option<u16> {
         word => word.parse().ok()?,
     };
     (number > 0).then_some(number)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::preview;
+
+    #[test]
+    fn two_damage_types_preview_both_parts_and_upcast_the_named_one() {
+        let ice = "A hail of rock-hard ice pounds to the ground in a 20-foot-radius, 40-foot-high cylinder centered on a point within range. Each creature in the cylinder must make a Dexterity saving throw. A creature takes 2d8 bludgeoning damage and 4d6 cold damage on a failed save, or half as much damage on a successful one. At Higher Levels. When you cast this spell using a spell slot of 5th level or higher, the bludgeoning damage increases by 1d8 for each slot level above 4th.";
+        let shown = preview(ice, Some(4), Some(9), None).unwrap();
+        assert_eq!(shown.roll, "2d8 bludgeoning + 4d6 cold");
+        assert_eq!(shown.slots[4], "Damage: 3d8 bludgeoning + 4d6 cold");
+        let flame = "A vertical column of divine fire roars down from the heavens in a location you specify. Each creature in a 10-foot-radius, 40-foot-high cylinder centered on a point within range must make a Dexterity saving throw. A creature takes 4d6 fire damage and 4d6 radiant damage on a failed save, or half as much damage on a successful one. At Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the fire damage or the radiant damage (your choice) increases by 1d6 for each slot level above 5th.";
+        let shown = preview(flame, Some(5), Some(9), None).unwrap();
+        assert_eq!(shown.roll, "4d6 fire + 4d6 radiant");
+        assert_eq!(shown.slots[6], "Damage: 6d6 fire + 4d6 radiant");
+        // A choice between types stays one roll.
+        let guardians = "On a failed save, the creature takes 3d8 radiant damage (if you are good or neutral) or 3d8 necrotic damage (if you are evil). At Higher Levels. When you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d8 for each slot level above 3rd.";
+        assert!(
+            preview(guardians, Some(3), Some(9), None)
+                .is_none_or(|shown| !shown.roll.contains('+'))
+        );
+    }
 }

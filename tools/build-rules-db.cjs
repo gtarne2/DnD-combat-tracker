@@ -92,6 +92,10 @@ function saveMechanics(text, level) {
   if (!save || !damage) return null;
   const mech = {save: save[1].toLowerCase(), dice: damage[1] + (damage[2] ? "+" + damage[2] : ""), type: damage[3].toLowerCase(),
     on_success: /half as much damage|half damage on a success|success:\s*half/i.test(text) ? "half" : "none"};
+  // R112: "2d8 bludgeoning damage and 4d6 cold damage" (Ice Storm) is two parts with their own types.
+  const tail = text.slice(damage.index + damage[0].length);
+  const second = new RegExp(`^\\s+(?:and|plus)\\s+(\\d+d\\d+)\\s+(${DAMAGE.join("|")}) damage`, "i").exec(tail);
+  if (second && second[2].toLowerCase() !== mech.type) mech.extra = {dice: second[1], type: second[2].toLowerCase()};
   if (/\b(ranged|melee) spell attack\b|make a spell attack|\bspell attack roll\b/i.test(text)) mech.attack = true;
   const up = /increases by (\d+)d(\d+) for each (?:spell )?slot level above/i.exec(text);
   const sides = Number(damage[1].split("d")[1]);

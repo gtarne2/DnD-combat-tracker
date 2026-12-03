@@ -195,13 +195,18 @@ function setupDmTable({change, shownName, status}) {
     prompts.push({id: crypto.randomUUID(), template, row: row.id, verb});
   }
   const caster = t => room.combat.rows.find(r => r.damage_recipient === t.member_id)?.name || "its caster";
-  const describe = t => t.damage + (t.damage_type ? " " + t.damage_type : "")
+  const describe = t => t.damage + (t.damage_type ? " " + t.damage_type : "") + (t.extra_damage ? " + " + t.extra_damage + " " + t.extra_damage_type : "")
     + (t.save ? " · " + t.save.ability.charAt(0).toUpperCase() + t.save.ability.slice(1) + " save DC " + t.save.dc + (t.save.on_success === "half" ? ", half on success" : "") : "");
   async function queue(template, targets) {
     const amount = roll(template.damage);
     if (amount === null) { status.textContent = "Couldn't read the damage dice " + template.damage + "."; return false; }
-    const ok = await change({kind: "queue_zone", id: crypto.randomUUID(), template: template.id, targets, amount});
-    if (ok) status.textContent = "Queued " + amount + " " + (template.damage_type || "") + " damage from " + template.spell + " (rolled " + template.damage + "). Resolve it under Area spells.";
+    // R112: a second damage type is rolled as its own part.
+    const extra = template.extra_damage ? roll(template.extra_damage) : null;
+    const edit = {kind: "queue_zone", id: crypto.randomUUID(), template: template.id, targets, amount};
+    if (extra !== null) edit.extra_amount = extra;
+    const ok = await change(edit);
+    if (ok) status.textContent = "Queued " + amount + " " + (template.damage_type || "") + (extra !== null ? " + " + extra + " " + template.extra_damage_type : "")
+      + " damage from " + template.spell + " (rolled " + describe(template).split(" · ")[0] + "). Resolve it under Area spells.";
     return ok;
   }
   const picks = new Map();

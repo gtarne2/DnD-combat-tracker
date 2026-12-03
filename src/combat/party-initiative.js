@@ -396,8 +396,13 @@ const partyInitiative = (() => {
       const card = document.createElement("form");
       card.className = "focus-form party-card party-call party-save";
       const save = call.save;
-      const half = save.on_success === "half" ? Math.floor(call.amount / 2) : 0;
-      const type = call.damage_type ? " " + call.damage_type : "";
+      // R112: a second damage type is its own part; a success halves each part.
+      const extra = call.extra;
+      const halfOf = n => save.on_success === "half" ? Math.floor(n / 2) : 0;
+      const full = call.amount + (extra ? extra.amount : 0);
+      const half = halfOf(call.amount) + (extra ? halfOf(extra.amount) : 0);
+      const type = extra ? "" : call.damage_type ? " " + call.damage_type : "";
+      const parts = (a, b) => extra ? a + " " + (call.damage_type || "") + " + " + b + " " + extra.damage_type + " (" + (a + b) + ")" : String(a);
       const heading = document.createElement("strong");
       heading.textContent = (call.source ? call.source + ": " : "") + call.spell + ". " + saveTitle(save.ability) + " save, DC " + save.dc + ".";
       card.append(heading);
@@ -406,7 +411,8 @@ const partyInitiative = (() => {
         return card;
       }
       const stakes = document.createElement("small");
-      stakes.textContent = "Fail: " + call.amount + type + " damage · Success: " + (half ? half + type + " damage" : "no damage");
+      stakes.textContent = "Fail: " + parts(call.amount, extra?.amount) + type + " damage · Success: "
+        + (half ? parts(halfOf(call.amount), extra && halfOf(extra.amount)) + type + " damage" : "no damage");
       const draft = saveDrafts.get(call.id) || {};
       let bonus = null;
       try { bonus = statEffects.shared(previewEncounter.current(), SAVE_KEYS[save.ability]); } catch {}
@@ -419,7 +425,7 @@ const partyInitiative = (() => {
       const send = async outcome => {
         if (saveBusy) return;
         const typed = other.value.trim();
-        const amount = typed === "" ? (outcome === "failed" ? call.amount : half) : Math.max(0, Math.min(100000, Math.floor(Number(typed)) || 0));
+        const amount = typed === "" ? (outcome === "failed" ? full : half) : Math.max(0, Math.min(100000, Math.floor(Number(typed)) || 0));
         saveBusy = true;
         savesKey = null;
         ownSaves = [...ownSaves.filter(id => id !== call.id), call.id].slice(-50);
@@ -722,7 +728,8 @@ const partyInitiative = (() => {
     rule.className = "party-template-rule";
     const save = template.save ? " · " + ABILITY[template.save.ability] + " save DC " + template.save.dc
       + (template.save.on_success === "half" ? ", half" : ", none") + " on a success" : "";
-    rule.textContent = template.damage + " " + (template.damage_type || "") + save;
+    rule.textContent = template.damage + " " + (template.damage_type || "")
+      + (template.extra_damage ? " + " + template.extra_damage + " " + template.extra_damage_type : "") + save;
     return rule;
   }
   // The damage line, the send button and the outcome of the latest application.
@@ -734,24 +741,45 @@ const partyInitiative = (() => {
     // The damage box starts empty unless the player asked the sheet to roll for them. It keeps
     // its number after sending; a zone spell clears it once the DM applies the last send.
     const auto = sheetSettings.get("autoRollArea");
+    // R112: a second damage type has its own box, rolled with the first.
+    const two = Boolean(template.extra_damage);
     if (pick.rolled === undefined) pick.rolled = auto ? rollDice(template.damage) : null;
+    if (two && pick.extra === undefined) pick.extra = auto ? rollDice(template.extra_damage) : null;
     if (latest?.results && pick.resetFor !== latest.id) {
-      if (pick.resetFor !== undefined || pick.sentRoll !== undefined) pick.rolled = auto ? rollDice(template.damage) : null;
+      if (pick.resetFor !== undefined || pick.sentRoll !== undefined) {
+        pick.rolled = auto ? rollDice(template.damage) : null;
+        if (two) pick.extra = auto ? rollDice(template.extra_damage) : null;
+      }
       pick.resetFor = latest.id;
       pick.sentRoll = undefined;
     }
     const line = document.createElement("p");
     line.className = "party-template-damage";
-    const amount = Object.assign(document.createElement("input"), {type:"number", min:0, max:100000, value:pick.rolled ?? "", placeholder:"Total"});
-    amount.setAttribute("aria-label", template.spell + " damage");
+    const amount = Object.assign(document.createElement("input"), {type:"number", min:0, max:100000, value:pick.rolled ?? "",
+      placeholder: two ? template.damage_type || "First" : "Total"});
+    amount.setAttribute("aria-label", template.spell + (two && template.damage_type ? " " + template.damage_type : "") + " damage");
     amount.oninput = () => {
       pick.rolled = amount.value === "" ? null : amount.valueAsNumber;
       send.disabled = blocked();
     };
+    line.append(amount);
+    if (two) {
+      const second = Object.assign(document.createElement("input"), {type:"number", min:0, max:100000, value:pick.extra ?? "", placeholder:template.extra_damage_type});
+      second.setAttribute("aria-label", template.spell + " " + template.extra_damage_type + " damage");
+      second.oninput = () => {
+        pick.extra = second.value === "" ? null : second.valueAsNumber;
+        send.disabled = blocked();
+      };
+      line.append(" + ", second);
+    }
     const reroll = Object.assign(document.createElement("button"), {type:"button", className:"quiet-button",
-      textContent: pick.rolled == null ? "Roll" : "Reroll", title:"Roll " + template.damage});
-    reroll.onclick = () => { pick.rolled = rollDice(template.damage); renderTemplates(); };
-    line.append(amount, reroll);
+      textContent: pick.rolled == null ? "Roll" : "Reroll", title:"Roll " + template.damage + (two ? " and " + template.extra_damage : "")});
+    reroll.onclick = () => {
+      pick.rolled = rollDice(template.damage);
+      if (two) pick.extra = rollDice(template.extra_damage);
+      renderTemplates();
+    };
+    line.append(reroll);
     const names = new Map(rows.map(row => [row.id, rowName(row)]));
     if (latest) {
       const outcome = document.createElement("p");
@@ -759,20 +787,22 @@ const partyInitiative = (() => {
       outcome.dataset.state = latest.results ? "applied" : "waiting";
       outcome.textContent = latest.results
         ? "DM applied: " + (latest.results.map(r => (names.get(r.row) || "a hidden creature") + " " + r.amount).join(", ") || "no damage")
-        : "Sent " + latest.amount + ". Waiting for the DM.";
+        : "Sent " + latest.amount + (latest.extra ? " + " + latest.extra.amount : "") + ". Waiting for the DM.";
       nodes.push(outcome);
     }
     // Instant spells are sent once. Zone spells can be sent again on later turns.
     const repeat = template.lasts === "concentration";
     const pending = latest && !latest.results;
-    const blocked = () => !chosen.length || pending || (latest && !repeat) || !Number.isInteger(pick.rolled);
+    const blocked = () => !chosen.length || pending || (latest && !repeat) || !Number.isInteger(pick.rolled) || (two && !Number.isInteger(pick.extra));
     send = Object.assign(document.createElement("button"), {type:"button",
       className:"party-template-send", textContent: latest && repeat ? "Send again" : "Send to DM", disabled: blocked()});
     send.title = "Send the damage and targets to the DM, who rolls saves and applies it";
     send.onclick = async () => {
       send.disabled = true;
       try {
-        await templateEdit({kind:"send_area", request:{id:crypto.randomUUID(), template:template.id, amount:pick.rolled, targets:chosen}});
+        const request = {id:crypto.randomUUID(), template:template.id, amount:pick.rolled, targets:chosen};
+        if (two) request.extra_amount = pick.extra;
+        await templateEdit({kind:"send_area", request});
         pick.edited = true;
         pick.sentRoll = pick.rolled;
       } catch (error) { send.disabled = false; send.title = error.message; }
@@ -784,7 +814,7 @@ const partyInitiative = (() => {
   const templates = {
     available: () => Boolean(board()?.joined),
     // Rows a cone or line can point at. Hidden enemies are left out.
-    targets: () => (board()?.rows || []).filter(row => row.key !== "owner" && row.score !== null).map(row => ({id:row.id, name:row.name})),
+    targets: () => (board()?.rows || []).filter(row => row.key !== "owner" && row.score !== null && !row.lair_turn).map(row => ({id:row.id, name:row.name})),
     place: template => templateEdit({kind:"place_template", template}),
     // A save spell aimed from the cast dialog without a template (R76).
     sendSpell: request => templateEdit({kind:"send_spell", request}),

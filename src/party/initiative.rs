@@ -52,6 +52,94 @@ impl Enemy {
     }
 }
 
+/// The initiative count a lair acts on. It loses ties, so it goes after every 20.
+pub const LAIR_SCORE: i32 = 20;
+const MAX_LAIR_USES: usize = 8;
+
+/// R111: a lair's turn in the order. The DM picks what it does each round; the actions come
+/// from the owner's stat block when the lair was added, so the card still works after the
+/// owner's row changes.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lair {
+    /// The DM's name for it, such as "Adult Red Dragon's lair". Players see "Lair".
+    pub name: String,
+    /// The enemy whose lair it is. The lair's turn is skipped while that enemy is down, and
+    /// the lair goes when it leaves. Players see "DM turn" while that enemy is hidden.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preamble: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<crate::monsters::Action>,
+    /// What the DM picked in recent rounds, newest last, so the card can say what it did last
+    /// round (most lairs can't repeat an effect two rounds in a row).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub used: Vec<LairUse>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LairUse {
+    pub round: u32,
+    pub action: String,
+}
+
+impl Lair {
+    fn from_template(template: &Snapshot, owner: Option<Uuid>) -> Self {
+        let stats = &template.monster.stats;
+        Lair {
+            name: lair_label(&template.monster.name),
+            owner,
+            preamble: stats.details.as_ref().and_then(|d| d.lair_preamble.clone()),
+            actions: stats.lair_actions.clone(),
+            used: vec![],
+        }
+    }
+    /// What the lair did in this round, if the DM picked something.
+    fn this_round(&self, round: u32) -> Option<&str> {
+        self.used
+            .iter()
+            .rev()
+            .find(|u| u.round == round)
+            .map(|u| u.action.as_str())
+    }
+    fn valid(&self) -> bool {
+        label(&self.name)
+            && self.preamble.as_ref().is_none_or(|p| p.len() <= 8000)
+            && self.actions.len() <= 40
+            && self
+                .actions
+                .iter()
+                .all(|a| label(&a.name) && a.text.len() <= 16000)
+            && self.used.len() <= MAX_LAIR_USES
+            && self.used.iter().all(|u| label(&u.action))
+    }
+}
+
+fn lair_label(owner: &str) -> String {
+    let name = format!("{owner}'s lair");
+    if label(&name) { name } else { "Lair".into() }
+}
+
+fn lair_row(lair: Lair) -> Row {
+    Row {
+        id: Uuid::new_v4(),
+        score: LAIR_SCORE,
+        actor: Participant::Lair(lair),
+        actions: Actions::default(),
+    }
+}
+
+fn is_lair(row: &Row) -> bool {
+    matches!(row.actor, Participant::Lair(_))
+}
+
+/// Highest score first; a lair loses ties, so it acts after everyone else on 20.
+fn turn_order(a: &Row, b: &Row) -> std::cmp::Ordering {
+    b.score.cmp(&a.score).then(is_lair(a).cmp(&is_lair(b)))
+}
+
 /// A condition on an enemy that ends after a number of turn starts or ends, like the
 /// player sheet's turn-start and turn-end effects.
 #[derive(Clone, Serialize, Deserialize)]
@@ -116,6 +204,12 @@ pub struct AreaTemplate {
     pub damage: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_type: Option<String>,
+    /// R112: a second damage roll with its own type, such as Ice Storm's "4d6" cold after its
+    /// "2d8" bludgeoning. Both or neither, and only beside `damage`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_damage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_damage_type: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save: Option<AreaSave>,
     /// Fill colour as `#rrggbb`, from the sheet's mechanics overlay. The outline keeps the
@@ -170,6 +264,28 @@ pub struct AreaRequest {
     /// Damage rolled on the caster's sheet, before saves and defenses.
     pub amount: u32,
     pub targets: Vec<Uuid>,
+    /// R112: the template's second damage roll, rolled on the sheet like `amount`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra_amount: Option<u32>,
+}
+
+/// R112: the second part of a two-type damage roll, such as Flame Strike's radiant beside its
+/// fire. Saves halve and damage defenses apply to each part separately.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DamagePart {
+    pub amount: u32,
+    pub damage_type: String,
+}
+
+fn damage_kind(kind: &str) -> bool {
+    !kind.is_empty() && kind.len() <= 20 && kind.chars().all(|c| c.is_ascii_lowercase())
+}
+
+fn valid_part(part: Option<&DamagePart>, first: Option<&str>) -> bool {
+    part.is_none_or(|part| {
+        part.amount <= 100_000 && damage_kind(&part.damage_type) && first.is_some()
+    })
 }
 
 /// A caster's request to resolve a save spell without a map template: the sheet names the
@@ -184,6 +300,9 @@ pub struct SpellRequest {
     pub targets: Vec<Uuid>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_type: Option<String>,
+    /// R112: a second damage type, rolled separately.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra: Option<DamagePart>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save: Option<AreaSave>,
 }
@@ -201,6 +320,9 @@ pub struct DamageRequest {
     pub targets: Vec<Uuid>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_type: Option<String>,
+    /// R112: a second damage type, rolled separately.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra: Option<DamagePart>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save: Option<AreaSave>,
     /// The row the fight log credits, usually the creature whose turn it is.
@@ -230,6 +352,9 @@ pub(super) struct QueuedArea {
     request: AreaRequest,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     damage_type: Option<String>,
+    /// R112: a second damage roll with its own type. `request.amount` is the first part.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    extra: Option<DamagePart>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     save: Option<AreaSave>,
     round: u32,
@@ -317,9 +442,20 @@ fn valid_template(template: &AreaTemplate) -> bool {
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || " +-".contains(c))
         })
-        && template.damage_type.as_deref().is_none_or(|kind| {
-            !kind.is_empty() && kind.len() <= 20 && kind.chars().all(|c| c.is_ascii_lowercase())
+        && template.damage_type.as_deref().is_none_or(damage_kind)
+        && template.extra_damage.is_some() == template.extra_damage_type.is_some()
+        && template.extra_damage.as_deref().is_none_or(|dice| {
+            template.damage.is_some()
+                && !dice.is_empty()
+                && dice.len() <= 40
+                && dice
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || " +-".contains(c))
         })
+        && template
+            .extra_damage_type
+            .as_deref()
+            .is_none_or(damage_kind)
         && template.look.as_deref().is_none_or(|look| {
             !look.is_empty() && look.len() <= 20 && look.chars().all(|c| c.is_ascii_lowercase())
         })
@@ -389,6 +525,9 @@ pub enum Edit {
         template: Uuid,
         targets: Vec<Uuid>,
         amount: u32,
+        /// R112: the template's second damage roll.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        extra_amount: Option<u32>,
     },
     /// The DM asks players whether they react to a creature (R82).
     CallReaction {
@@ -444,6 +583,9 @@ pub enum Edit {
         /// Roll each monster's HP from its hit dice instead of using the average (R102).
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         roll_hp: bool,
+        /// R111: the monster is in its lair, so the group gets a lair turn on 20.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        lair: bool,
     },
     Duplicate {
         id: Uuid,
@@ -461,6 +603,18 @@ pub enum Edit {
     MonsterAction {
         id: Uuid,
         action: ActionEdit,
+    },
+    /// R111: the DM adds a lair turn on 20 for an enemy already in the order, with its stat
+    /// block's lair actions, or a blank one without an owner.
+    AddLair {
+        #[serde(default)]
+        owner: Option<Uuid>,
+    },
+    /// R111: the DM records what a lair does this round: one of its actions or a short note.
+    /// Empty clears this round's pick.
+    LairAction {
+        id: Uuid,
+        action: String,
     },
     FinalizeDamage {
         action_id: Uuid,
@@ -532,6 +686,8 @@ pub enum Edit {
         alias: Option<String>,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         roll_hp: bool,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        lair: bool,
     },
     /// The DM deletes a saved roster or prepared fight.
     Forget {
@@ -597,6 +753,8 @@ enum PortableActor {
         local_id: u32,
         name: String,
     },
+    /// R111: a lair turn. Its owner is an enemy row ID in the same file.
+    Lair { lair: Lair },
 }
 
 /// Enemy rows for a group of one monster, as the DM adds them from the library.
@@ -683,15 +841,25 @@ fn monster_rows(
 
 /// An enemy at 0 HP. Its turn is skipped (R102). Players and companions at 0 HP keep their
 /// turns, for death saves.
-fn defeated(row: &Row) -> bool {
-    matches!(&row.actor, Participant::Enemy(e) if e.hp == Some(0))
+fn defeated(rows: &[Row], row: &Row) -> bool {
+    match &row.actor {
+        Participant::Enemy(e) => e.hp == Some(0),
+        // R111: a lair acts only while its creature is up.
+        Participant::Lair(lair) => lair
+            .owner
+            .and_then(|owner| rows.iter().find(|r| r.id == owner))
+            .is_some_and(|owner| matches!(&owner.actor, Participant::Enemy(e) if e.hp == Some(0))),
+        _ => false,
+    }
 }
 
 /// The row whose turn follows row `i`, skipping defeated enemies, and whether the order
 /// wrapped to a new round on the way. When everyone else is defeated it is the next row.
 fn next_turn(rows: &[Row], i: usize) -> (usize, bool) {
     let n = rows.len();
-    let step = (1..=n).find(|k| !defeated(&rows[(i + k) % n])).unwrap_or(1);
+    let step = (1..=n)
+        .find(|k| !defeated(rows, &rows[(i + k) % n]))
+        .unwrap_or(1);
     ((i + step) % n, i + step >= n)
 }
 
@@ -781,6 +949,17 @@ impl PortableEncounter {
                         )
                     })
                 }
+                PortableActor::Lair { lair } => {
+                    let owned = lair.owner.is_none_or(|owner| {
+                        self.rows.iter().any(|r| {
+                            r.id == owner && matches!(r.actor, PortableActor::Enemy { .. })
+                        })
+                    });
+                    if !lair.valid() || !owned {
+                        return Err(invalid);
+                    }
+                    Some((Participant::Lair(lair.clone()), Actions::default()))
+                }
                 PortableActor::Companion {
                     seat,
                     local_id,
@@ -850,6 +1029,8 @@ enum Participant {
         local_id: u32,
         name: String,
     },
+    /// R111: a lair's turn on initiative count 20.
+    Lair(Lair),
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -934,6 +1115,12 @@ impl Row {
                 );
             }
             Participant::Companion { name, .. } => row["name"] = json!(name),
+            Participant::Lair(lair) => {
+                row["name"] = json!(if dm { lair.name.as_str() } else { "Lair" });
+                if dm {
+                    row["lair"] = json!(lair);
+                }
+            }
         }
         row
     }
@@ -1172,6 +1359,13 @@ fn named(rows: &[Row], id: Uuid) -> Option<Named> {
                 member: Some(*member),
             }
         }
+        Participant::Lair(lair) => Named {
+            id,
+            name: lair.name.clone(),
+            alias: Some("Lair".into()),
+            enemy: true,
+            member: None,
+        },
     })
 }
 
@@ -1273,6 +1467,7 @@ impl Fight {
                             local_id: *local_id,
                             name: name.clone(),
                         },
+                        Participant::Lair(lair) => PortableActor::Lair { lair: lair.clone() },
                     };
                     Some(PortableRow {
                         id: row.id,
@@ -1296,7 +1491,23 @@ impl Fight {
     pub fn view(&self, viewer: Uuid, dm: bool) -> Value {
         let mut view = json!({"id":self.id,"revision":self.revision,"running":self.running,"round":self.position.round,
             "current":self.position.current,"next":self.upcoming(),"joined":self.members().contains(&viewer),
-            "rows":self.position.rows.iter().map(|r| r.view(viewer,dm)).collect::<Vec<_>>()});
+            "rows":self.position.rows.iter().map(|r| {
+                let mut view = r.view(viewer, dm);
+                if let Participant::Lair(lair) = &r.actor {
+                    // R111: what it does this round, for every screen; a lair whose creature
+                    // is hidden reads as a DM turn to players.
+                    if dm || self.lair_public(lair) {
+                        view["lair_turn"] = json!(true);
+                        if let Some(action) = lair.this_round(self.position.round) {
+                            view["lair_action"] = json!(action);
+                        }
+                    } else {
+                        view["name"] = json!("DM turn");
+                        view["score"] = Value::Null;
+                    }
+                }
+                view
+            }).collect::<Vec<_>>()});
         if dm {
             view["saves"] = json!(self.saves.keys().collect::<Vec<_>>());
             // R95: what each saved fight holds, for its summary and difficulty.
@@ -1368,6 +1579,9 @@ impl Fight {
                         "damage_type": a.damage_type, "save": a.save, "round": a.round,
                         "results": results,
                     });
+                    if let Some(extra) = &a.extra {
+                        view["extra"] = json!(extra);
+                    }
                     let settled: Vec<_> = a
                         .settled
                         .iter()
@@ -1413,15 +1627,18 @@ impl Fight {
                                         Participant::Enemy(_) => "A hidden creature".to_string(),
                                         Participant::Player { name, .. }
                                         | Participant::Companion { name, .. } => name.clone(),
+                                        Participant::Lair(_) => "The lair".to_string(),
                                     }
                                 })
                             });
                         let answer = a.settled.iter().find(|r| r.row == row);
-                        Some(
-                            json!({"id": a.request.id, "spell": a.spell, "source": source,
+                        let mut call = json!({"id": a.request.id, "spell": a.spell, "source": source,
                             "amount": a.request.amount, "damage_type": a.damage_type,
-                            "save": a.save, "answer": answer}),
-                        )
+                            "save": a.save, "answer": answer});
+                        if let Some(extra) = &a.extra {
+                            call["extra"] = json!(extra);
+                        }
+                        Some(call)
                     })
                     .collect::<Vec<_>>()
             );
@@ -1431,6 +1648,8 @@ impl Fight {
             Some(Participant::Enemy(enemy)) if dm => enemy.name.clone(),
             Some(Participant::Enemy(enemy)) if enemy.revealed => enemy.alias.clone(),
             Some(Participant::Enemy(_)) | None => "A hidden creature".into(),
+            Some(Participant::Lair(lair)) if dm => lair.name.clone(),
+            Some(Participant::Lair(_)) => "The lair".into(),
             Some(Participant::Player { name, .. } | Participant::Companion { name, .. }) => {
                 name.clone()
             }
@@ -1456,6 +1675,47 @@ impl Fight {
             );
         }
         view
+    }
+
+    /// R113: who dropped an enemy and with what, from the fight log's latest `Down` entry for
+    /// it and the damage just before. Only names players may see: a player or companion, or an
+    /// enemy that is revealed now. A spell or action name is kept unless it is the generic
+    /// "Damage" label. `None` when the log has no drop for it.
+    fn felled(&self, id: Uuid) -> Option<Value> {
+        let at = self
+            .log
+            .iter()
+            .rposition(|e| matches!(&e.event, LogEvent::Down { who, .. } if who.id == id))?;
+        let LogEvent::Down { by, .. } = &self.log[at].event else {
+            return None;
+        };
+        let by_id = by.as_ref().map(|b| b.id);
+        let what = self.log[..at].iter().rev().find_map(|e| match &e.event {
+            LogEvent::Damage { by, to, what, .. } if to.id == id => {
+                Some(what.clone().filter(|_| by.as_ref().map(|b| b.id) == by_id))
+            }
+            _ => None,
+        });
+        let what = what
+            .flatten()
+            .map(|w| w.trim().to_string())
+            .filter(|w| !w.is_empty() && !w.eq_ignore_ascii_case("damage"));
+        let name = by.as_ref().and_then(|b| {
+            if !b.enemy {
+                return Some(b.name.clone());
+            }
+            match self
+                .position
+                .rows
+                .iter()
+                .find(|r| r.id == b.id)
+                .map(|r| &r.actor)
+            {
+                Some(Participant::Enemy(enemy)) if enemy.revealed => Some(enemy.alias.clone()),
+                _ => None,
+            }
+        });
+        Some(json!({"by": name, "what": what}))
     }
 
     /// Map-facing projection for the DM's virtual tabletop link (Owlbear Rodeo): row IDs,
@@ -1484,6 +1744,12 @@ impl Fight {
                         // Markers on the token, for conditions applied during the fight.
                         "conditions": enemy.marker_conditions(),
                     });
+                    // R113: who felled a downed enemy, for the kill moment on the map.
+                    if enemy.hp == Some(0)
+                        && let Some(felled) = self.felled(row.id)
+                    {
+                        view["felled"] = felled;
+                    }
                     // R109: where a loaded prepared fight's token stood, for its first placement.
                     if let Some(spot) = self.position.spots.get(&row.id) {
                         view["spot"] = json!(spot);
@@ -1510,6 +1776,19 @@ impl Fight {
                     "id": row.id, "kind": "companion", "member_id": member,
                     "local_id": local_id, "name": name,
                 }),
+                // R111: no token. The turn bar names it "Lair" (or "DM turn" while its
+                // creature is hidden) and shows what it does this round.
+                Participant::Lair(lair) => {
+                    let mut view = json!({
+                        "id": row.id, "kind": "lair", "name": "Lair",
+                        "revealed": self.lair_public(lair),
+                        "down": defeated(&self.position.rows, row),
+                    });
+                    if let Some(action) = lair.this_round(self.position.round) {
+                        view["action"] = json!(action);
+                    }
+                    view
+                }
             })
             .chain(
                 self.shared_companions()
@@ -1557,6 +1836,16 @@ impl Fight {
         json!({"id":self.id,"revision":self.revision,"running":self.running,
             "round":self.position.round,"current":self.position.current,"rows":rows,
             "templates":templates})
+    }
+
+    /// Players may see a lair by name once its creature is revealed, or when it has none.
+    fn lair_public(&self, lair: &Lair) -> bool {
+        lair.owner.is_none_or(|owner| {
+            self.position
+                .rows
+                .iter()
+                .any(|r| r.id == owner && matches!(&r.actor, Participant::Enemy(e) if e.revealed))
+        })
     }
 
     fn members(&self) -> BTreeSet<Uuid> {
@@ -1750,7 +2039,12 @@ impl Fight {
         } else {
             Some("area")
         };
-        let damage_type = area.damage_type.clone();
+        // R112: two types read "fire + radiant".
+        let damage_type = match (&area.damage_type, &area.extra) {
+            (Some(first), Some(extra)) => Some(format!("{first} + {}", extra.damage_type)),
+            (None, Some(extra)) => Some(extra.damage_type.clone()),
+            (first, None) => first.clone(),
+        };
         let spell_name = area.spell.clone();
         let source = |save: Option<&str>| {
             let mut parts: Vec<String> = how.map(String::from).into_iter().collect();
@@ -1928,7 +2222,7 @@ impl Fight {
                 }))
             }
             Participant::Player { member, .. } => Ok(MapHp::Player(*member)),
-            Participant::Companion { .. } => Err(Rejection::InvalidInput),
+            Participant::Companion { .. } | Participant::Lair(_) => Err(Rejection::InvalidInput),
         }
     }
 
@@ -2218,15 +2512,28 @@ impl Fight {
                     .iter_mut()
                     .find(|t| t.member == actor && t.template.id == request.template)
                     .ok_or(Rejection::InvalidInput)?;
-                if placed.template.damage.is_none() {
+                if placed.template.damage.is_none()
+                    || request.extra_amount.is_some_and(|extra| {
+                        extra > 100_000 || placed.template.extra_damage.is_none()
+                    })
+                {
                     return Err(Rejection::InvalidInput);
                 }
+                // An older sheet that sends only the first part still queues it.
+                let extra = request
+                    .extra_amount
+                    .zip(placed.template.extra_damage_type.clone())
+                    .map(|(amount, damage_type)| DamagePart {
+                        amount,
+                        damage_type,
+                    });
                 placed.confirmed = Some(request.targets.clone());
                 self.areas.push(QueuedArea {
                     member: actor,
                     spell: placed.template.spell.clone(),
                     request: request.clone(),
                     damage_type: placed.template.damage_type.clone(),
+                    extra,
                     save: placed.template.save.clone(),
                     round: self.position.round,
                     results: None,
@@ -2244,11 +2551,11 @@ impl Fight {
                     || request.amount > 100_000
                     || !label(&request.spell)
                     || request.spell.chars().count() > 80
-                    || request.damage_type.as_deref().is_some_and(|kind| {
-                        kind.is_empty()
-                            || kind.len() > 20
-                            || !kind.chars().all(|c| c.is_ascii_lowercase())
-                    })
+                    || request
+                        .damage_type
+                        .as_deref()
+                        .is_some_and(|kind| !damage_kind(kind))
+                    || !valid_part(request.extra.as_ref(), request.damage_type.as_deref())
                     || request.save.as_ref().is_some_and(|save| {
                         !ABILITY_NAMES.contains(&save.ability.as_str())
                             || !(1..=40).contains(&save.dc)
@@ -2270,8 +2577,10 @@ impl Fight {
                         template: Uuid::nil(),
                         amount: request.amount,
                         targets: request.targets.clone(),
+                        extra_amount: None,
                     },
                     damage_type: request.damage_type.clone(),
+                    extra: request.extra.clone(),
                     save: request.save.clone(),
                     round: self.position.round,
                     results: None,
@@ -2289,11 +2598,11 @@ impl Fight {
                     || request.amount > 100_000
                     || !label(&request.label)
                     || request.label.chars().count() > 80
-                    || request.damage_type.as_deref().is_some_and(|kind| {
-                        kind.is_empty()
-                            || kind.len() > 20
-                            || !kind.chars().all(|c| c.is_ascii_lowercase())
-                    })
+                    || request
+                        .damage_type
+                        .as_deref()
+                        .is_some_and(|kind| !damage_kind(kind))
+                    || !valid_part(request.extra.as_ref(), request.damage_type.as_deref())
                     || request.save.as_ref().is_some_and(|save| {
                         !ABILITY_NAMES.contains(&save.ability.as_str())
                             || !(1..=40).contains(&save.dc)
@@ -2317,8 +2626,10 @@ impl Fight {
                         template: Uuid::nil(),
                         amount: request.amount,
                         targets: request.targets.clone(),
+                        extra_amount: None,
                     },
                     damage_type: request.damage_type.clone(),
+                    extra: request.extra.clone(),
                     save: request.save.clone(),
                     round: self.position.round,
                     results: None,
@@ -2333,6 +2644,7 @@ impl Fight {
                 template,
                 targets,
                 amount,
+                extra_amount,
             } => {
                 let unique: BTreeSet<Uuid> = targets.iter().copied().collect();
                 let placed = self
@@ -2345,6 +2657,9 @@ impl Fight {
                     || targets.len() > MAX_TEMPLATE_TARGETS
                     || *amount > 100_000
                     || placed.template.damage.is_none()
+                    || extra_amount.is_some_and(|extra| {
+                        extra > 100_000 || placed.template.extra_damage.is_none()
+                    })
                     || !targets.iter().all(|t| rows.iter().any(|r| r.id == *t))
                     || self.areas.iter().any(|a| a.request.id == *id)
                 {
@@ -2358,8 +2673,15 @@ impl Fight {
                         template: *template,
                         amount: *amount,
                         targets: targets.clone(),
+                        extra_amount: *extra_amount,
                     },
                     damage_type: placed.template.damage_type.clone(),
+                    extra: extra_amount
+                        .zip(placed.template.extra_damage_type.clone())
+                        .map(|(amount, damage_type)| DamagePart {
+                            amount,
+                            damage_type,
+                        }),
                     save: placed.template.save.clone(),
                     round: self.position.round,
                     results: None,
@@ -2575,10 +2897,10 @@ impl Fight {
                         .iter_mut()
                         .find(|r| r.id == *id && r.member().is_none())
                         .ok_or(Rejection::InvalidInput)?;
-                    row.score = *score;
                     let Participant::Enemy(previous) = &row.actor else {
                         return Err(Rejection::InvalidInput);
                     };
+                    row.score = *score;
                     let mut updated = enemy.clone();
                     updated.template = previous.template.clone();
                     updated.timers = previous.timers.clone();
@@ -2637,21 +2959,105 @@ impl Fight {
                 score,
                 alias,
                 roll_hp,
+                lair,
             } => {
                 let added = rows.len();
-                rows.extend(monster_rows(
-                    template,
-                    *count,
-                    *score,
-                    alias.as_deref(),
-                    *roll_hp,
-                )?);
+                let new = monster_rows(template, *count, *score, alias.as_deref(), *roll_hp)?;
+                let owner = new.first().map(|r| r.id);
+                rows.extend(new);
                 number_duplicates(rows, added);
+                if *lair {
+                    rows.push(lair_row(Lair::from_template(template, owner)));
+                }
+            }
+            Edit::AddLair { owner } => {
+                let lair = match owner {
+                    Some(owner) => {
+                        let row = rows
+                            .iter()
+                            .find(|r| r.id == *owner)
+                            .ok_or(Rejection::InvalidInput)?;
+                        let Participant::Enemy(enemy) = &row.actor else {
+                            return Err(Rejection::InvalidInput);
+                        };
+                        let taken = rows.iter().any(
+                            |r| matches!(&r.actor, Participant::Lair(l) if l.owner == Some(*owner)),
+                        );
+                        if taken {
+                            return Err(Rejection::InvalidInput);
+                        }
+                        match &enemy.template {
+                            Some(template) => Lair::from_template(template, Some(*owner)),
+                            None => Lair {
+                                name: lair_label(name_stem(&enemy.name).0),
+                                owner: Some(*owner),
+                                preamble: None,
+                                actions: vec![],
+                                used: vec![],
+                            },
+                        }
+                    }
+                    None => Lair {
+                        name: "Lair".into(),
+                        owner: None,
+                        preamble: None,
+                        actions: vec![],
+                        used: vec![],
+                    },
+                };
+                if rows.len() >= MAX_IMPORT_ROWS {
+                    return Err(Rejection::InvalidInput);
+                }
+                rows.push(lair_row(lair));
+            }
+            Edit::LairAction { id, action } => {
+                let action = action.trim();
+                if !action.is_empty() && !label(action) {
+                    return Err(Rejection::InvalidInput);
+                }
+                let round = self.position.round;
+                let by = named(rows, *id);
+                let row = rows
+                    .iter_mut()
+                    .find(|r| r.id == *id)
+                    .ok_or(Rejection::InvalidInput)?;
+                let Participant::Lair(lair) = &mut row.actor else {
+                    return Err(Rejection::InvalidInput);
+                };
+                lair.used.retain(|u| u.round != round);
+                // A changed pick replaces this round's log line rather than adding another.
+                if let Some(at) = self.log.iter().rposition(|entry| {
+                    entry.round == round
+                        && matches!(&entry.event, LogEvent::Lair { by, .. } if by.id == *id)
+                }) {
+                    self.log.remove(at);
+                }
+                if !action.is_empty() {
+                    lair.used.push(LairUse {
+                        round,
+                        action: action.to_string(),
+                    });
+                    if lair.used.len() > MAX_LAIR_USES {
+                        lair.used.remove(0);
+                    }
+                    if self.running
+                        && let Some(by) = by
+                    {
+                        push_log(
+                            &mut self.log,
+                            round,
+                            LogEvent::Lair {
+                                by,
+                                action: action.to_string(),
+                            },
+                        );
+                    }
+                }
             }
             Edit::Duplicate { id } => {
                 let mut row = rows
                     .iter()
-                    .find(|r| r.id == *id && r.member().is_none())
+                    .find(|r| r.id == *id && matches!(r.actor, Participant::Enemy(_)))
                     .cloned()
                     .ok_or(Rejection::InvalidInput)?;
                 row.id = Uuid::new_v4();
@@ -2693,7 +3099,12 @@ impl Fight {
                         let member = *member;
                         rows.retain(|r| r.member() != Some(member));
                     }
-                    Participant::Enemy(_) => rows.retain(|r| r.id != *id),
+                    // R111: its lair goes with it.
+                    Participant::Enemy(_) => rows.retain(|r| {
+                        r.id != *id
+                            && !matches!(&r.actor, Participant::Lair(l) if l.owner == Some(*id))
+                    }),
+                    Participant::Lair(_) => rows.retain(|r| r.id != *id),
                     Participant::Companion { .. } => return Err(Rejection::InvalidInput),
                 }
             }
@@ -2833,10 +3244,19 @@ impl Fight {
                 if *enemies_only {
                     // A prepared fight (R109): the enemies as they are now, ready for a new
                     // fight. Players and their companions are never saved.
-                    saved
+                    saved.rows.retain(|r| {
+                        matches!(r.actor, Participant::Enemy(_) | Participant::Lair(_))
+                    });
+                    for row in &mut saved.rows {
+                        if let Participant::Lair(lair) = &mut row.actor {
+                            lair.used.clear();
+                        }
+                    }
+                    if !saved
                         .rows
-                        .retain(|r| matches!(r.actor, Participant::Enemy(_)));
-                    if saved.rows.is_empty() {
+                        .iter()
+                        .any(|r| matches!(r.actor, Participant::Enemy(_)))
+                    {
                         return Err(Rejection::InvalidInput);
                     }
                     for row in &mut saved.rows {
@@ -2881,6 +3301,9 @@ impl Fight {
                                 }
                             }
                         }
+                        if let Participant::Lair(lair) = &mut row.actor {
+                            lair.owner = lair.owner.and_then(|o| fresh.get(&o).copied());
+                        }
                     }
                     saved.spots = std::mem::take(&mut saved.spots)
                         .into_iter()
@@ -2912,8 +3335,13 @@ impl Fight {
                 score,
                 alias,
                 roll_hp,
+                lair,
             } if label(name) => {
-                let added = monster_rows(template, *count, *score, alias.as_deref(), *roll_hp)?;
+                let mut added = monster_rows(template, *count, *score, alias.as_deref(), *roll_hp)?;
+                if *lair {
+                    let owner = added.first().map(|r| r.id);
+                    added.push(lair_row(Lair::from_template(template, owner)));
+                }
                 if !self.saves.contains_key(name) && self.saves.len() >= MAX_SAVES {
                     return Err(Rejection::InvalidInput);
                 }
@@ -2929,7 +3357,7 @@ impl Fight {
                 let start = fight.rows.len();
                 fight.rows.extend(added);
                 number_duplicates(&mut fight.rows, start);
-                fight.rows.sort_by_key(|r| std::cmp::Reverse(r.score));
+                fight.rows.sort_by(turn_order);
             }
             Edit::Forget { name } => {
                 self.saves.remove(name).ok_or(Rejection::InvalidInput)?;
@@ -2949,7 +3377,7 @@ impl Fight {
             }
             _ => return Err(Rejection::InvalidTransition),
         }
-        self.position.rows.sort_by(|a, b| b.score.cmp(&a.score));
+        self.position.rows.sort_by(turn_order);
         let present: BTreeSet<Uuid> = self.position.rows.iter().map(|r| r.id).collect();
         self.position.spots.retain(|id, _| present.contains(id));
         if self.current().is_none() {

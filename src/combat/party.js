@@ -725,7 +725,7 @@ function fightRecap(log) {
     if (!party.has(key)) party.set(key, {name: named.name, dealt: 0, taken: 0, healed: 0, temp: 0, regained: 0, best: null, downs: [], spells: [], reactions: []});
     return party.get(key);
   };
-  const defeated = [];
+  const defeated = [], lairs = [];
   let unattributed = 0, enemyDamage = 0, otherToParty = 0;
   // R94: damage the party took, by the enemy whose turn it was (or the named attacker).
   const enemies = new Map();
@@ -755,6 +755,7 @@ function fightRecap(log) {
       if (entry.by && !entry.by.enemy) person(entry.by).downs.push(entry.who.name);
     } else if (entry.kind === "spell") person(entry.by).spells.push(entry.spell);
     else if (entry.kind === "reaction") person(entry.by).reactions.push(entry.note);
+    else if (entry.kind === "lair") lairs.push(entry.action);
   }
   const count = list => {
     const tally = new Map();
@@ -781,6 +782,7 @@ function fightRecap(log) {
   if (unattributed) lines.push("Other damage to enemies: " + unattributed);
   if (enemies.size) lines.push("Enemy damage to the party: " + [...enemies].sort((a, b) => b[1] - a[1]).map(([name, n]) => name + " " + n).join(" · "));
   if (otherToParty) lines.push("Other damage to the party: " + otherToParty);
+  if (lairs.length) lines.push("Lair actions: " + count(lairs));
   return {rounds, defeated, people, enemyDamage, enemies: [...enemies].sort((a, b) => b[1] - a[1]), lines, text: lines.join("\n")};
 }
 
