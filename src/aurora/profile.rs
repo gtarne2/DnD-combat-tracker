@@ -25,6 +25,8 @@ pub struct KeyStats {
     pub modifiers: [Option<i32>; 6],
     pub saves: [Option<i32>; 6],
     pub checks: [Option<i32>; 6],
+    /// Hit Dice by die size, largest first, such as [(10, 2), (8, 3)] for a fighter 2 / rogue 3.
+    pub hit_dice: Vec<(u32, u32)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -210,6 +212,7 @@ pub(super) fn read_profile(
             modifiers: ability_modifiers,
             saves: rolls.saves.map(|roll| roll.total()),
             checks: rolls.checks.map(|roll| roll.total()),
+            hit_dice: hit_dice(&levels, summary, definitions),
         },
         fields,
         rolls,
@@ -388,6 +391,38 @@ fn setter<'a>(definition: &'a ContentDefinition, name: &str) -> Option<&'a str> 
         ContentNode::Text(value) if !value.trim().is_empty() => Some(value.trim()),
         _ => None,
     })
+}
+
+/// One Hit Die per level, sized by the class that level was taken in (the first class when a
+/// level names none). Empty when a class has no readable `hd` setter.
+fn hit_dice(
+    levels: &[Node<'_, '_>],
+    summary: &[SavedReference<'_, '_>],
+    definitions: &BTreeMap<String, Option<ContentDefinition>>,
+) -> Vec<(u32, u32)> {
+    let Some(main) = summary
+        .iter()
+        .find(|reference| reference.kind == Some("Class"))
+        .map(|reference| reference.id)
+    else {
+        return Vec::new();
+    };
+    let mut pool = BTreeMap::<u32, u32>::new();
+    for level in levels {
+        let class = level
+            .attribute("class")
+            .filter(|value| !value.is_empty())
+            .unwrap_or(main);
+        let Some(die) = definition(definitions, class)
+            .and_then(|class| setter(class, "hd"))
+            .and_then(|hd| hd.strip_prefix('d')?.parse::<u32>().ok())
+            .filter(|die| (4..=20).contains(die))
+        else {
+            return Vec::new();
+        };
+        *pool.entry(die).or_default() += 1;
+    }
+    pool.into_iter().rev().collect()
 }
 
 fn max_hp(

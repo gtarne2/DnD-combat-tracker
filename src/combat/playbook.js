@@ -661,6 +661,7 @@ const playbook = (() => {
       checklist(byId("rest-imbuements"), [...imported, ...custom]);
       byId("rest-form").elements.imbuement.value = "";
     }
+    characterTrackers.openRest(kind);
     byId("rest-picker").close();
     rest.showModal();
   }
@@ -740,6 +741,7 @@ const playbook = (() => {
         }
       }
       progress.followupUses = {};
+      recharge.push(...characterTrackers.applyRest(state, kind));
       status.textContent = [kind === "long" ? "Long rest completed." : "Short rest completed.", ...recharge].join(" ");
       byId("encounter-status").textContent = status.textContent;
       return true;

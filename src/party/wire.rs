@@ -98,6 +98,8 @@ pub enum Effect {
     /// The DM calls a short or long rest for the party. Each sheet takes it with its own
     /// choices (Hit Dice, prepared spells) and then accepts the offer (R90).
     Rest(RestKind),
+    /// The DM awards Heroic Inspiration. The sheet marks it without asking (R117).
+    Inspiration,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -284,6 +286,9 @@ pub struct Vitals {
     /// Death saves while the character is at 0 HP. Absent otherwise.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub death_saves: Option<DeathSaves>,
+    /// R117: the character has Heroic Inspiration. Left out when false.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub inspiration: bool,
 }
 
 /// R89: a dying character's death saving throws, as the sheet counts them.

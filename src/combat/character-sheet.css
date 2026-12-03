@@ -141,3 +141,83 @@
 .feature-list > *:hover { border-color: #b48d55 !important; }
 .journal-columns > div { border-radius: 10px; background: linear-gradient(180deg, var(--surface), var(--well) 120px); }
 @media (prefers-reduced-motion: reduce) { .feature-list > *, .ability-score-list button { transition: none; } }
+
+/* R117: Character page trackers, abilities with saves, and clearer skill marks. */
+.character-trackers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; margin-bottom: 12px; }
+.character-trackers:empty { display: none; }
+.tracker-card { display: grid; align-content: start; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: linear-gradient(180deg, var(--surface), var(--well) 90px); }
+.tracker-card h3 { margin: 0; color: var(--muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .055em; }
+.tracker-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.35; text-wrap: pretty; }
+.tracker-toggle { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 5px 12px 5px 8px; border-radius: 999px; font-weight: 650; }
+.tracker-star { font-size: 20px; line-height: 1; color: var(--muted); transition: color .15s, transform .15s; }
+.tracker-toggle[aria-pressed="true"] { border-color: var(--gold); background: #3a2f1c; color: var(--gold); }
+.tracker-toggle[aria-pressed="true"] .tracker-star { color: var(--gold); transform: scale(1.12); }
+.tracker-stepper { display: inline-flex; align-items: center; gap: 4px; }
+.tracker-stepper button { width: 30px; height: 30px; padding: 0; font-size: 17px; line-height: 1; }
+.tracker-stepper strong { min-width: 2ch; text-align: center; font: 700 22px/1 var(--serif); font-variant-numeric: tabular-nums; }
+.tracker-exhaustion:not([data-level="0"]) { border-color: #6e4e51; }
+.tracker-exhaustion:not([data-level="0"]) .tracker-stepper strong { color: #fac9c7; }
+.tracker-dice { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.tracker-die { display: inline-flex; align-items: center; gap: 6px; }
+.tracker-die-size { color: var(--gold); font-weight: 700; }
+.tracker-die small { color: var(--muted); }
+.tracker-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.tracker-chips[hidden] { display: none; }
+.tracker-chip { padding: 0 7px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.tracker-chip.is-inspired { color: var(--gold); border-color: #8d6f45; background: #2e261a; }
+.tracker-chip.is-exhausted { color: #fac9c7; border-color: #6e4e51; background: #2c1f21; }
+.tracker-rest { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); }
+.tracker-rest p { margin: 0; }
+.tracker-rest-title { font-weight: 650; }
+.tracker-rest-dice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.tracker-rest-dice input { width: 4em; }
+.tracker-rest-dice small, .tracker-rest-result { color: var(--muted); font-size: 13px; }
+
+.character-abilities { margin: 0 0 12px; }
+.ability-score-list li { display: grid; gap: 4px; }
+.ability-score-list .ability-save { display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 3px 6px; border-radius: 6px;
+  background: var(--panel); font-size: 13px; }
+.ability-score-list .ability-save > span:first-child { color: var(--muted); }
+.ability-score-list .ability-save strong { color: var(--gold); font-variant-numeric: tabular-nums; }
+.ability-score-list .ability-save.is-trained { border-color: #48766c; }
+.ability-score-list .ability-save.is-trained > span:first-child { color: var(--teal); }
+
+.glance-skills button.is-trained { border-color: #48766c; background: #182a2c; }
+.glance-skills button.is-trained > span:first-child { font-weight: 650; }
+.glance-skills button.is-expert { border-color: var(--teal); }
+.glance-skills .glance-training { font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .tracker-star { transition: none; } }
+
+/* Between fights the top bar keeps only name, HP and AC, so the page below gets the room. */
+body[data-fight="off"]:not([data-session-page="combat"]) .overview > .saves-card,
+body[data-fight="off"]:not([data-session-page="combat"]):not(.is-concentrating) .overview > #concentration { display: none; }
+body.is-concentrating[data-fight="off"]:not([data-session-page="combat"]) .overview { grid-template-areas: "identity vitals focus undo" "resources resources resources resources"; }
+@media (min-width: 1080px) {
+  body[data-fight="off"]:not([data-session-page="combat"]) .overview {
+    grid-template-columns: minmax(150px, 260px) minmax(335px, 400px) minmax(0, 1fr) minmax(max-content, auto);
+    grid-template-areas: "identity vitals resources undo";
+    align-items: center;
+    padding-block: 6px;
+  }
+  body[data-fight="off"]:not([data-session-page="combat"]):not(.is-concentrating) .overview > .resource-strip { border-top: 0; padding-top: 0; }
+  body[data-fight="off"]:not([data-session-page="combat"]) .overview #encounter-resources { flex-wrap: wrap; overflow-x: hidden; }
+  body[data-fight="off"]:not([data-session-page="combat"]) .overview #encounter-resources li { flex: 0 1 auto; }
+  body[data-fight="off"]:not([data-session-page="combat"]) .overview .identity-portrait { width: 40px; height: 40px; }
+  body[data-fight="off"]:not([data-session-page="combat"]) .overview .identity h1 { font-size: 20px; }
+  body[data-fight="off"]:not([data-session-page="combat"]) .overview .stat-card { padding-block: 3px; }
+  body[data-fight="off"]:not([data-session-page="combat"]) .overview .health-actions { margin-top: 2px; }
+}
+
+/* R117: a roll's breakdown beside the skill or save that was clicked. */
+.roll-popover { position: fixed; z-index: 40; display: grid; gap: 6px; width: min(300px, calc(100vw - 16px)); padding: 10px 12px;
+  border: 1px solid #8d6f45; border-radius: 10px; background: var(--surface); box-shadow: 0 10px 28px rgb(0 0 0 / .45); }
+.roll-popover[hidden] { display: none; }
+.roll-popover-title { display: flex; justify-content: space-between; gap: 10px; margin: 0; font-weight: 650; }
+.roll-popover-title strong { color: var(--gold); font-size: 18px; font-variant-numeric: tabular-nums; }
+.roll-popover dl { display: grid; gap: 2px; margin: 0; }
+.roll-popover dl > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.roll-popover dt { color: var(--muted); }
+.roll-popover dd { margin: 0; font-variant-numeric: tabular-nums; }
+.roll-popover p { margin: 0; font-size: 13px; }
+.roll-popover > button { justify-self: start; }

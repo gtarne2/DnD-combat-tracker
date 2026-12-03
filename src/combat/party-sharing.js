@@ -43,9 +43,12 @@ function setupPartySharing(panel, request) {
       effective_ac: ac === null ? null : integer(ac),
       initiative: integer(state.progress?.partyClock ? partyInitiative.rows(state).find(row => row.key === "owner")?.score : state.companions?.owner),
       initiative_bonus: integer(initiativeBonus()),
-      conditions: effects.filter(effect => effect.category === "condition").map(effect => effect.name),
+      conditions: [...effects.filter(effect => effect.category === "condition").map(effect => effect.name),
+        ...(characterTrackers.exhaustion(state) ? ["Exhaustion " + characterTrackers.exhaustion(state)] : [])],
       concentration: state.focus.active?.name ?? null,
     };
+    // R117: Heroic Inspiration, so the DM sees who has it. Left out when the player has none.
+    if (characterTrackers.inspired(state)) vitals.inspiration = true;
     const dying = deathSaves.current(state);
     if (dying) vitals.death_saves = dying;
     if (mode === "vitals") return {sharing: mode, vitals};
@@ -57,7 +60,7 @@ function setupPartySharing(panel, request) {
       }));
     }
     const details = {
-      ability_scores: numbers(".ability-score-list button", row => row.firstElementChild?.textContent,
+      ability_scores: numbers(".ability-score-list button:not(.ability-save)", row => row.firstElementChild?.textContent,
         row => row.querySelector("b")?.textContent),
       saves: numbers("#roll-saves [data-roll-save]", row => row.dataset.rollName,
         row => statEffects.shared(state, row.dataset.rollSave)),

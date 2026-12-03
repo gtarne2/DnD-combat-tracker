@@ -731,7 +731,7 @@ impl Room {
     ) -> Result<Change, Rejection> {
         if !valid_label(source)
             || matches!(effect, Effect::Buff(buff) if !buff.valid())
-            || (matches!(effect, Effect::Rest(_))
+            || (matches!(effect, Effect::Rest(_) | Effect::Inspiration)
                 && !self
                     .members
                     .get(&sender)

@@ -305,11 +305,19 @@ fn buff_offers_validate_and_end_with_their_source() {
         "kind": "buff", "amount": {"grant_id": grant_id, "condition": "invisible"}
     }))
     .unwrap();
-    assert!(matches!(invisible, Effect::Buff(StatBuff { condition: Some(BuffCondition::Invisible), .. })));
-    assert!(serde_json::from_value::<Effect>(json!({
-        "kind": "buff", "amount": {"grant_id": grant_id, "condition": "dead"}
-    }))
-    .is_err());
+    assert!(matches!(
+        invisible,
+        Effect::Buff(StatBuff {
+            condition: Some(BuffCondition::Invisible),
+            ..
+        })
+    ));
+    assert!(
+        serde_json::from_value::<Effect>(json!({
+            "kind": "buff", "amount": {"grant_id": grant_id, "condition": "dead"}
+        }))
+        .is_err()
+    );
     let send = |effect| Send {
         action_id: Uuid::new_v4(),
         recipient,
@@ -979,5 +987,49 @@ fn only_the_host_calls_a_rest() {
             offer_id,
             status: Status::Accepted
         }
+    );
+}
+
+#[test]
+fn only_the_host_awards_inspiration() {
+    let db = Database::new();
+    let mut service = db.open();
+    let (room, first, second) = roster(&mut service, HostMode::Dm);
+    let award = |recipient| Send {
+        action_id: Uuid::new_v4(),
+        recipient,
+        source: "Inspiration".into(),
+        effect: Effect::Inspiration,
+    };
+    rejected(
+        service.execute(FIRST, &command(room, award(second))),
+        Rejection::InvalidInput,
+    );
+    let Receipt::Offer { status, .. } = run(&mut service, room, HOST, award(first)) else {
+        panic!("expected an offer");
+    };
+    assert_eq!(status, Status::Pending);
+    let wire = serde_json::to_value(Effect::Inspiration).unwrap();
+    assert_eq!(wire, json!({"kind": "inspiration"}));
+    assert_eq!(
+        serde_json::from_value::<Effect>(json!({"kind": "inspiration"})).unwrap(),
+        Effect::Inspiration
+    );
+}
+
+#[test]
+fn vitals_carry_inspiration_only_when_held() {
+    let none: Vitals = serde_json::from_value(json!({"current_hp": 7})).unwrap();
+    assert!(!none.inspiration);
+    assert!(
+        !serde_json::to_string(&none)
+            .unwrap()
+            .contains("inspiration")
+    );
+    let held: Vitals = serde_json::from_value(json!({"inspiration": true})).unwrap();
+    assert!(
+        serde_json::to_string(&held)
+            .unwrap()
+            .contains("\"inspiration\":true")
     );
 }

@@ -125,6 +125,8 @@ const encounterTracker = (() => {
     const sharedClock = Boolean(progress.partyClock);
     const party = sharedClock || watching;
     const running = watching ? sharedBoard.running : progress.active !== false;
+    // R117: between fights the top bar slims down. A solo sheet that never started a fight is not in one.
+    document.body.dataset.fight = running && (party || progress.active === true || rows.length > 1) ? "on" : "off";
     const active = !running ? null : watching ? rows.find((row) => row.id === sharedBoard.current) || null
       : rows.find((row) => row.key === progress.current) || rows[0];
     const mine = (row) => row?.key === "owner" || Boolean(row?.key?.startsWith("companion:"));

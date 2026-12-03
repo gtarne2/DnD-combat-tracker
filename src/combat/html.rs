@@ -308,6 +308,7 @@ pub fn render_html_with_profile(sheet: &CombatSheet, profile_key: &str) -> Strin
     html.push_str(include_str!("charged-items.js"));
     html.push_str(include_str!("combat-tools.js"));
     html.push_str(include_str!("attack-modifiers.js"));
+    html.push_str(include_str!("character-trackers.js"));
     html.push_str(include_str!("playbook.js"));
     html.push_str(include_str!("quick-actions.js"));
     html.push_str(include_str!("reference-pages.js"));
@@ -1197,9 +1198,56 @@ fn render_full_sheet(html: &mut String, profile: &CharacterProfile) {
 
 fn render_character_reference(html: &mut String, profile: &CharacterProfile) {
     let rolls = &profile.rolls;
-    html.push_str("<div class=\"character-reference\"><section class=\"reference-card\" id=\"character-skills\" aria-label=\"Skills\"><h3>Skills</h3><ul class=\"glance-skills\">");
+    // Trackers the table forgets between fights: Heroic Inspiration, Exhaustion and Hit Dice.
+    // character-trackers.js fills them; the Hit Dice pool and Constitution come from the save.
+    let pool = profile
+        .stats
+        .hit_dice
+        .iter()
+        .map(|(die, count)| format!("{die}:{count}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    write!(
+        html,
+        "<section class=\"character-trackers\" id=\"character-trackers\" aria-label=\"Inspiration, exhaustion and Hit Dice\" data-hit-dice=\"{pool}\" data-con=\"{}\"></section>",
+        profile.stats.modifiers[2].unwrap_or(0)
+    )
+    .unwrap();
+    // Abilities lead: score, modifier and the saving throw in one tile.
+    html.push_str("<section class=\"reference-card character-abilities\" aria-label=\"Ability scores and saving throws\"><div class=\"ability-score-heading\"><h3>Abilities</h3><div class=\"ability-score-rolls\">");
+    write!(html, "<p>Proficiency bonus <strong>{}</strong></p><button type=\"button\" data-open-roll=\"other|Initiative\">Initiative <strong>{}</strong></button>", signed_roll(rolls.proficiency_bonus), signed_roll(rolls.initiative.total())).unwrap();
+    html.push_str("</div></div><ul class=\"ability-score-list\">");
+    for (index, ability) in ABILITIES.into_iter().enumerate() {
+        let score =
+            profile.stats.scores[index].map_or_else(|| "—".into(), |score| score.to_string());
+        let modifier =
+            profile.stats.modifiers[index].map_or_else(|| "—".into(), |value| format!("{value:+}"));
+        write!(html, "<li><button type=\"button\" data-open-roll=\"checks|{ability}\"><span>{ability}</span><span><b>{score}</b><small aria-label=\"Modifier {modifier}\">{modifier}</small></span></button>").unwrap();
+        let save = rolls.saves[index];
+        let trained = save.training.label();
+        let value = save
+            .total()
+            .map_or_else(|| "—".into(), |value| format!("{value:+}"));
+        let class = if trained.is_empty() {
+            "ability-save"
+        } else {
+            "ability-save is-trained"
+        };
+        write!(html, "<button type=\"button\" class=\"{class}\" data-open-roll=\"saves|{ability}\" aria-label=\"{ability} saving throw\"><span>Save</span>").unwrap();
+        if !trained.is_empty() {
+            write!(html, "<span class=\"glance-training\" title=\"{trained}\" aria-label=\"{trained}\">●</span>").unwrap();
+        }
+        write!(
+            html,
+            "<strong data-glance-save=\"{}\">{value}</strong></button></li>",
+            SAVE_KEYS[index]
+        )
+        .unwrap();
+    }
+    html.push_str("</ul></section>");
+    html.push_str("<div class=\"character-reference\"><section class=\"reference-card\" id=\"character-skills\" aria-label=\"Skills\"><div class=\"ability-score-heading\"><h3>Skills</h3><button type=\"button\" class=\"quiet-button\" data-dialog=\"roll-dialog\">All roll bonuses</button></div><ul class=\"glance-skills\">");
     for ((name, ability), roll) in SKILLS.into_iter().zip(rolls.skills) {
-        glance_roll(html, "skills", name, Some(ability), roll, false);
+        glance_roll(html, name, ability, roll);
     }
     html.push_str("</ul><div class=\"glance-passives\">");
     for (index, name) in [
@@ -1216,32 +1264,25 @@ fn render_character_reference(html: &mut String, profile: &CharacterProfile) {
         let value = rolls.passive[index].map_or_else(|| "—".into(), |value| value.to_string());
         write!(html, "<button type=\"button\" data-open-roll=\"skills|{name}\"><span>{name}</span><strong>{value}</strong></button>").unwrap();
     }
-    html.push_str("</div></section><div class=\"character-reference-side\"><section class=\"reference-card\" aria-label=\"Saving throws\"><h3>Saving throws</h3><ul class=\"glance-saves\">");
-    for (index, roll) in rolls.saves.into_iter().enumerate() {
-        glance_roll(html, "saves", ABILITIES[index], Some(index), roll, true);
-    }
-    html.push_str("</ul></section><section class=\"reference-card exploration-reference\" aria-label=\"Exploration\"><h3>Exploration</h3><dl>");
+    html.push_str("</div></section><div class=\"character-reference-side\"><section class=\"reference-card exploration-reference\" aria-label=\"Senses and proficiencies\"><h3>Senses and proficiencies</h3><dl>");
     let tools = rolls
         .tools
         .iter()
         .map(|tool| tool.name.as_str())
         .collect::<Vec<_>>()
         .join(", ");
+    // A row with nothing in the save is left out rather than shown as "Unavailable".
     for (label, value) in [
         ("Senses", profile.senses.join(", ")),
         ("Movement", profile.stats.speed.clone().unwrap_or_default()),
         ("Languages", profile.languages.join(", ")),
         ("Tools", tools),
     ] {
+        if value.is_empty() {
+            continue;
+        }
         write!(html, "<div data-sheet-fact><dt>{label}</dt><dd>").unwrap();
-        escape(
-            html,
-            if value.is_empty() {
-                "Unavailable"
-            } else {
-                &value
-            },
-        );
+        escape(html, &value);
         html.push_str("</dd></div>");
     }
     html.push_str("</dl>");
@@ -1262,54 +1303,40 @@ fn render_character_reference(html: &mut String, profile: &CharacterProfile) {
         }
         html.push_str("</p></details>");
     }
-    html.push_str("</section></div></div><section class=\"reference-card character-abilities\" aria-label=\"Ability scores\"><div class=\"ability-score-heading\"><h3>Ability scores</h3><div class=\"ability-score-rolls\">");
-    write!(html, "<p>Proficiency bonus <strong>{}</strong></p><button type=\"button\" data-open-roll=\"other|Initiative\">Initiative <strong>{}</strong></button>", signed_roll(rolls.proficiency_bonus), signed_roll(rolls.initiative.total())).unwrap();
-    html.push_str("</div></div><ul class=\"ability-score-list\">");
-    for (index, ability) in ABILITIES.into_iter().enumerate() {
-        let score =
-            profile.stats.scores[index].map_or_else(|| "—".into(), |score| score.to_string());
-        let modifier =
-            profile.stats.modifiers[index].map_or_else(|| "—".into(), |value| format!("{value:+}"));
-        write!(html, "<li><button type=\"button\" data-open-roll=\"checks|{ability}\"><span>{ability}</span><span><b>{score}</b><small aria-label=\"Modifier {modifier}\">{modifier}</small></span></button></li>").unwrap();
-    }
-    html.push_str("</ul></section><div class=\"character-reference-links\"><button type=\"button\" data-session-nav=\"features\">Features &amp; Traits</button><button type=\"button\" data-session-nav=\"inventory\">Inventory</button><button type=\"button\" data-dialog=\"roll-dialog\">All roll bonuses</button></div>");
+    html.push_str("</section></div></div>");
 }
 
-fn glance_roll(
-    html: &mut String,
-    group: &str,
-    name: &str,
-    ability: Option<usize>,
-    roll: RollModifier,
-    save: bool,
-) {
+// One skill row. Trained skills get a class so the row stands out, not only a small dot.
+fn glance_roll(html: &mut String, name: &str, ability: usize, roll: RollModifier) {
+    let label = roll.training.label();
+    let class = match label {
+        "" => "",
+        "Expertise" => " class=\"is-trained is-expert\"",
+        _ => " class=\"is-trained\"",
+    };
     write!(
         html,
-        "<li><button type=\"button\" data-open-roll=\"{group}|{name}\"><span>{name}</span>"
+        "<li><button type=\"button\"{class} data-open-roll=\"skills|{name}\"><span>{name}</span>"
     )
     .unwrap();
-    if let Some(index) = ability {
-        let label = roll.training.label();
-        if !label.is_empty() {
-            write!(html, "<span class=\"glance-training\" title=\"{label}\" aria-label=\"{label}\">{}</span>", if label == "Expertise" { "◆" } else { "●" }).unwrap();
-        }
-        if !save {
-            write!(
-                html,
-                "<small>{}</small>",
-                SAVE_KEYS[index].to_ascii_uppercase()
-            )
-            .unwrap();
-        }
+    if !label.is_empty() {
+        write!(
+            html,
+            "<span class=\"glance-training\" title=\"{label}\" aria-label=\"{label}\">{}</span>",
+            if label == "Expertise" { "◆" } else { "●" }
+        )
+        .unwrap();
     }
-    html.push_str("<strong");
-    if save && let Some(index) = ability {
-        write!(html, " data-glance-save=\"{}\"", SAVE_KEYS[index]).unwrap();
-    }
+    write!(
+        html,
+        "<small>{}</small>",
+        SAVE_KEYS[ability].to_ascii_uppercase()
+    )
+    .unwrap();
     let value = roll
         .total()
         .map_or_else(|| "—".into(), |value| format!("{value:+}"));
-    write!(html, ">{value}</strong></button></li>").unwrap();
+    write!(html, "<strong>{value}</strong></button></li>").unwrap();
 }
 
 fn start_card(html: &mut String, class: Option<&str>, key: Option<&str>) {

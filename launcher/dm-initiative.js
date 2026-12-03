@@ -447,7 +447,7 @@ function setupDmInitiative(request, refresh) {
     const card = el("dm-enemy-detail");
     const enemy = row?.enemy;
     const member = row && !enemy && row.damage_recipient && room.members?.find(m => m.member_id === row.damage_recipient);
-    cardKey = JSON.stringify([row, member?.inspection, room?.combat?.running, room?.combat?.current]);
+    cardKey = JSON.stringify([row, member?.inspection, room?.combat?.running, room?.combat?.current, dmInspiring(room)]);
     el("dm-focus-empty").hidden = Boolean(row);
     card.hidden = !row;
     // Keep folded detail sections the DM opened across refreshes.
@@ -496,9 +496,11 @@ function setupDmInitiative(request, refresh) {
         if (dying) tags.append(iconTag(conditionIcon("death-save"), dying, "dm-tag dm-dying"));
         for (const condition of vitals.conditions || []) tags.append(withConditionRule(iconTag(conditionIcon(condition), condition, "dm-tag dm-condition"), condition));
         if (vitals.concentration) tags.append(withConditionRule(iconTag(conditionIcon("concentrating"), "Concentrating · " + vitals.concentration, "dm-tag dm-concentration"), "concentrating"));
+        if (vitals.inspiration) tags.append(iconTag(null, "★ Inspiration", "dm-tag dm-inspired"));
         if (tags.childElementCount) card.append(tags);
       }
       if (row.damage_recipient) card.append(playerHp(row));
+      if (row.damage_recipient && !vitals?.inspiration) card.append(dmInspireButton(room, row.damage_recipient));
       const details = member?.inspection?.details;
       if (details) {
         const sheet = make("div", null, "dm-sheet-details");
@@ -1424,6 +1426,20 @@ function setupDmInitiative(request, refresh) {
     if (rest) restBox.querySelector("[data-party-rest=" + rest + "]")?.click();
   });
   document.addEventListener("dm-settings-change", () => controls());
+  // R117: Heroic Inspiration for one player, from their card here or in the party list.
+  // Their sheet marks it without asking; their card shows a star once it has.
+  let inspiring = false;
+  document.addEventListener("dm-award-inspiration", async event => {
+    const member = room?.members?.find(m => m.member_id === event.detail?.member);
+    if (!member || inspiring || room.ended) return;
+    inspiring = true;
+    try {
+      await request("offer", {room_id: room.room_id, command_id: crypto.randomUUID(), command: {kind: "send", action_id: crypto.randomUUID(),
+        recipient: member.member_id, source: "Inspiration", effect: {kind: "inspiration"}}});
+      status.textContent = "Gave " + member.name + " Inspiration.";
+    } catch (error) { status.textContent = "Couldn't give Inspiration: " + error.message; }
+    finally { inspiring = false; await refresh(); }
+  });
   restBox.addEventListener("click", async event => {
     const kind = event.target.closest("[data-party-rest]")?.dataset.partyRest;
     if (!kind || restBusy || !room) return;
@@ -1594,7 +1610,7 @@ function setupDmInitiative(request, refresh) {
       renderTurns();
       const row = selected();
       const member = row && !row.enemy && row.damage_recipient && room.members?.find(m => m.member_id === row.damage_recipient);
-      if (cardKey !== JSON.stringify([row, member?.inspection, board.running, board.current])) renderEnemyCard(row);
+      if (cardKey !== JSON.stringify([row, member?.inspection, board.running, board.current, dmInspiring(room)])) renderEnemyCard(row);
       if (damageSignature !== damageNext) renderActions(room, selected(), busy);
       damageSignature = damageNext;
       return;
