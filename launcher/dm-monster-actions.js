@@ -140,17 +140,25 @@ function setupMonsterActions(el, change, selectRow) {
       if (recent || players.length === 1) quickTarget.set(row.id, recent || players[0].id);
       else quickTarget.delete(row.id);
     }
+    const single = strikes.length === 1;
+    const picked = () => players.find(p => p.id === quickTarget.get(row.id));
+    // Read as a sentence: "Wolf 1's Bite hits [Lark]" / "for [7] piercing damage" / [Hit Lark for 7].
+    const head = make("div");
+    head.className = "dm-quick-head";
+    head.append(Object.assign(make("strong", "Quick hit"), {className:"dm-quick-title"}),
+      Object.assign(make("span", "Rolled at the table? Tell it who got hit."), {className:"dm-quick-sub"}));
     const chips = make("div");
     chips.className = "dm-quick-targets";
     chips.setAttribute("role", "group");
     chips.setAttribute("aria-label", "Who it hits");
-    chips.append(Object.assign(make("span", "Hits"), {className:"dm-group-label"}));
+    chips.append(Object.assign(make("span", row.name + "'s " + (single ? strikes[0].name : power.name) + " targets"), {className:"dm-quick-lead"}));
     for (const player of players) {
       const chip = Object.assign(make("button", player.name), {type:"button", className:"dm-quick-target", disabled:busy});
       chip.setAttribute("aria-pressed", String(quickTarget.get(row.id) === player.id));
       chip.onclick = () => { quickTarget.set(row.id, player.id); quickKey = null; renderQuick(power, available); };
       chips.append(chip);
     }
+    const damageType = text => /Hit:\s*\d+\s*(?:\([^)]*\))?\s*([a-z]+) damage/i.exec(text || "")?.[1]?.toLowerCase() || "";
     const lines = strikes.map((strike, index) => {
       const amountKey = row.id + "/" + power.id + "/" + index;
       const line = make("label");
@@ -160,16 +168,18 @@ function setupMonsterActions(el, change, selectRow) {
       const amount = Object.assign(make("input"), {type:"number", min:0, max:100000, disabled:busy,
         value:String(quickAmounts.get(amountKey) ?? printedAverage(strike.text))});
       amount.setAttribute("aria-label", "Damage from " + strike.name);
-      amount.oninput = () => quickAmounts.set(amountKey, amount.value);
-      if (strikes.length > 1) line.append(hit);
-      line.append(make("span", strike.name), amount);
+      amount.oninput = () => { quickAmounts.set(amountKey, amount.value); label(); };
+      hit.onchange = label;
+      const kind = damageType(strike.text);
+      if (single) line.append(make("span", "for"), amount, make("span", (kind ? kind + " " : "") + "damage"));
+      else line.append(hit, Object.assign(make("span", strike.name), {className:"dm-quick-name"}), amount, make("span", (kind ? kind + " " : "") + "damage"));
       return {strike, hit, amount, amountKey};
     });
     const actor = row;
     const record = async hits => {
       const target = quickTarget.get(actor.id);
       const player = players.find(p => p.id === target);
-      if (!player) { quickStatus.textContent = "Pick who it hits."; return; }
+      if (!player) { quickStatus.textContent = "Pick who it targets first."; return; }
       const id = crypto.randomUUID();
       const parts = lines.map((line, index) => ({...line, strikeId:crypto.randomUUID(), hits:hits[index],
         damage:Math.max(0, Math.min(100000, Math.floor(Number(line.amount.value)) || 0))}));
@@ -190,13 +200,26 @@ function setupMonsterActions(el, change, selectRow) {
     };
     const buttons = make("div");
     buttons.className = "dm-controls";
-    const hitButton = Object.assign(make("button", strikes.length > 1 ? "Record hits" : "Hit"), {type:"button", className:"dm-primary", disabled:busy || !available});
-    hitButton.onclick = () => record(lines.map(line => strikes.length === 1 || line.hit.checked));
-    const missButton = Object.assign(make("button", strikes.length > 1 ? "All missed" : "Miss"), {type:"button", disabled:busy || !available});
+    const hitButton = Object.assign(make("button"), {type:"button", className:"dm-primary", disabled:busy || !available});
+    hitButton.onclick = () => record(lines.map(line => single || line.hit.checked));
+    const missButton = Object.assign(make("button", single ? "Miss" : "All missed"), {type:"button", disabled:busy || !available});
     missButton.onclick = () => record(lines.map(() => false));
     buttons.append(hitButton, missButton);
+    const hint = make("p");
+    hint.className = "dm-quick-hint";
+    function label() {
+      const player = picked();
+      const total = lines.reduce((sum, line) => sum + ((single || line.hit.checked) ? Math.max(0, Math.floor(Number(line.amount.value)) || 0) : 0), 0);
+      const count = lines.filter(line => single || line.hit.checked).length;
+      hitButton.textContent = !player ? (single ? "Hit" : "Record hits")
+        : single ? "Hit " + player.name + " for " + total
+        : count ? "Hit " + player.name + " " + count + (count === 1 ? " time" : " times") + " for " + total : "Record hits";
+      hint.textContent = !player ? "Pick who it targets, then Hit or Miss."
+        : (single ? "" : "Untick any that missed. ") + "The damage goes straight onto " + player.name + "'s sheet. For saves, crits or rolling here, use Preview action.";
+    }
+    label();
     const focused = quick.contains(document.activeElement) ? document.activeElement.getAttribute("aria-label") : null;
-    quick.replaceChildren(chips, ...lines.map(line => line.amount.closest("label") || line.amount.parentElement), buttons);
+    quick.replaceChildren(head, chips, ...lines.map(line => line.amount.closest("label") || line.amount.parentElement), buttons, hint);
     if (focused) [...quick.querySelectorAll("[aria-label]")].find(node => node.getAttribute("aria-label") === focused)?.focus({preventScroll:true});
   }
 
