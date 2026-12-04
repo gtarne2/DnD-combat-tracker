@@ -76,7 +76,7 @@ To exercise refresh against a running launcher, use an isolated settings directo
 
 ## Windows builds from GitHub
 
-`.github/workflows/windows-build.yml` builds on a Windows runner for every push to `dev` (not for changes only to `docs/`, `owlbear/` or Markdown): it runs `cargo test --locked`, `cargo build --release --locked --bins` and `launcher\build.cmd`, then replaces the `dev-build` pre-release with `Roundtable-5e-Tracker-Windows.zip`. The download link stays the same: `https://github.com/gtarne2/roundtable-5e-tracker/releases/download/dev-build/Aurora-Combat-Tracker-Windows.zip`. Pull requests into `dev` run the same build as a check without publishing, and each run also keeps the zip as an artifact. The Mac player app builds in `.github/workflows/macos-player.yml` the same way, as a run artifact.
+`.github/workflows/windows-build.yml` builds on a Windows runner for code pushed to `dev` or proposed in a PR into `dev`. It runs `cargo test --locked`, builds both release helpers and the launcher, and rehearses DM replies with both Web Locks and IndexedDB. Each successful run keeps the Windows zip as an artifact. A successful push to `dev` refreshes the [rolling Windows download](https://github.com/gtarne2/roundtable-5e-tracker/releases/download/dev-build/Roundtable-5e-Tracker-Windows.zip). The Mac player app builds in `.github/workflows/macos-player.yml` as a run artifact.
 
 ## Windows builds from the cloud
 

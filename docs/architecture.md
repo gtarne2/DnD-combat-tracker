@@ -154,6 +154,8 @@ The player claims damage through the same writer and receipt path as healing. Th
 
 The owner checks the authoritative window and their pending clock deliveries before spending. Under the sheet writer, `party-windows.js` revalidates the prepared Shield reaction and slot, then saves its spend, effect, receipt and reply outbox in one write. Shield uses the existing owner-start effect boundary. The player chooses the outcome at the table. If the window closes while a saved reply is in transit, the host rejects the late reply and the sheet explains how to undo or manually correct the spend. Other reactions with unresolved mechanics use table adjudication.
 
+The player view keeps each open form in place for its room, member, window ID and generation. This preserves keyboard focus and unsent choices while other questions change. The form tracks reaction options by spell key and resource pool so a change to the list cannot silently select a different spend. If a chosen option becomes unavailable, the form requires a fresh choice and retains the table answer. Unsent drafts and question numbers are local to the open page.
+
 The recipient projection carries the window ID, generation and question kind. The reply carries a ruling and whether a reaction was used. Addressed replay events carry only a change marker. Raw rolls, private labels, saves, defenses, slot choices and spell names are outside these exchanges. The public announcement list contains only text entered explicitly by the DM. LAN packets require protocol 2. Resuming a saved room with the updated package preserves its certificate, port, members and data. Version 1 helpers or invitations receive an incompatibility error.
 
 #### Bounded Assist

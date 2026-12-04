@@ -83,7 +83,7 @@ module.exports = async function strikeWindows({launch,pageFor,open,api,lanPath})
   await button("Start / resume encounter").click();
   if (process.argv.includes("--assist")) await dashboard.getByLabel("Action mode").selectOption("assist");
   await button("Preview action").click();
-  for (const [index, target] of [owner,owner,second,owner,second,owner].entries()) {
+  for (const [index, target] of [owner,owner,second,owner,second,owner,owner].entries()) {
     if (index) await dialog.getByRole("button",{name:"Add strike or target"}).click();
     const strike = dialog.locator("fieldset").nth(index);
     await strike.getByLabel("Target",{exact:true}).selectOption(target);
@@ -157,6 +157,56 @@ module.exports = async function strikeWindows({launch,pageFor,open,api,lanPath})
   }
   await edit({kind:"finalize_damage",action_id:actionId,strike_id:strikes[0],decision:{kind:"final",amount:3}},dm,false);
 
+  const firstForm = prompt(sheet,first);
+  await choose(sheet,first,"miss",true);
+  const firstAnswer = firstForm.getByLabel("Table answer");
+  const firstReaction = firstForm.getByLabel("Use reaction");
+  await firstAnswer.focus();
+  const firstLabel = await firstForm.locator("strong").innerText();
+  const chosenReaction = await firstReaction.locator("option:checked").innerText();
+  const sibling = await ask(6,"attack");
+  const siblingForm = prompt(sheet,sibling);
+  await siblingForm.waitFor();
+  async function assertFirstDraft() {
+    assert.equal(await firstAnswer.inputValue(),"miss","The first answer survives changes to another question");
+    assert.equal(await firstReaction.locator("option:checked").innerText(),chosenReaction);
+    assert.equal(await firstAnswer.evaluate(el=>el===el.ownerDocument.activeElement),true);
+    assert.equal(await firstForm.locator("strong").innerText(),firstLabel);
+    assert.deepEqual(await clock(sheet),{current:"party:"+source,slot:0,reaction:false,shield:0,expired:0});
+  }
+  await assertFirstDraft();
+  assert.notEqual(await siblingForm.locator("strong").innerText(),firstLabel);
+  await sheet.waitForResponse(response=>response.url()===guest.url+"/state" && response.ok());
+  await assertFirstDraft();
+  await showHistory();
+  await history.getByRole("button",{name:"Cancel question on strike 7",exact:true}).click();
+  await phase(6,"canceled");
+  await siblingForm.waitFor({state:"detached"});
+  await assertFirstDraft();
+
+  // Removing an earlier option must not move the selection to a different slot.
+  await firstReaction.selectOption({index:2});
+  const secondSlot = await firstReaction.locator("option:checked").innerText();
+  await tab.locator("#session-files").getByRole("button",{name:"Close",exact:true}).click();
+  const poolButton = (verb, level) => tab.locator("#encounter-resources").getByRole("button",{
+    name:verb + ": Level " + level + " Spell slot",exact:true
+  });
+  for (let i=0;i<3;i++) await poolButton("Spend",1).click();
+  await firstReaction.locator("option").filter({hasText:"Level 1 Spell slot"}).waitFor({state:"detached"});
+  assert.equal(await firstReaction.locator("option:checked").innerText(), secondSlot);
+  for (let i=0;i<3;i++) await poolButton("Spend",2).click();
+  await firstForm.getByRole("status").getByText(/Choose an available reaction or No reaction/).waitFor();
+  assert.equal(await firstReaction.inputValue(),"");
+  assert.equal(await firstReaction.evaluate(el=>el.validity.valueMissing),true);
+  assert.equal(await firstAnswer.inputValue(),"miss");
+  assert.equal((await currentWindow(0)).resolution.kind,"pending");
+  for (const level of [1,2]) {
+    for (let i=0;i<3;i++) await poolButton("Restore",level).click();
+  }
+  await firstReaction.selectOption({label:chosenReaction});
+  await assertFirstDraft();
+  await tab.getByRole("button",{name:"Session",exact:true}).click();
+
   const context = sheet.context();
   let bodies = [];
   await context.route("**/window",async route => {
@@ -170,7 +220,7 @@ module.exports = async function strikeWindows({launch,pageFor,open,api,lanPath})
     }
     return route.continue();
   });
-  const submit = await Promise.all([sheet,tab].map(page=>choose(page,first,"miss",true)));
+  const submit = [firstForm.getByRole("button",{name:"Send reply",exact:true}),await choose(tab,first,"miss",true)];
   await Promise.all(submit.map(control=>control.dispatchEvent("click")));
   const answered = await phase(0,"answered");
   assert.deepEqual(answered.reply,{answer:"miss",reacted:true});
@@ -186,12 +236,14 @@ module.exports = async function strikeWindows({launch,pageFor,open,api,lanPath})
   assert.equal((await host()).offers.length,0);
 
   const stale = await ask(1,"attack");
+  await choose(sheet,stale,"hit");
   await edit({kind:"move_up",id:tied});
   await edit({kind:"correct",id:tied});
   await edit({kind:"correct",id:source});
   await phase(1,"pending");
   await edit({kind:"next"});
   await phase(1,"stale");
+  await prompt(sheet,stale).waitFor({state:"detached"});
   assert.equal((await reply(guest,stale)).ok,false);
   await wait(()=>clock(sheet),v=>v.current==="owner" && !v.reaction && v.shield===0 && v.expired===1,"Shield expired once on owner's start");
   await override(1,"hit");
@@ -206,6 +258,7 @@ module.exports = async function strikeWindows({launch,pageFor,open,api,lanPath})
   await observer.stop();
   const offline = await ask(2,"save");
   const canceled = await ask(3,"save");
+  await choose(sheet,canceled,"save_failure");
   await showHistory();
   await history.getByRole("button",{name:"Cancel question on strike 4",exact:true}).click();
   await phase(3,"canceled");
@@ -214,7 +267,9 @@ module.exports = async function strikeWindows({launch,pageFor,open,api,lanPath})
   assert.equal(replacement.version,canceled.version+1);
   assert.equal((await reply(guest,canceled,"save_failure")).ok,false);
   await phase(3,"pending");
-  await (await choose(sheet,replacement,"pass")).click();
+  await prompt(sheet,canceled).waitFor({state:"detached"});
+  assert.equal(await prompt(sheet,replacement).getByLabel("Table answer").inputValue(),"pass");
+  await prompt(sheet,replacement).getByRole("button",{name:"Send reply",exact:true}).click();
   assert.equal((await phase(3,"answered")).reply.answer,"pass");
   await override(3,"miss");
   await edit({kind:"next"});

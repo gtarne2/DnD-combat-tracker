@@ -36,6 +36,21 @@ jobs:
       - name: Build the launcher
         shell: cmd
         run: launcher\build.cmd
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install browser test tools
+        shell: pwsh
+        run: |
+          npm install --prefix target/browser-tools --no-save --no-package-lock playwright@1.62.1
+          npx --prefix target/browser-tools playwright install chromium
+      - name: Rehearse DM replies on Windows
+        shell: pwsh
+        run: |
+          $env:NODE_PATH = (Resolve-Path 'target/browser-tools/node_modules').Path
+          node tests/party-launcher.cjs --strike-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/party-launcher.cjs --strike-windows --fallback-writer
       - name: Zip
         shell: pwsh
         run: |
