@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turn bar</title>
+<link rel="stylesheet" href="turn-bar.css">
+</head>
+<body>
+<main id="bar" hidden aria-live="polite">
+  <div class="round"><span class="label">Round</span><span id="round"></span></div>
+  <div class="now">
+    <span class="label" id="now-label">Now</span>
+    <span id="now" class="name"></span>
+  </div>
+  <div class="next">
+    <span class="label">Next</span>
+    <ol id="next"></ol>
+  </div>
+</main>
+<!-- R113: a kill moment covers the bar for a few seconds, then the bar is back. -->
+<aside id="kill" hidden aria-live="assertive">
+  <span id="kill-names" class="kill-names"></span>
+  <span id="kill-line" class="kill-line"></span>
+</aside>
+<script type="module" src="turn-bar.js"></script>
+</body>
+</html>

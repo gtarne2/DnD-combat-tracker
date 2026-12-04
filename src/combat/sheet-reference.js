@@ -11,6 +11,15 @@ const sheetReference = (() => {
   let searching = false;
   let editing;
   let notes = sessionView.get("referenceNotes") || {};
+  // R108: the SRD rules sit beside the sheet's own entries. The data is embedded in the page and
+  // parsed the first time Find opens.
+  rulesSearch.setLoader(() => {
+    const data = byId("roundtable-rules");
+    return data ? JSON.parse(data.textContent) : null;
+  });
+  const filters = rulesSearch.filterBar({kinds: ["all", "spell", "condition", "rule", "gear", "class", "origin"],
+    extra: [["sheet", "My sheet"]], onChange: () => { renderResults(); query.focus(); }});
+  byId("sheet-reference-filters").replaceWith(filters.element);
 
   function node(tag, text) {
     const element = document.createElement(tag);
@@ -93,12 +102,16 @@ const sheetReference = (() => {
     container.replaceChildren();
     if (entry.kind === "Attack" && !entry.gear) {
       const gear = linkedGear(entry);
-      if (gear) container.append(link(gear.id, `Gear · ${gear.name}`));
+      if (gear) {
+        container.append(link(gear.id, `Gear · ${gear.name}`));
+        container.append(button(`Table notes · ${gear.name}`, () => editNotes(gear)));
+      }
     }
     if (entry.gear) {
       for (const attack of catalog.values()) {
         if (attack.kind === "Attack" && !attack.gear && linkedGear(attack)?.id === entry.id) {
           container.append(link(attack.id, `Attack · ${attack.name}`));
+          container.append(button(`Table notes · ${attack.name}`, () => editNotes(attack)));
         }
       }
     }
@@ -153,17 +166,32 @@ const sheetReference = (() => {
     if (currentId && dialog.open) showDetail(currentId, false);
   });
 
+  function heading(text) {
+    const title = node("p", text);
+    title.className = "rules-group-heading";
+    return title;
+  }
   function renderResults() {
-    const terms = query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    const scores = [...catalog.values()].map((entry) => {
+    const {kind, edition} = filters.value();
+    const raw = query.value.trim();
+    const terms = raw.toLowerCase().split(/\s+/).filter(Boolean);
+    const scores = kind !== "all" && kind !== "sheet" ? [] : [...catalog.values()].map((entry) => {
       const title = entry.name.toLowerCase();
       const text = `${title} ${entry.kind} ${entry.summary || ""} ${entry.facts?.map((fact) => fact.textContent).join(" ") || ""} ${notes[entry.id]?.text || ""}`.toLowerCase();
       if (!terms.every((term) => text.includes(term))) return null;
       const score = title === terms.join(" ") ? 3 : title.startsWith(terms.join(" ")) ? 2 : terms.some((term) => title.includes(term)) ? 1 : 0;
       return {entry, score};
     }).filter(Boolean).sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name));
+    // Rules show once two letters are typed, or straight away when a rules filter is picked.
+    const wantRules = kind !== "sheet" && (raw.length >= 2 || kind !== "all");
+    if (wantRules && !rulesSearch.loaded()) {
+      rulesSearch.ready().then(() => { if (rulesSearch.loaded()) renderResults(); }).catch(() => {});
+    }
+    const rules = wantRules && rulesSearch.loaded() ? rulesSearch.search(raw, {kind, edition, limit: raw ? 40 : 200}) : [];
     resultList.replaceChildren();
-    for (const {entry} of scores.slice(0, 40)) {
+    const sheetResults = scores.slice(0, rules.length ? 12 : 40);
+    if (sheetResults.length && rules.length) resultList.append(heading("On your sheet"));
+    for (const {entry} of sheetResults) {
       const result = link(entry.id, "");
       result.className = "sheet-search-result";
       const total = entry.control?.querySelector("strong")?.textContent;
@@ -171,13 +199,44 @@ const sheetReference = (() => {
       if (total) result.append(node("strong", total));
       resultList.append(result);
     }
+    if (rules.length) {
+      resultList.append(heading(sheetResults.length ? "Rules (SRD)" : `Rules (SRD) · ${rules.length}${rules.length >= (raw ? 40 : 200) ? "+" : ""}`));
+      for (const entry of rules) resultList.append(rulesSearch.resultButton(entry, showRule));
+    }
     byId("sheet-reference-empty").hidden = Boolean(resultList.childElementCount);
+  }
+  // A rules entry opens in the same pane; Back returns to the results with the search kept.
+  function showRule(entry) {
+    if (currentId) trail.push(currentId);
+    currentId = undefined;
+    byId("sheet-reference-heading").textContent = "Rules";
+    byId("sheet-reference-search").hidden = true;
+    byId("sheet-reference-detail").hidden = false;
+    byId("sheet-reference-back").hidden = false;
+    rulesSearch.renderDetail(byId("sheet-reference-body"), entry);
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    byId("sheet-reference-back").focus();
+  }
+  // The SRD text for something on the sheet (a spell, feature or item of the same name).
+  function rulesLink(content, entry) {
+    if (!rulesSearch.loaded() || entry.kind === "Roll") return;
+    const kinds = ["spell", "feature", "magic-item", "item", "origin", "condition"];
+    const match = kinds.map((kind) => rulesSearch.find(kind, entry.name, filters.value().edition)).find(Boolean);
+    if (!match) return;
+    const row = node("div");
+    row.className = "reference-links";
+    const open = button(`Rules text · ${match.name} (${match.edition})`, () => showRule(match));
+    open.dataset.rulesLink = match.id;
+    row.append(open);
+    content.append(row);
   }
   function openSearch() {
     searching = true;
     trail = [];
     currentId = undefined;
-    byId("sheet-reference-heading").textContent = "Find on sheet";
+    rulesSearch.ready().catch(() => {});
+    byId("sheet-reference-heading").textContent = "Find";
     byId("sheet-reference-search").hidden = false;
     byId("sheet-reference-detail").hidden = true;
     renderResults();
@@ -200,6 +259,7 @@ const sheetReference = (() => {
     byId("sheet-reference-back").hidden = !searching && !trail.length;
     const content = byId("sheet-reference-body");
     content.replaceChildren();
+    content.classList.remove("rules-detail");
     if (entry.timings?.size) {
       const timing = node("p", [...entry.timings].join(" · "));
       timing.className = "reference-meta";
@@ -218,6 +278,7 @@ const sheetReference = (() => {
       content.append(summary);
     }
     addOptionLinks(content, id);
+    rulesLink(content, entry);
     if (entry.moxiePool) {
       const poolPanel = node("div");
       poolPanel.className = "reference-links";

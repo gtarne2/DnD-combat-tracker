@@ -1,0 +1,76 @@
+<dialog id="sheet-settings" aria-labelledby="sheet-settings-title">
+  <div class="dialog-heading"><h2 id="sheet-settings-title">Settings</h2><form method="dialog"><button>Close</button></form></div>
+  <p class="settings-note">Saved in this browser for every character. <button type="button" class="quiet-button" data-dialog="sheet-shortcuts" aria-keyshortcuts="Shift+?">Keyboard shortcuts <kbd>?</kbd></button></p>
+  <fieldset class="settings-group">
+    <legend>Turn tracking</legend>
+    <label><input type="checkbox" data-sheet-setting="trackActions"> Track my action, bonus action and reaction in the DM's initiative</label>
+    <label><input type="checkbox" data-sheet-setting="trackActionsSolo"> Also track them in solo encounters on this sheet</label>
+    <p class="settings-hint">Spent actions show in the Combat options heading. Click a spent one to mark it ready again when the table rules otherwise. Companions with their own turn have Turn actions on their card.</p>
+    <label><input type="checkbox" data-sheet-setting="turnChime"> Play a soft chime when I'm up next and when my turn starts</label>
+  </fieldset>
+  <fieldset class="settings-group">
+    <legend>Assists</legend>
+    <label><input type="checkbox" data-sheet-setting="autoRollArea"> Roll area spell damage for me</label>
+    <p class="settings-hint">When off, type the damage you rolled at the table, or use the Roll button on the spell's card.</p>
+    <label><input type="checkbox" data-sheet-setting="concentrationReminder"> Pop up a concentration check when I take damage</label>
+    <p class="settings-hint">Shows the save DC. You roll and record the result. When off, the check waits in the Concentration box.</p>
+    <label><input type="checkbox" data-sheet-setting="rollConcentration"> Roll concentration saves for me</label>
+    <p class="settings-hint">The concentration check gets a Roll save button: d20 plus your Constitution save, recorded against the DC. When off, roll at the table and record the result.</p>
+    <label><input type="checkbox" data-sheet-setting="rollDeathSaves"> Roll death saves for me</label>
+    <p class="settings-hint">At 0 HP the HP card shows a Roll button. When off, type the d20 you rolled, or click Success or Failure.</p>
+  </fieldset>
+  <fieldset class="settings-group">
+    <legend>Colours</legend>
+    <div class="palette-pick" role="radiogroup" aria-label="Colour palette">
+      <label><input type="radio" name="palette" value="midnight" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#0c1119"></span><span style="background:#192533"></span><span style="background:#415269"></span><span style="background:#b9c7d7"></span></span>Midnight</label>
+      <label><input type="radio" name="palette" value="forest" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#08140e"></span><span style="background:#152a20"></span><span style="background:#3a6652"></span><span style="background:#b3d1c1"></span></span>Forest</label>
+      <label><input type="radio" name="palette" value="arcane" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#0f0c17"></span><span style="background:#1f1930"></span><span style="background:#4c416b"></span><span style="background:#c6bfdb"></span></span>Arcane</label>
+      <label><input type="radio" name="palette" value="stone" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#101011"></span><span style="background:#212124"></span><span style="background:#4d4d54"></span><span style="background:#c6c6cc"></span></span>Stone</label>
+      <label><input type="radio" name="palette" value="contrast" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#000000"></span><span style="background:#151517"></span><span style="background:#8f8f98"></span><span style="background:#ffffff"></span></span>High contrast</label>
+      <label><input type="radio" name="palette" value="light" data-palette-choice><span class="palette-swatches" aria-hidden="true"><span style="background:#eef2f7"></span><span style="background:#ffffff"></span><span style="background:#aab4c0"></span><span style="background:#364250"></span></span>Daylight</label>
+    </div>
+    <p class="settings-hint">Changes the app's backgrounds, borders and text. Gold always marks whose turn it is, and red, green and amber keep their meanings. High contrast suits a projector or a bright room. Shared by the DM dashboard and character sheets in this browser.</p>
+  </fieldset>
+  <fieldset class="settings-group">
+    <legend>Map</legend>
+    <label class="settings-choice">Spell area outline on the Owlbear map
+      <span class="outline-pick"><span class="outline-swatch" aria-hidden="true"></span><select data-sheet-choice="templateOutline">
+        <option value="">Automatic</option>
+        <option value="#e53935">Red</option>
+        <option value="#ec407a">Pink</option>
+        <option value="#ab47bc">Purple</option>
+        <option value="#5c6bc0">Indigo</option>
+        <option value="#42a5f5">Blue</option>
+        <option value="#26c6da">Teal</option>
+        <option value="#66bb6a">Green</option>
+        <option value="#eceff1">White</option>
+      </select></span></label>
+    <p class="settings-hint">The outline that marks your templates as yours. Yellow and orange are left out so it never looks like the gold current-turn ring. The fill keeps each spell's own colour.</p>
+  </fieldset>
+  <fieldset class="settings-group">
+    <legend>Party offers</legend>
+    <label><input type="checkbox" data-sheet-setting="autoAcceptOffers"> Accept damage and healing from the party automatically</label>
+    <p class="settings-hint">Damage from the DM, and healing or temporary HP from other players, apply as soon as they arrive, with Undo on the encounter rail. Attack grants still ask.</p>
+  </fieldset>
+  <p id="sheet-settings-status" class="focus-feedback" role="status"></p>
+  <fieldset class="settings-group settings-about">
+    <legend>About</legend>
+    <p class="settings-note">Roundtable: 5e Tracker is an unofficial fan tool. It is not affiliated with, endorsed or sponsored by Wizards of the Coast, or by the makers of Aurora or Owlbear Rodeo.</p>
+    <p class="settings-note">Icons by Lorc and Delapouite from <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>. Other licenses are listed in THIRD-PARTY-NOTICES.txt beside the app.</p>
+    <p class="settings-note">The rules in Find include material from the System Reference Document 5.1 and the System Reference Document 5.2.1 by Wizards of the Coast LLC, licensed under <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noreferrer">CC BY 4.0</a>; the text was restructured for search. Details in SRD-RULES-NOTICES.txt.</p>
+  </fieldset>
+</dialog>
+<dialog id="sheet-shortcuts" class="shortcuts-dialog" aria-labelledby="sheet-shortcuts-title">
+  <div class="dialog-heading"><h2 id="sheet-shortcuts-title">Keyboard shortcuts</h2><form method="dialog"><button>Close</button></form></div>
+  <dl class="shortcut-list">
+    <dt><kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Find on your sheet and in the rules</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>In Find: move through the results</dd>
+    <dt><kbd>Enter</kbd></dt><dd>In Find: open the first result</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Close a pop-up or menu</dd>
+    <dt><kbd>?</kbd></dt><dd>Show this list</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Portrait crop: move the picture (hold <kbd>Shift</kbd> for bigger steps)</dd>
+    <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Portrait crop: zoom in and out</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd></dt><dd>Divider between the option list and its details: resize</dd>
+  </dl>
+  <p class="settings-note">Shortcuts don't fire while you type in a box.</p>
+</dialog>
