@@ -690,6 +690,84 @@ async function main() {
     assert.equal(await compact.locator("#all-options").evaluate((list) => list.clientWidth), width);
     console.log(`Legacy encounter and journal, HP controls, death saves, and inspector persistence passed. Compact action list at 1536 × 745: ${height}px.`);
 
+    // R118: Undo for an HP change sits beside the HP controls on every page, names the change,
+    // and never reverses a later change, even one from another tab with the same label.
+    {
+      const context = await browser.newContext({viewport});
+      try {
+        const rowan = await context.newPage();
+        rowan.setDefaultTimeout(5000);
+        rowan.on("pageerror", (error) => errors.push(error.message));
+        const rowanUrl = generate(fixture("combat-sheet.dnd5e"), xml);
+        await rowan.goto(rowanUrl);
+        const hp = rowan.locator("#key-stats [data-stat=hp]");
+        const amount = rowan.locator("#key-stats [data-hp-amount]");
+        const hpUndo = rowan.locator("#key-stats [data-hp-undo]");
+        await expectText(hp, "27 / 27");
+        for (const pageName of ["journal", "inventory"]) {
+          await rowan.locator(`.command-nav [data-session-nav=${pageName}]`).click();
+          assert.equal(await hpUndo.isHidden(), true);
+          // Keyboard only: type 4, Tab to Damage, Enter; then Tab to the named Undo, Enter.
+          await amount.focus();
+          await rowan.keyboard.type("4");
+          await rowan.keyboard.press("Tab");
+          assert.equal(await rowan.evaluate(() => document.activeElement.dataset.hpOp), "damage");
+          await rowan.keyboard.press("Enter");
+          await expectText(hp, "23 / 27");
+          await expectText(hpUndo, "Undo 4 damage");
+          assert.match(await hpUndo.getAttribute("aria-label"), /HP 23 goes back to 27/);
+          await hpUndo.focus();
+          await rowan.keyboard.press("Enter");
+          await expectText(hp, "27 / 27");
+          await hpUndo.waitFor({state: "hidden"});
+          assert.equal(await rowan.evaluate(() => document.body.dataset.sessionPage), pageName);
+          assert.equal(await rowan.evaluate(() => document.activeElement.matches("[data-hp-amount]")), true);
+        }
+        // A superseding damage from a second tab: the first tab's old Undo id is refused under the
+        // writer's lock, although both entries read "recording damage".
+        await amount.fill("4");
+        await rowan.locator("#key-stats [data-hp-op=damage]").click();
+        await expectText(hp, "23 / 27");
+        const stale = await hpUndo.getAttribute("data-undo-id");
+        const other = await context.newPage();
+        other.on("pageerror", (error) => errors.push(error.message));
+        await other.goto(rowanUrl);
+        await expectText(other.locator("#key-stats [data-stat=hp]"), "23 / 27");
+        await other.locator("#key-stats [data-hp-amount]").fill("2");
+        await other.locator("#key-stats [data-hp-op=damage]").click();
+        await expectText(other.locator("#key-stats [data-stat=hp]"), "21 / 27");
+        assert.equal(await rowan.evaluate((id) => previewEncounter.undo(id), stale), false);
+        await expectText(rowan.locator("#encounter-status"), "Not undone");
+        await expectText(hp, "21 / 27");
+        // The first tab's button now names the newer change, and the header Undo still works.
+        await expectText(hpUndo, "Undo 2 damage");
+        assert.notEqual(await hpUndo.getAttribute("data-undo-id"), stale);
+        await rowan.locator("#undo-turn").click();
+        await expectText(hp, "23 / 27");
+        await expectText(hpUndo, "Undo 4 damage");
+        // Damage while concentrating raises the Constitution save; the HP Undo takes both back.
+        await rowan.evaluate(() => previewEncounter.transact((state) => {
+          state.focus.active = {id: ++state.focus.sequence, name: "Bless", label: "Bless", remaining: null};
+          return "concentrating on Bless";
+        }));
+        await amount.fill("6");
+        await rowan.locator("#key-stats [data-hp-op=damage]").click();
+        await expectText(rowan.locator("#concentration-save-prompt"), "Constitution save DC 10");
+        const reminder = rowan.locator("#concentration-reminder");
+        if (await reminder.isVisible()) await reminder.getByRole("button", {name: "Later", exact: true}).click();
+        await expectText(hpUndo, "Undo 6 damage");
+        await hpUndo.click();
+        await expectText(hp, "23 / 27");
+        assert.equal(await rowan.evaluate(() => previewEncounter.current().focus.pending.length), 0);
+        // A change that isn't HP becomes the latest, so the HP Undo steps aside.
+        await rowan.locator("#key-stats [data-hp-op=heal]").focus();
+        await rowan.evaluate(() => previewEncounter.transact((state) => { state.progress.round += 1; return "advancing the round"; }));
+        await hpUndo.waitFor({state: "hidden"});
+        await other.close();
+        console.log("HP Undo beside the change, keyboard use from Journal and Inventory, and the superseding-tab race passed.");
+      } finally { await context.close(); }
+    }
+
     for (const [displayWidth, displayHeight] of [[1920, 1080], [2560, 1440]]) {
       for (const scale of [1, 1.25]) {
         const viewport = {width: Math.floor(displayWidth / scale), height: Math.floor(displayHeight / scale)};

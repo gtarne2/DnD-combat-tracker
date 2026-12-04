@@ -93,6 +93,42 @@ const encounterTracker = (() => {
   function displayHp(hp) {
     return hp == null ? "Unavailable" : hp.max == null ? String(hp.current) : `${hp.current} / ${hp.max}`;
   }
+  // R118: Undo for the last HP change, beside the HP controls on every page. It names the change
+  // and is bound to that history entry, so it disappears (and the writer refuses it) once
+  // anything else, here or in another tab, becomes the latest change.
+  function hpUndoText(change) {
+    const {from, to} = change;
+    const lost = (from.current - to.current) + (from.temporary - to.temporary);
+    if (from.max !== to.max) return "Undo HP change";
+    if (to.current < from.current || to.current === from.current && to.temporary < from.temporary) return `Undo ${lost} damage`;
+    if (to.current > from.current) return `Undo ${to.current - from.current} healing`;
+    return `Undo ${to.temporary - from.temporary} temp HP`;
+  }
+  function paintHpUndo() {
+    const entry = previewEncounter.undoEntry();
+    const change = entry?.hp;
+    for (const button of document.querySelectorAll("[data-hp-undo]")) {
+      button.hidden = !change;
+      if (!change) { delete button.dataset.undoId; continue; }
+      const text = hpUndoText(change);
+      const back = change.from.current + (change.from.temporary ? ` + ${change.from.temporary} temp` : "");
+      if (button.dataset.undoId === entry.id) continue;
+      button.dataset.undoId = entry.id;
+      button.textContent = text;
+      button.title = `${text}: HP ${change.to.current} goes back to ${back}${entry.label ? " (" + entry.label + ")" : ""}`;
+      button.setAttribute("aria-label", button.title);
+    }
+  }
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-hp-undo]");
+    if (!button?.dataset.undoId) return;
+    const field = button.closest("[data-hp-quick]")?.querySelector("[data-hp-amount]");
+    Promise.resolve(previewEncounter.undo(button.dataset.undoId)).then(() => {
+      if (button.hidden || !button.isConnected) field?.focus({preventScroll: true});
+    });
+  });
+  document.addEventListener("preview-encounter-undo-refused", paintHpUndo);
+
   function paintKeyHp(progress) {
     const hp = progress.hp || initialHp();
     const text = hp ? displayHp(hp) : hpBaseline;
@@ -120,6 +156,7 @@ const encounterTracker = (() => {
     const pinnedResources = layoutPreferences.pinnedResources();
     const signature = JSON.stringify([progress, rows, sharedBoard && [sharedBoard.running, sharedBoard.current, sharedBoard.next, sharedBoard.round, sharedBoard.joined, partyInitiative.players()], byId("party-encounter-note").dataset.error, hpBaseline, undoLabel, previewEncounter.canUndo(), previewEncounter.isPersisted(), pinnedResources, partyInitiative.portraitKey()]);
     paintKeyHp(progress);
+    paintHpUndo();
     if (signature === lastRender) return;
     lastRender = signature;
     const sharedClock = Boolean(progress.partyClock);
@@ -391,7 +428,7 @@ const encounterTracker = (() => {
       return wrap ? "advancing to round " + progress.round : "advancing the turn";
     });
   });
-  byId("undo-turn").addEventListener("click", previewEncounter.undo);
+  byId("undo-turn").addEventListener("click", () => previewEncounter.undo());
 
   owner.addEventListener("submit", (event) => {
     event.preventDefault();

@@ -73,12 +73,36 @@ const previewEncounter = (() => {
       history = Array.isArray(value?.undo) ? value.undo.slice(-32).map((entry) => ({
         before: snapshot(entry?.before ?? entry),
         label: typeof entry?.label === "string" ? entry.label : "",
+        // R118: every entry has an identity, so an Undo button bound to one change can't reverse
+        // a later one. Entries saved before R118 get a stable one from their content.
+        id: typeof entry?.undoId === "string" ? entry.undoId : legacyId(entry),
+        hp: hpChange(entry?.undoHp),
       })) : [];
       return true;
     } catch (error) {
       if (!(error instanceof SyntaxError)) persisted = false;
       return false;
     }
+  }
+
+  function legacyId(entry) {
+    const text = JSON.stringify(entry ?? null);
+    let hash = 0x811c9dc5;
+    for (let index = 0; index < text.length; index += 1) hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);
+    return "legacy-" + (hash >>> 0).toString(36) + "-" + text.length.toString(36);
+  }
+  const hpValue = (hp) => hp && integer(hp.current) ? {current: hp.current, max: integer(hp.max) ? hp.max : null,
+    temporary: integer(hp.temporary) ? hp.temporary : 0} : null;
+  function hpChange(value) {
+    const from = hpValue(value?.from), to = hpValue(value?.to);
+    return from && to ? {from, to} : null;
+  }
+  // The owner's HP before and after an update, when it changed (a missing progress.hp is the
+  // sheet's imported HP). Only read at run time, after turns.js has defined encounterTracker.
+  function ownerHpChange(before, after) {
+    const from = hpValue(encounterTracker.hp(before)), to = hpValue(encounterTracker.hp(after));
+    if (!from || !to || from.current === to.current && from.temporary === to.temporary && from.max === to.max) return null;
+    return {from, to};
   }
 
   function refresh() {
@@ -97,7 +121,7 @@ const previewEncounter = (() => {
     const retained = previous.slice();
     while (persisted) {
       try {
-        const undo = retained.map(({before, label}) => ({...before, label}));
+        const undo = retained.map(({before, label, id, hp}) => ({...before, label, undoId: id, ...(hp ? {undoHp: hp} : {})}));
         localStorage.setItem(key, JSON.stringify({...draft, partyDelivery: ledger, undo}));
         return retained;
       } catch (error) {
@@ -193,7 +217,8 @@ const previewEncounter = (() => {
       }
     }
     let nextHistory = changed && undo
-      ? [...history, {before: state, label: typeof result === "string" ? result : label}].slice(-32)
+      ? [...history, {before: state, label: typeof result === "string" ? result : label, id: crypto.randomUUID(),
+        hp: ownerHpChange(state, draft)}].slice(-32)
       : history;
     if (shared || clock || boundary) nextHistory = [];
     if (rebase && (changed || receipt)) {
@@ -215,10 +240,17 @@ const previewEncounter = (() => {
     return retained ? "durable" : "failed";
   }
 
-  function undo() {
+  // expected: the history entry a contextual Undo button names. Storage is reread under the lock,
+  // so a change from another tab since the button appeared is never reversed in its place.
+  function undo(expected) {
     return locked(() => {
       const entry = history.at(-1);
-      if (!entry) return;
+      if (!entry) return false;
+      if (typeof expected === "string" && entry.id !== expected) {
+        status.textContent = "Not undone: something changed after that. Use Undo at the top right to step back one change at a time.";
+        document.dispatchEvent(new Event("preview-encounter-undo-refused"));
+        return false;
+      }
       const previous = structuredClone(entry.before);
       previous.importedStacks = state.importedStacks;
       // Keep IDs monotonic so a stale confirmation or save cannot target a later event.
@@ -243,7 +275,8 @@ const previewEncounter = (() => {
       if (!retained) persisted = false;
       status.textContent = entry.label ? "Combat update undone · " + entry.label + "." : "Combat update undone.";
       document.dispatchEvent(new Event("preview-encounter-undo"));
-    }).catch(() => { status.textContent = "Could not undo the update. Try again."; });
+      return true;
+    }).catch(() => { status.textContent = "Could not undo the update. Try again."; return false; });
   }
 
   window.addEventListener("storage", (event) => {
@@ -288,5 +321,6 @@ const previewEncounter = (() => {
       delivery = next;
     }, true),
     canUndo: () => history.length > 0, undoLabel: () => history.at(-1)?.label || "",
+    undoEntry: () => history.at(-1) ? {id: history.at(-1).id, label: history.at(-1).label, hp: history.at(-1).hp} : null,
     reconcile: (callback) => reconciliations.push(callback) };
 })();

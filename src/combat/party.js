@@ -257,7 +257,8 @@ function initiativeWriter(request) {
   let showEarlier = false;
   let railKey;
   function notice(text, undoState = null) {
-    notices.push({id: crypto.randomUUID(), text, undoState});
+    // The Undo is bound to the history entry that was latest when the notice appeared (R118).
+    notices.push({id: crypto.randomUUID(), text, undoState, undoId: undoState ? previewEncounter.undoEntry()?.id : null});
     if (notices.length > 4) notices.shift();
     railKey = null;
   }
@@ -387,7 +388,7 @@ function initiativeWriter(request) {
         undo.type = "button";
         undo.className = "quiet-button";
         undo.textContent = "Undo";
-        undo.onclick = () => { item.undoState = null; item.text += " · Undone on this sheet"; railKey = null; previewEncounter.undo(); };
+        undo.onclick = () => { item.undoState = null; item.text += " · Undone on this sheet"; railKey = null; previewEncounter.undo(item.undoId || undefined); };
         line.append(" ", undo);
       }
       const dismiss = document.createElement("button");

@@ -224,3 +224,7 @@ body.is-concentrating[data-fight="off"]:not([data-session-page="combat"]) .overv
 .roll-popover dd { margin: 0; font-variant-numeric: tabular-nums; }
 .roll-popover p { margin: 0; font-size: 13px; }
 .roll-popover > button { justify-self: start; }
+
+/* R118: the HP Undo takes its own line under the amount box and HP buttons. */
+.hp-quick { flex-wrap: wrap; }
+.hp-quick > .hp-undo { flex: 1 0 100%; margin-top: 0; text-align: center; }

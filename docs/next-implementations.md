@@ -25,6 +25,8 @@ node tests/party-launcher.cjs --strike-windows --fallback-writer
 
 ## 2. Put HP Undo beside the change
 
+**Implemented as R118 on PR #51.** See the [handoff](handoff.md#hp-undo-beside-the-change-handoff-r118).
+
 **Assignment.** Roundtable already puts Undo in the shared player header and describes the current entry in its tooltip. Start by testing the synthetic Rowan sheet at 27/27. Open Journal, enter 4, choose Damage, then use the existing header Undo to restore 27/27. Make the action being reversed evident alongside the HP change and cover the race where the latest history entry has changed. [HP controls](../src/combat/turns.js) · [Undo writer](../src/combat/encounter.js) · [Header assembly](../src/combat/html.rs) · [R9, R20, R58 and R103](requirements.md)
 
 Use the existing undo history and writer for both the header and the encounter rail. Bind the contextual action to the change it names. The writer rereads storage under its lock, so recheck eligibility there before undoing. A later edit from another tab must never be reversed by an old **Undo damage** button, including when the later edit has the same display label.

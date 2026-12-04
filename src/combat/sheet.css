@@ -105,6 +105,10 @@ article { min-width: 0; overflow-wrap: anywhere; }
 .temp-hp { color: #bbd8ff; font-size: 13px; font-weight: 650; white-space: nowrap; }
 .health-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
 .health-actions button { padding: 2px 6px; }
+/* R118: Undo for the last HP change, right under the HP buttons. */
+.hp-undo { display: block; margin-top: 4px; padding: 1px 8px; font-size: 12px; color: var(--gold); border-color: #806739; background: #2a2318; }
+.hp-undo:hover:not(:disabled) { border-color: var(--gold); }
+.hp-undo[hidden] { display: none; }
 .quick-temp-hp { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .quick-temp-hp label { font-size: 12px; color: var(--muted); }
 .quick-temp-hp input { width: 4em; }
@@ -1331,6 +1335,8 @@ h1, h2, h3 { text-wrap: balance; }
 :root[data-palette="light"] [data-stat="hp"] { color: var(--teal); }
 :root[data-palette="light"] .hp-card { border-color: #6a988e; background-color: #e0e9ec; }
 :root[data-palette="light"] .temp-hp { color: #4e6b90; }
+:root[data-palette="light"] .hp-undo { color: var(--gold); border-color: #9e824e; background-color: #ebe7e1; }
+:root[data-palette="light"] .hp-undo:hover:not(:disabled) { border-color: var(--gold); }
 :root[data-palette="light"] .quick-temp-hp label { color: var(--muted); }
 :root[data-palette="light"] .option-roll-adjustment { color: var(--teal); }
 :root[data-palette="light"] .option-roll-extra { color: var(--teal); }
