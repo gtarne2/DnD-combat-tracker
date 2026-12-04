@@ -143,11 +143,14 @@
 @media (prefers-reduced-motion: reduce) { .feature-list > *, .ability-score-list button { transition: none; } }
 
 /* R117: Character page trackers, abilities with saves, and clearer skill marks. */
-.character-trackers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; margin-bottom: 12px; }
+.character-trackers { display: grid; gap: 8px; }
 .character-trackers:empty { display: none; }
-.tracker-card { display: grid; align-content: start; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+.tracker-card { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; gap: 4px 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px;
   background: linear-gradient(180deg, var(--surface), var(--well) 90px); }
 .tracker-card h3 { margin: 0; color: var(--muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .055em; }
+.tracker-card > :not(h3) { grid-column: 2; }
+.tracker-card > h3 { grid-row: 1; min-width: 7.5em; }
+.tracker-card > .tracker-note { grid-column: 1 / -1; }
 .tracker-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.35; text-wrap: pretty; }
 .tracker-toggle { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 5px 12px 5px 8px; border-radius: 999px; font-weight: 650; }
 .tracker-star { font-size: 20px; line-height: 1; color: var(--muted); transition: color .15s, transform .15s; }
