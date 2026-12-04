@@ -390,18 +390,78 @@ async function main() {
     await tactics.locator("#sheet-settings").getByRole("button", {name: "Close"}).click();
     const blade = row(tactics, "Practice Blade").locator("[data-record-attack]");
     const bow = row(tactics, "Practice Bow").locator("[data-record-attack]");
-    await blade.click();
+    const focusedText = () => tactics.evaluate(() => document.activeElement?.textContent || "");
+    const followup = (holder) => holder.locator(".strike-followup");
+    // R119: a keyboard user finishes the strike beside the weapon they used.
+    await blade.focus();
+    await blade.press("Enter");
     await expectText(tactics.locator("#attack-sequence"), "Attack 1 of 2");
-    await tactics.getByRole("button", {name: "Add Sneak Attack · 3d6"}).click();
-    await tactics.getByRole("button", {name: "Drive Back", exact: true}).click();
+    await expectText(followup(row(tactics, "Practice Blade")), "Attack 1 of 2 · 1 left");
+    assert.equal(await tactics.locator("#attack-riders").isHidden(), true);
+    await tactics.keyboard.press("Tab");
+    assert.equal(await focusedText(), "Add Sneak Attack · 3d6");
+    await tactics.keyboard.press("Enter");
+    await expectText(followup(row(tactics, "Practice Blade")), "Sneak Attack used");
+    assert.equal(await focusedText(), "Drive Back");
+    await tactics.keyboard.press("Enter");
     // Undo sits in the character bar; what it would undo is its tooltip.
     await tactics.locator('#undo-turn[title="Undo recording Drive Back"]').waitFor();
-    await bow.click();
+    assert.equal(await focusedText(), "Attack");
+    const bladeRow = await row(tactics, "Practice Blade").boundingBox();
+    const bladeFollowup = await followup(row(tactics, "Practice Blade")).boundingBox();
+    assert.ok(bladeFollowup.x >= bladeRow.x && bladeFollowup.x + bladeFollowup.width <= bladeRow.x + bladeRow.width + 0.5,
+      "The strike follow-up fits inside its row at the compact desktop size");
+    await bow.focus();
+    await bow.press("Enter");
     await expectText(tactics.locator("#last-attack"), "Practice Bow");
     await expectText(tactics.locator("#attack-sequence"), "Attack 2 of 2");
+    await expectText(followup(row(tactics, "Practice Bow")), "Attack 2 of 2 · 0 left");
+    assert.equal(await followup(row(tactics, "Practice Blade")).count(), 0);
+    assert.equal(await tactics.locator(".strike-followup").count(), 1);
     assert.equal(await tactics.getByRole("button", {name: "Sneak Attack used"}).isDisabled(), true);
     assert.equal(await blade.isDisabled(), true);
+    assert.equal(await bow.isDisabled(), true);
+    // Undo returns the follow-up to the blade's strike; doing the bow again spends nothing new.
+    await tactics.locator("#undo-turn").click();
+    await expectText(followup(row(tactics, "Practice Blade")), "Attack 1 of 2 · 1 left");
+    await followup(row(tactics, "Practice Bow")).waitFor({state: "detached"});
+    await bow.click();
+    await expectText(followup(row(tactics, "Practice Bow")), "Attack 2 of 2 · 0 left");
+    // Filtering the bow out moves the riders to the encounter rail, and back when it returns.
+    await tactics.locator("#option-search").fill("Practice Blade");
+    await tactics.locator("#attack-riders").getByRole("button", {name: "Sneak Attack used"}).waitFor();
+    await tactics.locator(".strike-followup").waitFor({state: "detached"});
+    await tactics.locator("#option-search").fill("");
+    await expectText(followup(row(tactics, "Practice Bow")), "Attack 2 of 2");
+    assert.equal(await tactics.locator("#attack-riders").isHidden(), true);
     await tactics.locator("#next-turn").click();
+    await tactics.locator(".strike-followup").waitFor({state: "detached"});
+    assert.equal(await tactics.locator("#attack-riders").isHidden(), true);
+    // The same sequence from a pinned Quick Action, on the character's next turn.
+    for (let step = 0; step < 4 && await blade.isDisabled(); step += 1) {
+      await tactics.locator("#next-turn").click();
+      await tactics.waitForTimeout(150);
+    }
+    assert.equal(await blade.isDisabled(), false);
+    await row(tactics, "Practice Blade").locator(".option-title").click();
+    await tactics.locator("#option-inspector").getByRole("button", {name: "Pin to Quick Actions"}).click();
+    const quickBlade = tactics.locator("#quick-items").getByRole("button", {name: "Attack Practice Blade"});
+    await quickBlade.focus();
+    await quickBlade.press("Enter");
+    const quickEntry = tactics.locator("#quick-items [data-quick-entry]")
+      .filter({has: tactics.getByRole("button", {name: "Attack Practice Blade"})});
+    await expectText(followup(quickEntry), "Attack 1 of 2 · 1 left");
+    await tactics.keyboard.press("Tab");
+    assert.equal(await focusedText(), "Add Sneak Attack · 3d6");
+    await tactics.keyboard.press("Enter");
+    await expectText(followup(quickEntry), "Sneak Attack used");
+    assert.equal(await focusedText(), "Drive Back");
+    await bow.click();
+    await expectText(followup(row(tactics, "Practice Bow")), "Attack 2 of 2 · 0 left");
+    assert.equal(await quickBlade.isDisabled(), true);
+    await tactics.locator("#quick-items").getByRole("button", {name: "Unpin Quick Action: Practice Blade"}).click();
+    await tactics.locator("#next-turn").click();
+    await tactics.locator(".strike-followup").waitFor({state: "detached"});
     await tactics.getByRole("button", {name: "Record damage"}).click();
     await tactics.getByLabel("Incoming event").selectOption("attack");
     await tactics.locator("#reaction-reminders").getByRole("button", {name: "Cast Sudden Ward"}).click();
@@ -604,6 +664,14 @@ async function main() {
     const castSize = await row(compact, /^Flare$/).locator("[data-cast-spell]").boundingBox();
     assert.equal(attackSize.width, castSize.width);
     assert.equal(attackSize.height, castSize.height);
+    // One strike and no riders: the single Attack control stays alone.
+    assert.equal(await row(compact, /^Signal Bow$/).locator("[data-record-attack]").isEnabled(), true);
+    await row(compact, /^Signal Bow$/).locator("[data-record-attack]").click();
+    await expectText(compact.locator("#last-attack"), "Signal Bow");
+    assert.equal(await compact.locator(".strike-followup").count(), 0);
+    assert.equal(await compact.locator("#attack-riders").isHidden(), true);
+    await compact.locator("#undo-turn").click();
+    await compact.locator("#last-attack").filter({hasText: "Signal Bow"}).waitFor({state: "hidden"});
     const headerTools = await compact.locator(".command-tools").boundingBox();
     const layoutButton = await compact.getByRole("button", {name: "Layout", exact: true}).boundingBox();
     // Find, Session, the Settings gear and Layout fit in a narrow group at the right.

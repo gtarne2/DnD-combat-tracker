@@ -99,6 +99,16 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 | Not verified | Windows WebView; real Owlbear. |
 | Next action | Grant plays a session with it on and says what to move. Then reworks D to F. |
 
+## Strike beside the weapon handoff (R119)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-04 on `claude/project-thread-5rcoet` (PR #51), after R118. Grant asked for assignment 3 of [next-implementations.md](next-implementations.md). |
+| Completed | `src/combat/combat-tools.js`: `renderAttack()` builds the strike text and rider buttons once; `place()` puts them in a `.strike-followup` group right after the `.option-execute` of the surface that recorded the attack (list row, inspector article, Favorites copy or Quick Actions entry) or, when that is hidden or gone, in the rail's `#attack-riders`. `originOf()` describes the pressed button; `noteStrike()` keeps it by `lastAttack.sequence` in memory (view state only, so a reload or another window falls back to the rail). Focus follows a keyboard user: same control, next open rider, then the weapon. `turns.js` `recordAttack(name, card, origin)` notes the origin inside the transaction. `dashboard.js` passes the origin, re-places after `showOptions`, `select`, page changes and inspector collapse, ignores the follow-up text in option search, and does not select a row from a click on it. `quick-actions.js` re-places when Quick Actions are shown or hidden, and right after it rebuilds its entries; its focus restore now prefers the control with the same label, then the first open one, so it lands on the next rider instead of the entry's ×. CSS in `sheet.css` (light palette regenerated). |
+| Validation | Linux cloud: `cargo test --locked --test combat_sheet` passed; `node tests/browser-review.cjs` passed with the new Practice Blade/Practice Bow block (keyboard Enter on the blade, Tab to Sneak Attack, focus moves to Drive Back then back to the blade; the follow-up fits its row at 1536 × 745; the bow finishes 2 of 2 with blade and bow then disabled, so one Action; Undo returns the follow-up to the blade; a search that hides the bow moves the riders to the rail and back; Next Turn retires it; the same from a pinned Quick Action) and a one-strike, no-rider check on Signal Bow in the compact layout; `node tests/shared-initiative.cjs` passed. |
+| Not verified | Windows WebView. |
+| Next action | Grant tries it at the table; then the fourth assignment from playtest evidence. |
+
 ## HP Undo beside the change handoff (R118)
 
 | Field | Record |
@@ -108,7 +118,7 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 | Validation | Linux cloud: `cargo test` all passed; `browser-review.cjs` passed with the new Rowan block (keyboard damage and HP Undo from Journal and Inventory, page kept, focus back on the amount; a second tab's same-label damage makes the old id refused; header Undo; concentration prompt undone with HP; non-HP change hides the button). `monster-damage.cjs` now undoes accepted damage with the HP card's button and still finds the receipt consumed: passed with Web Locks and with `--fallback-writer` in some runs. |
 | Fixed test flake | The packaged damage rehearsal failed about half the time on this branch. Cause was the test browser, not the app: in Chromium 158 with Playwright 1.63 persistent contexts, an `addInitScript` that touches `localStorage` on `file://` pages makes later tabs and reloads sometimes get their own empty storage, so their writes never reach the other tabs. R115 added such a script for sheet settings (dev only had the DM one, with a single tab). A bare Playwright script with the init script lost storage in 6 of 20 runs, and 0 of 20 without it. `tests/party-launcher.cjs` now writes the DM and sheet setting presets once with `page.evaluate` after the first load and reloads, with no storage init scripts. Do not add init scripts that read or write storage to the launcher. Checks: `--monster-damage` 4 of 4 and `--monster-damage --fallback-writer` 4 of 4; `--dashboard` and `--initiative` pass; `--offers` stops at the backup-restore step as before (harness gap). |
 | Not verified | Windows WebView; the DM clock boundary case was checked by reasoning (it empties the history, so `undoEntry()` is null) rather than by its own rehearsal step. |
-| Next action | Assignment 3 (finish a strike beside the weapon). |
+| Next action | Assignment 3, done as R119 (see above). |
 
 ## Character page handoff (R117)
 

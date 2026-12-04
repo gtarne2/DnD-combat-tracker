@@ -40,6 +40,8 @@ node tests/party-launcher.cjs --monster-damage --fallback-writer
 
 ## 3. Finish a strike beside the weapon
 
+**Implemented as R119 on PR #51.** See the [handoff](handoff.md#strike-beside-the-weapon-handoff-r119).
+
 **Assignment.** When a player starts a weapon attack from the list, inspector or Quick Actions, show the strike number and any eligible riders beside the invoking control. The current renderer shows riders immediately and selecting one records the hit. Preserve that one-click flow. Keep the encounter rail useful as a summary and as a fallback when the originating row is filtered or removed. [Action dispatch](../src/combat/dashboard.js) · [Quick Actions](../src/combat/quick-actions.js)
 
 Start in the existing Practice Blade/Practice Bow sequence. Keep strike identity, outcome, rider eligibility and action cost in the existing combat handlers. Only the placement and focus of the follow-up belong to view state. Acknowledging Hit, applying a rider, or moving between surfaces must never start a second Attack action. [Strike and rider handlers](../src/combat/combat-tools.js) · [Recorded attack state](../src/combat/turns.js) · [R11 and R27](requirements.md)

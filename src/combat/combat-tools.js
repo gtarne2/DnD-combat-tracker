@@ -54,6 +54,75 @@ const combatTools = (() => {
     });
   }
 
+  // R119: the strike number and hit riders sit beside the Attack button the player pressed, in the
+  // list, the inspector, Favorites or Quick Actions. Where it was pressed is view state, kept by
+  // attack sequence so Undo returns them to the earlier weapon. The rail keeps the summary and
+  // takes the riders when that button is filtered out, hidden or gone.
+  const origins = new Map();
+  const panel = document.createElement("div");
+  panel.className = "strike-followup";
+  panel.setAttribute("role", "group");
+  const panelText = document.createElement("p");
+  let followup = {text: "", nodes: []};
+  let refocus = null;
+
+  function originOf(control) {
+    const quick = control.closest("[data-quick-entry]");
+    if (quick) return {surface: "quick", key: quick.dataset.quickEntry};
+    const holder = control.closest("article, .option-row");
+    const ids = {pin: holder?.dataset.pin || "", entry: holder?.dataset.sheetEntry || ""};
+    if (control.closest("#option-inspector")) return {surface: "inspector", ...ids};
+    if (control.closest("#pinned-cards")) return {surface: "favorites", ...ids};
+    return {surface: "list", row: control.closest(".option-row")};
+  }
+  function noteStrike(sequence, origin) {
+    if (!origin) return;
+    origins.set(sequence, origin);
+    for (const key of [...origins.keys()].slice(0, -20)) origins.delete(key);
+  }
+  function locate(origin) {
+    const same = (node) => (node.dataset.pin || "") === origin.pin && (node.dataset.sheetEntry || "") === origin.entry;
+    const holder = origin.surface === "quick"
+      ? [...document.querySelectorAll("#quick-items [data-quick-entry]")].find((node) => node.dataset.quickEntry === origin.key)
+      : origin.surface === "list" ? origin.row
+      : [...document.querySelectorAll(origin.surface === "inspector" ? "#option-inspector > article" : "#pinned-cards > .option-row")].find(same);
+    const tools = holder?.querySelector(".option-execute");
+    return tools?.isConnected && tools.getClientRects().length && tools.querySelector("[data-record-attack]") ? tools : null;
+  }
+  const focusLabel = () => [panel, attackRiders].some((box) => box.contains(document.activeElement))
+    ? document.activeElement.textContent : null;
+
+  function place() {
+    refocus ??= focusLabel();
+    for (const stray of document.querySelectorAll(".strike-followup")) if (stray !== panel) stray.remove();
+    const state = previewEncounter.current();
+    const attack = state.progress?.lastAttack;
+    const origin = attack?.turn === turn(state) ? origins.get(attack.sequence) : null;
+    const tools = origin && (followup.text || followup.nodes.length) ? locate(origin) : null;
+    if (tools) {
+      panelText.textContent = followup.text;
+      panelText.hidden = !followup.text;
+      panel.setAttribute("aria-label", "Next for " + attack.name);
+      panel.replaceChildren(panelText, ...followup.nodes);
+      if (panel.previousElementSibling !== tools) tools.after(panel);
+      attackRiders.replaceChildren();
+      attackRiders.hidden = true;
+    } else {
+      panel.remove();
+      panel.replaceChildren();
+      attackRiders.replaceChildren(...followup.nodes);
+      attackRiders.hidden = !followup.nodes.length;
+    }
+    const label = refocus;
+    refocus = null;
+    if (label == null) return;
+    // Keep a keyboard user in place: the same control, the next open rider, then the weapon.
+    const open = followup.nodes.filter((node) => !node.disabled);
+    const target = open.find((node) => node.textContent === label) || open[0]
+      || tools?.querySelector("[data-record-attack]:not(:disabled)");
+    target?.focus({preventScroll: true});
+  }
+
   function renderAttack() {
     const state = previewEncounter.current();
     const progress = state.progress;
@@ -62,17 +131,14 @@ const combatTools = (() => {
     sequenceText.hidden = !sequence || sequence.turn !== turn(state) || !ownerTurn(state);
     sequenceText.textContent = sequenceText.hidden ? "" : "Attack " + sequence.count + " of " + attackCount + " · " + Math.max(0, attackCount - sequence.count) + " left";
     const attack = progress?.lastAttack;
-    // Hit riders show right after the attack. Hit or miss only matters for them, so a character
-    // without riders is never asked.
-    const active = attack?.turn === turn(state) && Boolean(baseline.sneakAttack || hitManeuvers.length);
-    attackRiders.hidden = !active || attack.outcome === "miss";
     const reminder = byId("spell-turn-reminder");
     reminder.textContent = progress?.spellTurnReminder || "";
     reminder.hidden = !reminder.textContent;
-    if (!active || attackRiders.hidden) {
-      attackRiders.replaceChildren();
-      return;
-    }
+    refocus ??= focusLabel();
+    // Hit riders show right after the attack. Hit or miss only matters for them, so a character
+    // without riders is never asked.
+    const active = attack?.turn === turn(state) && Boolean(baseline.sneakAttack || hitManeuvers.length)
+      && attack.outcome !== "miss";
     const nodes = [];
     const add = (label, title, disabled, invoke) => {
       const control = document.createElement("button");
@@ -83,19 +149,19 @@ const combatTools = (() => {
       control.onclick = invoke;
       nodes.push(control);
     };
-    if (baseline.sneakAttack) {
+    if (active && baseline.sneakAttack) {
       const used = progress.sneakAttackTurn === turn(state);
       add(used ? "Sneak Attack used" : "Add Sneak Attack · " + baseline.sneakAttack,
         "Record only if this hit meets your Sneak Attack requirements.", used, () => recordRider(null));
     }
-    for (const rider of hitManeuvers) {
+    for (const rider of active ? hitManeuvers : []) {
       const use = playbook.featureUse(rider.key, state);
       if (!use?.pool) continue;
       add(rider.name, use.reason || use.summary || "",
         Boolean(use.reason || attack.maneuver || actionEconomy.reason(state, "owner", rider.timing)), () => recordRider(rider));
     }
-    attackRiders.replaceChildren(...nodes);
-    attackRiders.hidden = !nodes.length;
+    followup = {text: sequenceText.textContent, nodes};
+    place();
   }
 
   function attuned(tools, state) {
@@ -189,5 +255,5 @@ const combatTools = (() => {
     filtersChanged();
   };
   document.addEventListener("preview-encounter-change", renderAttack);
-  return {recordWeapon, continuesAttack, filtering, filterSpells, filtersChanged, inventoryAttunement, attuned, renderAttack};
+  return {recordWeapon, continuesAttack, originOf, noteStrike, placeStrike: place, filtering, filterSpells, filtersChanged, inventoryAttunement, attuned, renderAttack};
 })();

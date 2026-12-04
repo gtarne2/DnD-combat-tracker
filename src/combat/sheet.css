@@ -399,6 +399,11 @@ body:is(.has-companions, .show-empty-roster) #open-companion-sidebar { display: 
 .party-template-status[data-state=applied] { color: #79d39a; }
 #spell-turn-reminder, #attack-sequence { color: var(--teal); margin: 3px 0; }
 #attack-riders button { padding: 2px 5px; }
+.strike-followup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.strike-followup > p { margin: 0; color: var(--teal); font-size: 12px; font-weight: 650; }
+.strike-followup > button { min-height: 26px; padding: 2px 6px; font-size: 12px; }
+.option-row > .strike-followup { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; padding: 0 8px 6px 10px; }
+.quick-entry > .strike-followup { flex-wrap: nowrap; }
 #rest-summary, #rest-hp { margin: 6px 0; }
 #short-rest-healing input { display: block; }
 [data-dialog="rest-picker"] { border-color: #78613c; color: var(--gold); }
@@ -1423,6 +1428,7 @@ h1, h2, h3 { text-wrap: balance; }
 :root[data-palette="light"] .party-template-status[data-state=waiting] { color: var(--gold); }
 :root[data-palette="light"] .party-template-status[data-state=applied] { color: #0d7d47; }
 :root[data-palette="light"] #spell-turn-reminder, :root[data-palette="light"] #attack-sequence { color: var(--teal); }
+:root[data-palette="light"] .strike-followup > p { color: var(--teal); }
 :root[data-palette="light"] [data-dialog="rest-picker"] { border-color: #9c8257; color: var(--gold); }
 :root[data-palette="light"] .kind { color: var(--gold); }
 :root[data-palette="light"] .kind span { color: var(--muted); }
