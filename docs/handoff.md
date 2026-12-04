@@ -41,11 +41,21 @@ Everything below is merged into `dev`.
 
 | Item | State | What the next agent should know |
 | --- | --- | --- |
+| Next player workflow assignment | [Ordered implementation plan](next-implementations.md) | After the reply fix is merged, start with assignment 2. Roundtable already has Undo in the shared header. Verify it on Journal and focus on the race when a different tab makes a later edit. |
 | Table tools and offers (R82–R87) | Merged into `dev` (PR #20); not yet tried at the table. | Unverified on Windows and in real Owlbear. The automatic lasting-area prompts depend on Owlbear's "who is inside" reports and were only rehearsed through the manual queue. A player whose sheet has Shield or Counterspell being prompted is untested (the fixtures have neither; names are matched by `ANSWERS` in `src/combat/party-initiative.js`). The harness `--offers` scenario stops at the backup-restore step in the Linux cloud, before and after R87. Latest zip: `builds/Aurora-Combat-Tracker-table-tools-ce4a3d7.zip` (same code as `dev` at `74ece6b`). |
 | Private DM window | Intentionally kept out of `dev`. | An experiment (commit `ed4c837`, reverted in `4b340e8`) opened the DM dashboard in a WebView2 window excluded from screen capture, so Grant could cast the whole screen over Chromecast. Untested on Windows. Revive only if Grant asks, by reverting `4b340e8` and renumbering its requirement. The current advice is to cast a separate player-profile Owlbear tab. |
 | Windows builds | Built by GitHub after PR #21 merges. | Grant has no cargo. Once PR #21 is in `dev`, every push to `dev` replaces the `dev-build` pre-release zip ([development.md](development.md#windows-builds-from-github)). Check the first real run's release after the merge. Branches not yet on `dev` still need a cloud cross-build; earlier zips live in the project's shared `builds/` folder. |
 | Defender false positive | Not fixed. | Windows Defender on Grant's laptop flagged an unsigned launcher as `Trojan:Win32/Wacatac.C!ml` (a machine-learning heuristic). The launcher rebuilds byte-identical from source, so a hash can be checked. Durable fixes are a Microsoft false-positive submission or code signing. Do not upload Grant's exes to VirusTotal or other public scanners without asking. |
 | Unverified on real hardware | Outstanding. | Real Owlbear checks for templates, textures, token art and condition markers (the cloud cannot reach owlbear.rodeo or github.io); Windows launcher rehearsals (`tests/party-launcher.cjs`); the WinForms layout of the bestiary list; physical two-PC Wi-Fi and firewall; Grant's own Aurora library against the overlay's book names and `equipped` syntax. Each section below has its own "Next action". |
+
+## Cloud handoff for unsent DM replies (R50)
+
+| Field | Record |
+| --- | --- |
+| Base | Ported the evaluated Aurora change onto Roundtable `dev` at `bd0b764` on 2026-12-03. |
+| Completed | The player retains their draft answer, eligible reaction and focus when a different question arrives or closes. The page gives open questions distinct local labels. Choosing a new reaction is required if the previous choice becomes unavailable. The packaged regression exercises both browser writers. |
+| Verification | The older Windows checkout reproduced the draft reset with `pass !== miss`. This port preserves the current Roundtable harness setup. The Windows workflow runs `node tests/party-launcher.cjs --strike-windows` and `node tests/party-launcher.cjs --strike-windows --fallback-writer` against the release built for the PR. See the PR checks for its Windows artifact and result. |
+| Next action | Start [assignment 2](next-implementations.md#2-put-hp-undo-beside-the-change) from GitHub `dev` after the PR is merged. Use synthetic fixtures in a Cloud task. |
 
 ## Grant's backlog and preferences
 
