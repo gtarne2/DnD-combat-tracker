@@ -147,15 +147,22 @@ function convert(entry, element, override, multiattack, sectionInfo) {
   for (const category of categories) stats[category] = formatRules(
     category === "legendary_actions" ? d.legendary?.actions : d[category],category,override);
   // R120: a reviewed Multiattack lists its named strikes in order, by rule name, so the DM
-  // screen opens one strike row per attack under a single parent action.
-  for (const [parent,strikes] of Object.entries(multiattack ?? {})) {
+  // screen opens one strike row per attack under a single parent action. R121: a strike written
+  // as a list offers the rest as alternatives, and `limits` caps how many strikes may swap in one
+  // of the named alternatives.
+  for (const [parent,strikes] of Object.entries(multiattack?.strikes ?? {})) {
     const rule = stats.actions.find(action=>action.name===parent);
     assert.ok(rule,"Reviewed multiattack no longer matches " + parent);
-    rule.multiattack = strikes.map(name => {
+    const resolve = name => {
       const strike = stats.actions.find(action=>action.name===name && action!==rule);
       assert.ok(strike,"Reviewed multiattack strike no longer matches " + name);
       return strike.id;
-    });
+    };
+    const slots = strikes.map(slot=>(Array.isArray(slot) ? slot : [slot]).map(resolve));
+    rule.multiattack = slots.map(slot=>slot[0]);
+    if (slots.some(slot=>slot.length > 1)) rule.strike_options = slots.map(slot=>slot.slice(1));
+    const limit = multiattack.limits?.[parent];
+    if (limit) rule.strike_swaps = {actions:limit.actions.map(resolve),max:limit.max};
   }
   // Source corrections retain the upstream identity and change only reviewed fields.
   if (override?.stats) {
@@ -204,7 +211,7 @@ function buildSrdPack({folder,edition,version,sectionInfo,officialAttribution}) 
     assert.equal(source?.section,entry.section,"No source in the official section for " + entry.id);
     assert.equal(entry.name.replace(/’/g,"'"),source.element.name.replace(/’/g,"'"),"Official name for " + entry.id);
     sources.delete(entry.id);
-    return convert(entry,source.element,overrides[entry.id],multiattacks[entry.id]?.strikes,sectionInfo);
+    return convert(entry,source.element,overrides[entry.id],multiattacks[entry.id],sectionInfo);
   });
   assert.equal(sources.size,0,"Unreconciled Borealis entries");
   for (const id of [...Object.keys(overrides),...Object.keys(multiattacks)]) assert.ok(entries.some(entry=>entry.id===id),"Orphan override " + id);

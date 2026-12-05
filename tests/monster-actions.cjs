@@ -20,6 +20,7 @@ module.exports = async function monsterActions({launch,pageFor,open,api,pkg}) {
   const order = page.locator("#dm-order");
   const modal = page.locator("#dm-action-dialog");
   const pick = id => panel.getByLabel("Action",{exact:true}).selectOption(id);
+  const expectLegend = (index, text) => modal.locator("fieldset").nth(index).locator("legend").getByText(text,{exact:true}).waitFor();
   async function wait(read,test,label) {
     const end = Date.now()+12000;
     do {
@@ -308,11 +309,62 @@ module.exports = async function monsterActions({launch,pageFor,open,api,pkg}) {
     [["pack:actions.bite","hit"],["pack:actions.claws","miss"]]);
   await pick("pack:actions.bite");
   assert.equal(await button("Preview action").isDisabled(),true);
+
+  // R121: the 2024 Lion's Multiattack is two Rends, and one of them may be Roar instead.
+  await button("Monster library").click();
+  await page.locator("#monster-pack").selectOption("srd-5.2.1-monsters");
+  await page.locator("#monster-search").fill("lion");
+  await page.locator("#monster-matches").selectOption("ID_SRD521_MONSTER_LION");
+  await page.locator("#monster-add [name=count]").fill("1");
+  await page.locator("#monster-add [name=score]").fill("4");
+  await button("Add to encounter").click();
+  const lion = (await wait(board,b=>b.rows.some(r=>r.enemy?.template?.monster.id==="ID_SRD521_MONSTER_LION"),"Add the Lion"))
+    .rows.find(r=>r.enemy?.template?.monster.id==="ID_SRD521_MONSTER_LION").id;
+  await page.locator("#dm-monster-library").waitFor({state:"hidden"});
+  const lionRule = (await row(lion)).actions.rules.find(r=>r.id==="pack:actions.multiattack");
+  assert.deepEqual(lionRule.choices,[["pack:actions.rend","pack:actions.roar"],["pack:actions.rend","pack:actions.roar"]]);
+  assert.deepEqual(lionRule.swaps,{rules:["pack:actions.roar"],max:1});
+  // The room refuses two Roars even if a client sends them.
+  const template = mauled.history[0].input.strikes[0];
+  const current = await state(dm);
+  const twoRoars = await post(dm,{room_id:current.room_id,command_id:randomUUID(),command:{encounter_id:current.combat.id,
+    expected_revision:current.combat.revision,edit:{kind:"monster_action",id:lion,action:{kind:"record",action:{
+      id:randomUUID(),rule:"pack:actions.multiattack",note:"",strikes:[0,1].map(()=>({...template,id:randomUUID(),
+        rule:"pack:actions.roar",target:null}))}}}}});
+  assert.notEqual(twoRoars.status,200);
+  assert.equal((await row(lion)).actions.history.length,0);
+  await order.selectOption(lion);
+  await clickAndWait("Correct current turn");
+  await pick("pack:actions.multiattack");
+  await button("Preview action").click();
+  const lionStrikes = modal.locator("fieldset");
+  assert.deepEqual(await lionStrikes.locator("legend").allTextContents(),["Strike 1 · Rend","Strike 2 · Rend"]);
+  await lionStrikes.nth(0).getByLabel("Target",{exact:true}).selectOption(targets[0]);
+  await lionStrikes.nth(0).getByLabel("Physical roll total").fill("17");
+  await lionStrikes.nth(0).getByLabel("Attack",{exact:true}).selectOption("pack:actions.roar");
+  // Changing the attack keeps the row's target and roll.
+  await expectLegend(0,"Strike 1 · Roar");
+  assert.equal(await lionStrikes.nth(0).getByLabel("Target",{exact:true}).inputValue(),targets[0]);
+  assert.equal(await lionStrikes.nth(0).getByLabel("Physical roll total").inputValue(),"17");
+  await lionStrikes.nth(1).getByLabel("Attack",{exact:true}).selectOption("pack:actions.roar");
+  await modal.getByText("Roar can replace only 1 strike.",{exact:true}).waitFor();
+  await button("Record action").click();
+  assert.equal((await row(lion)).actions.history.length,0);
+  await lionStrikes.nth(1).getByLabel("Attack",{exact:true}).selectOption("pack:actions.rend");
+  await modal.locator(".dm-rule-text[role=status]").waitFor({state:"hidden"});
+  await lionStrikes.nth(1).getByLabel("Target",{exact:true}).selectOption(targets[1]);
+  await lionStrikes.nth(1).getByLabel("Table outcome").selectOption("hit");
+  await button("Record action").click();
+  await modal.waitFor({state:"hidden"});
+  const roared = (await row(lion)).actions;
+  assert.equal(roared.action,false);
+  assert.deepEqual(roared.history[0].input.strikes.map(s=>[s.rule,s.target]),
+    [["pack:actions.roar",targets[0]],["pack:actions.rend",targets[1]]]);
   const publicState = JSON.stringify(await state(guest));
   for (const token of ["Copper Weaver","Copper thread","Private target detail check","Orchard Beam",manual.input.id,
     multi.history[0].input.strikes[0].id,"last_roll","legendary_left"]) {
     assert.ok(!publicState.includes(token),token);
   }
   assert.deepEqual(errors,[]);
-  console.log("Manual monster actions passed the bundled Brown Bear Multiattack, the physical-roll miss, separate strikes, cost and recovery, retry, correction, roster and restart persistence, privacy, and 1920×1080 layout.");
+  console.log("Manual monster actions passed the bundled Brown Bear Multiattack, the 2024 Lion's Rend-or-Roar choice and its limit, the physical-roll miss, separate strikes, cost and recovery, retry, correction, roster and restart persistence, privacy, and 1920×1080 layout.");
 };

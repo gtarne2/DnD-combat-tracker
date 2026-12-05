@@ -99,6 +99,16 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 | Not verified | Windows WebView; real Owlbear. |
 | Next action | Grant plays a session with it on and says what to move. Then reworks D to F. |
 
+## Multiattack choices handoff (R121)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-05 on `claude/project-thread-5rcoet` (PR #51), after R120. Grant chose "Yes, add a per-strike choice" for the Multiattacks R120 skipped. |
+| Completed | `src/monsters.rs`: `Action.strike_options` (per strike of `multiattack`, the alternatives) and `strike_swaps` (`{actions, max}`), validated in `validate_strikes` (same length as `multiattack`, individual actions only, at most 8 per strike, swap actions must be among the options). `src/party/monster_actions.rs`: the view sends `choices` (listed rule first) and `swaps`; `record` accepts any allowed rule per strike and refuses more swaps than `max`. `launcher/dm-monster-actions.js`: an Attack picker per strike row that rebuilds the row for the chosen rule and keeps target, roll, outcome and damage; a limit note that blocks Record; the action's parts list shows alternatives without a count. `tools/build-srd-pack.cjs` reads list strikes and `limits`; `tools/draft-multiattack.cjs` reads "in any combination", "X or Y attacks", "either with", "one with its claws or harpoon", "N melee attacks" with several melee attacks, "It can replace one/any attack with …", "in place of", equal-length either/or sequences, and a hand-read table. The 188 fixed lists from R120 are unchanged. |
+| Validation | Linux cloud: `cargo test --locked` all passed. Harness `--monster-actions` passed with a new 2024 Lion step: rows offer Rend or Roar, a raw two-Roar record is refused by the room, the dialog shows "Roar can replace only 1 strike." and doesn't record, switching a row keeps its target and roll, and Roar + Rend records with one action spent. `--monster-assist`, `--monster-damage`, `--strike-windows` and `--encounters` passed. `--monsters` still fails at the pre-existing "Named roster restored" step. |
+| Not verified | Windows; the drafted lists against the PDF one by one (spot-read against the printed text). An older build reading a newer encounter file with these monsters would reject the new fields, so DM and players should run the same build. |
+| Next action | Grant tries a few chosen monsters at the table. The remaining 31 text-only Multiattacks (listed by `node tools/draft-multiattack.cjs <pack>`) need optional parts or dice counts, which fixed rows can't express. |
+
 ## Brown Bear Multiattack pilot handoff (R120)
 
 | Field | Record |
@@ -107,7 +117,7 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 | Completed | Every bundled Multiattack shipped as text only, so the DM's Record dialog opened one freeform strike. The room and DM screen already handle a pack's `multiattack` list (`src/party/monster_actions.rs`, `launcher/dm-monster-actions.js`), but the room then requires exactly those strikes, so a listed Multiattack can't swap or drop a row. `tools/draft-multiattack.cjs` drafts lists from the printed text (patterns for "one with its bite and two with its claws", "makes two Rend attacks", "uses Constrict", "two melee attacks" with one melee attack, plus a hand-read `reviewed` table) and skips choices, swaps, dice counts, conditions and limited or form-only parts, printing each with its reason. Output: `content/srd51/multiattack.json` (100 of 142) and `content/srd521/multiattack.json` (88 of 178). `tools/build-srd-pack.cjs` resolves the names to rule ids and fails on a stale name; both packs regenerated, and apart from the new lists they are unchanged (checked by stripping `multiattack` and comparing). |
 | Validation | Linux cloud: `cargo test --locked` all passed. Harness `--monster-actions` passed with a bundled Brown Bear step: Multiattack's Record dialog shows "Strike 1 · Bite" and "Strike 2 · Claws", a hit and a miss on two players record as one history entry with cost `action`, and the bear's Bite then can't be previewed. `--monsters` still fails at "Named roster restored", the same pre-existing step as on `dev`. `--srd51` can't run in the Linux harness (it checks the Windows package file list). The drafted lists were spot-read against their printed text, not checked against the PDF one by one. |
 | Not verified | Windows; each list against the official PDF. |
-| Next action | The 132 skipped Multiattacks need the DM to pick or swap a strike (most 2024 ones read "using X or Y in any combination" or "can replace one attack"). Covering them needs the room to accept a strike from a listed set of alternatives and the dialog to offer a per-row choice: ask Grant first. |
+| Next action | Done as R121 (see above). |
 
 ## Strike beside the weapon handoff (R119)
 

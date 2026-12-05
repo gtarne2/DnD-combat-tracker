@@ -1067,7 +1067,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The centaur makes two attacks: one with its pike and one with its hooves or two with its longbow."
+            "text": "The centaur makes two attacks: one with its pike and one with its hooves or two with its longbow.",
+            "multiattack": [
+              "actions.pike",
+              "actions.hooves"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow"
+              ],
+              [
+                "actions.longbow"
+              ]
+            ]
           },
           {
             "id": "actions.pike",
@@ -2043,7 +2055,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The nalfeshnee uses Horror Nimbus if it can. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The nalfeshnee uses Horror Nimbus if it can. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -2683,7 +2700,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The erinyes makes three attacks."
+            "text": "The erinyes makes three attacks.",
+            "multiattack": [
+              "actions.longsword",
+              "actions.longsword",
+              "actions.longsword"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow"
+              ],
+              [
+                "actions.longbow"
+              ],
+              [
+                "actions.longbow"
+              ]
+            ]
           },
           {
             "id": "actions.longsword",
@@ -2773,7 +2806,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes three melee attacks: two with its fork and one with its tail. It can use Hurl Flame in place of any melee attack."
+            "text": "The devil makes three melee attacks: two with its fork and one with its tail. It can use Hurl Flame in place of any melee attack.",
+            "multiattack": [
+              "actions.fork",
+              "actions.fork",
+              "actions.tail"
+            ],
+            "strike_options": [
+              [
+                "actions.hurl-flame"
+              ],
+              [
+                "actions.hurl-flame"
+              ],
+              [
+                "actions.hurl-flame"
+              ]
+            ]
           },
           {
             "id": "actions.fork",
@@ -7486,7 +7535,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon turtle makes three attacks: one with its bite and two with its claws. It can make one tail attack in place of its two claw attacks."
+            "text": "The dragon turtle makes three attacks: one with its bite and two with its claws. It can make one tail attack in place of its two claw attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ],
+            "strike_options": [
+              [],
+              [
+                "actions.tail"
+              ],
+              [
+                "actions.tail"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.tail"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.bite",
@@ -7584,7 +7653,32 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The drider makes three attacks, either with its longsword or its longbow. It can replace one of those attacks with a bite attack."
+            "text": "The drider makes three attacks, either with its longsword or its longbow. It can replace one of those attacks with a bite attack.",
+            "multiattack": [
+              "actions.longsword",
+              "actions.longsword",
+              "actions.longsword"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow",
+                "actions.bite"
+              ],
+              [
+                "actions.longbow",
+                "actions.bite"
+              ],
+              [
+                "actions.longbow",
+                "actions.bite"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.bite"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.bite",
@@ -8631,7 +8725,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The efreeti makes two scimitar attacks or uses its Hurl Flame twice."
+            "text": "The efreeti makes two scimitar attacks or uses its Hurl Flame twice.",
+            "multiattack": [
+              "actions.scimitar",
+              "actions.scimitar"
+            ],
+            "strike_options": [
+              [
+                "actions.hurl-flame"
+              ],
+              [
+                "actions.hurl-flame"
+              ]
+            ]
           },
           {
             "id": "actions.scimitar",
@@ -9843,7 +9949,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The golem makes two melee attacks."
+            "text": "The golem makes two melee attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ],
+            "strike_options": [
+              [
+                "actions.sword"
+              ],
+              [
+                "actions.sword"
+              ]
+            ]
           },
           {
             "id": "actions.slam",
@@ -11158,7 +11276,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The kraken makes three tentacle attacks, each of which it can replace with one use of Fling."
+            "text": "The kraken makes three tentacle attacks, each of which it can replace with one use of Fling.",
+            "multiattack": [
+              "actions.tentacle",
+              "actions.tentacle",
+              "actions.tentacle"
+            ],
+            "strike_options": [
+              [
+                "actions.fling"
+              ],
+              [
+                "actions.fling"
+              ],
+              [
+                "actions.fling"
+              ]
+            ]
           },
           {
             "id": "actions.bite",
@@ -11253,7 +11387,17 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The lamia makes two attacks: one with its claws and one with its dagger or Intoxicating Touch."
+            "text": "The lamia makes two attacks: one with its claws and one with its dagger or Intoxicating Touch.",
+            "multiattack": [
+              "actions.claws",
+              "actions.dagger"
+            ],
+            "strike_options": [
+              [],
+              [
+                "actions.intoxicating-touch"
+              ]
+            ]
           },
           {
             "id": "actions.claws",
@@ -11437,7 +11581,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The lizardfolk makes two melee attacks, each one with a different weapon."
+            "text": "The lizardfolk makes two melee attacks, each one with a different weapon.",
+            "multiattack": [
+              "actions.bite",
+              "actions.heavy-club"
+            ],
+            "strike_options": [
+              [
+                "actions.heavy-club",
+                "actions.javelin",
+                "actions.spiked-shield"
+              ],
+              [
+                "actions.bite",
+                "actions.javelin",
+                "actions.spiked-shield"
+              ]
+            ]
           },
           {
             "id": "actions.bite",
@@ -12029,7 +12189,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The manticore makes three attacks: one with its bite and two with its claws or three with its tail spikes."
+            "text": "The manticore makes three attacks: one with its bite and two with its claws or three with its tail spikes.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ],
+            "strike_options": [
+              [
+                "actions.tail-spike"
+              ],
+              [
+                "actions.tail-spike"
+              ],
+              [
+                "actions.tail-spike"
+              ]
+            ]
           },
           {
             "id": "actions.bite",
@@ -12521,7 +12697,17 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The merrow makes two attacks: one with its bite and one with its claws or harpoon."
+            "text": "The merrow makes two attacks: one with its bite and one with its claws or harpoon.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws"
+            ],
+            "strike_options": [
+              [],
+              [
+                "actions.harpoon"
+              ]
+            ]
           },
           {
             "id": "actions.bite",
@@ -12748,7 +12934,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The mummy can use its Dreadful Glare and makes one attack with its rotting fist."
+            "text": "The mummy can use its Dreadful Glare and makes one attack with its rotting fist.",
+            "multiattack": [
+              "actions.dreadful-glare",
+              "actions.rotting-fist"
+            ]
           },
           {
             "id": "actions.rotting-fist",
@@ -12835,7 +13025,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The mummy can use its Dreadful Glare and makes one attack with its rotting fist."
+            "text": "The mummy can use its Dreadful Glare and makes one attack with its rotting fist.",
+            "multiattack": [
+              "actions.dreadful-glare",
+              "actions.rotting-fist"
+            ]
           },
           {
             "id": "actions.rotting-fist",
@@ -13205,7 +13399,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The oni makes two attacks, either with its claws or its glaive."
+            "text": "The oni makes two attacks, either with its claws or its glaive.",
+            "multiattack": [
+              "actions.glaive",
+              "actions.glaive"
+            ],
+            "strike_options": [
+              [
+                "actions.claw"
+              ],
+              [
+                "actions.claw"
+              ]
+            ]
           },
           {
             "id": "actions.claw",
@@ -14348,7 +14554,17 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The sahuagin makes two melee attacks: one with its bite and one with its claws or spear."
+            "text": "The sahuagin makes two melee attacks: one with its bite and one with its claws or spear.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws"
+            ],
+            "strike_options": [
+              [],
+              [
+                "actions.spear"
+              ]
+            ]
           },
           {
             "id": "actions.bite",
@@ -15478,7 +15694,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The tarrasque can use its Frightful Presence. It then makes five attacks: one with its bite, two with its claws, one with its horns, and one with its tail. It can use its Swallow instead of its bite."
+            "text": "The tarrasque can use its Frightful Presence. It then makes five attacks: one with its bite, two with its claws, one with its horns, and one with its tail. It can use its Swallow instead of its bite.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw",
+              "actions.horns",
+              "actions.tail"
+            ],
+            "strike_options": [
+              [
+                "actions.swallow"
+              ],
+              [],
+              [],
+              [],
+              []
+            ]
           },
           {
             "id": "actions.bite",
@@ -16108,7 +16340,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The wight makes two longsword attacks or two longbow attacks. It can use its Life Drain in place of one longsword attack."
+            "text": "The wight makes two longsword attacks or two longbow attacks. It can use its Life Drain in place of one longsword attack.",
+            "multiattack": [
+              "actions.longsword",
+              "actions.longsword"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow",
+                "actions.life-drain"
+              ],
+              [
+                "actions.longbow",
+                "actions.life-drain"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.life-drain"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.life-drain",
@@ -22894,7 +23146,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The fanatic makes two melee attacks."
+            "text": "The fanatic makes two melee attacks.",
+            "multiattack": [
+              "actions.dagger",
+              "actions.dagger"
+            ]
           },
           {
             "id": "actions.dagger",
@@ -23475,7 +23731,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The scout makes two melee attacks or two ranged attacks."
+            "text": "The scout makes two melee attacks or two ranged attacks.",
+            "multiattack": [
+              "actions.shortsword",
+              "actions.shortsword"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow"
+              ],
+              [
+                "actions.longbow"
+              ]
+            ]
           },
           {
             "id": "actions.shortsword",

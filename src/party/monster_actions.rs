@@ -1,7 +1,7 @@
 use super::wire::Rejection;
-use crate::monsters::{Action, Recharge, Snapshot, Uses};
+use crate::monsters::{Action, Recharge, Snapshot, StrikeSwaps, Uses};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use uuid::Uuid;
 
@@ -224,6 +224,8 @@ struct Rule<'a> {
     text: &'a str,
     policy: Policy,
     strikes: &'a [String],
+    options: &'a [Vec<String>],
+    swaps: Option<&'a StrikeSwaps>,
     mechanics: Option<&'a Action>,
 }
 
@@ -330,6 +332,8 @@ impl Actions {
                         name: &a.name,
                         text: &a.text,
                         strikes: &a.multiattack,
+                        options: &a.strike_options,
+                        swaps: a.strike_swaps.as_ref(),
                         mechanics: Some(a),
                     }
                 }));
@@ -349,6 +353,8 @@ impl Actions {
                 name: &a.name,
                 text: &a.text,
                 strikes: &[],
+                options: &[],
+                swaps: None,
                 mechanics: None,
             }
         }));
@@ -376,12 +382,45 @@ impl Actions {
         }
     }
 
+    /// R121: for each strike, the rules the DM may use there, the listed one first. Alternatives
+    /// that are not individual rules of this stat block are left out.
+    fn choices(rule: &Rule<'_>, rules: &[Rule<'_>]) -> Vec<Vec<String>> {
+        let strikes = Self::strikes(rule, rules);
+        if strikes == [rule.id.clone()] {
+            return vec![strikes];
+        }
+        strikes
+            .into_iter()
+            .enumerate()
+            .map(|(i, listed)| {
+                let mut slot = vec![listed];
+                for id in rule.options.get(i).into_iter().flatten() {
+                    let id = format!("pack:{id}");
+                    if !slot.contains(&id)
+                        && rules.iter().any(|r| r.id == id && r.strikes.is_empty())
+                    {
+                        slot.push(id);
+                    }
+                }
+                slot
+            })
+            .collect()
+    }
+    /// R121: how many strikes may swap in one of these alternatives, as rule IDs.
+    fn swaps(rule: &Rule<'_>) -> Value {
+        rule.swaps.map_or(Value::Null, |swaps| {
+            json!({"rules":swaps.actions.iter().map(|id| format!("pack:{id}")).collect::<Vec<_>>(),
+                "max":swaps.max})
+        })
+    }
+
     pub(super) fn view(&self, snapshot: Option<&Snapshot>) -> Value {
         let rules = self.rules(snapshot, &self.manual);
         json!({
             "rules": rules.iter().map(|rule| json!({
                 "id":rule.id, "name":rule.name, "text":rule.text, "policy":rule.policy,
                 "counter":self.counter(rule), "strikes":Self::strikes(rule, &rules),
+                "choices":Self::choices(rule, &rules), "swaps":Self::swaps(rule),
                 "mechanics":rule.mechanics.map(|action| json!({
                     "attack_bonus":action.attack_bonus, "damage":action.damage,
                     "save_dc":action.save_dc, "save":action.resolution.as_ref().and_then(|r| r.save.as_ref()),
@@ -584,19 +623,39 @@ impl Actions {
         let rule = rules.iter().find(|r| r.id == action.rule).ok_or(invalid)?;
         let mut ids = BTreeSet::from([action.id]);
         let strikes = Self::strikes(rule, &rules);
+        let choices = Self::choices(rule, &rules);
         let manual = strikes == [rule.id.clone()];
+        // Alternatives used in place of a listed strike count toward the stat block's limit.
+        let swapped = rule.swaps.map_or(0, |swaps| {
+            action
+                .strikes
+                .iter()
+                .enumerate()
+                .filter(|(i, s)| {
+                    strikes.get(*i) != Some(&s.rule)
+                        && swaps
+                            .actions
+                            .iter()
+                            .any(|id| format!("pack:{id}") == s.rule)
+                })
+                .count()
+        });
         if action.note.len() > 4000
             || action.id.is_nil()
             || !(1..=32).contains(&action.strikes.len())
             || !manual && strikes.len() != action.strikes.len()
             || action.strikes.iter().enumerate().any(|(i, strike)| {
-                (if manual { &rule.id } else { &strikes[i] }) != &strike.rule
-                    || strike.id.is_nil()
+                (if manual {
+                    &rule.id != &strike.rule
+                } else {
+                    !choices[i].contains(&strike.rule)
+                }) || strike.id.is_nil()
                     || !ids.insert(strike.id)
                     || strike.attack_roll.is_some_and(|roll| !roll.valid())
                     || strike.target_note.len() > 480
                     || strike.target.is_some_and(|id| !targets.contains_key(&id))
             })
+            || rule.swaps.is_some_and(|swaps| swapped > swaps.max as usize)
             || self.history.iter().any(|prior| {
                 ids.contains(&prior.input.id)
                     || prior.input.strikes.iter().any(|s| ids.contains(&s.id))

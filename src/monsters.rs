@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::{Deserialize, Deserializer, Serialize, de};
+use serde::{de, Deserialize, Deserializer, Serialize};
 use uuid::Uuid;
 
 const LEGACY_SCHEMA: u32 = 1;
@@ -193,6 +193,13 @@ pub struct Action {
     pub recharge: Option<Recharge>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub multiattack: Vec<String>,
+    /// R121: for each strike of `multiattack`, the actions the DM may make instead.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub strike_options: Vec<Vec<String>>,
+    /// R121: at most `max` strikes may use one of these alternatives in place of their listed action
+    /// ("It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strike_swaps: Option<StrikeSwaps>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolution: Option<ActionResolution>,
 }
@@ -211,9 +218,18 @@ impl Action {
             uses: None,
             recharge: None,
             multiattack: vec![],
+            strike_options: vec![],
+            strike_swaps: None,
             resolution: None,
         }
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StrikeSwaps {
+    pub actions: Vec<String>,
+    pub max: u32,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -558,6 +574,33 @@ fn validate_strikes<'a>(
             }
             nested |= !by_id[strike].multiattack.is_empty();
             parents.entry(strike).or_default().push(id);
+        }
+    }
+    for action in by_id.values() {
+        let choices = action.strike_options.iter().flatten();
+        let individual = |id: &String| {
+            *id != action.id
+                && by_id
+                    .get(id.as_str())
+                    .is_some_and(|a| a.multiattack.is_empty())
+        };
+        if !action.strike_options.is_empty()
+            && action.strike_options.len() != action.multiattack.len()
+            || action.strike_options.iter().any(|slot| slot.len() > 8)
+            || choices.clone().any(|id| !individual(id))
+            || action.strike_swaps.as_ref().is_some_and(|swaps| {
+                swaps.max == 0
+                    || swaps.actions.is_empty()
+                    || swaps.actions.iter().any(|id| {
+                        !action
+                            .strike_options
+                            .iter()
+                            .flatten()
+                            .any(|choice| choice == id)
+                    })
+            })
+        {
+            return Err(format!("Check the strike choices of {}.", action.name));
         }
     }
     let mut visited = 0;
