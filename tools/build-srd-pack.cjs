@@ -99,7 +99,7 @@ function formatSenses(senses) {
   return [...parts,"passive Perception " + senses.passive_perception].join(", ");
 }
 
-function convert(entry, element, override, sectionInfo) {
+function convert(entry, element, override, multiattack, sectionInfo) {
   const d = element.data;
   if (override) assert.equal(override.page,entry.page);
   const baseAc = d.ac.find(a=>!a.condition);
@@ -148,7 +148,7 @@ function convert(entry, element, override, sectionInfo) {
     category === "legendary_actions" ? d.legendary?.actions : d[category],category,override);
   // R120: a reviewed Multiattack lists its named strikes in order, by rule name, so the DM
   // screen opens one strike row per attack under a single parent action.
-  for (const [parent,strikes] of Object.entries(override?.multiattack ?? {})) {
+  for (const [parent,strikes] of Object.entries(multiattack ?? {})) {
     const rule = stats.actions.find(action=>action.name===parent);
     assert.ok(rule,"Reviewed multiattack no longer matches " + parent);
     rule.multiattack = strikes.map(name => {
@@ -174,6 +174,9 @@ function buildSrdPack({folder,edition,version,sectionInfo,officialAttribution}) 
   const input = path.join(__dirname,"..","content",folder);
   const manifest = require(path.join(input,"inputs.json"));
   const overrides = require(path.join(input,"overrides.json"));
+  // Reviewed Multiattack strike lists (R120), drafted by tools/draft-multiattack.cjs.
+  const multiattacks = fs.existsSync(path.join(input,"multiattack.json"))
+    ? JSON.parse(fs.readFileSync(path.join(input,"multiattack.json"),"utf8")) : {};
   const files = readPinnedFiles(input,manifest);
   const manifestData = JSON.parse(files["pack.json"]);
   assert.equal(manifestData.format,"borealis-pack/1");
@@ -201,10 +204,10 @@ function buildSrdPack({folder,edition,version,sectionInfo,officialAttribution}) 
     assert.equal(source?.section,entry.section,"No source in the official section for " + entry.id);
     assert.equal(entry.name.replace(/’/g,"'"),source.element.name.replace(/’/g,"'"),"Official name for " + entry.id);
     sources.delete(entry.id);
-    return convert(entry,source.element,overrides[entry.id],sectionInfo);
+    return convert(entry,source.element,overrides[entry.id],multiattacks[entry.id]?.strikes,sectionInfo);
   });
   assert.equal(sources.size,0,"Unreconciled Borealis entries");
-  for (const id of Object.keys(overrides)) assert.ok(entries.some(entry=>entry.id===id),"Orphan override " + id);
+  for (const id of [...Object.keys(overrides),...Object.keys(multiattacks)]) assert.ok(entries.some(entry=>entry.id===id),"Orphan override " + id);
   const upstreamUrl = "https://github.com/TeamBorealis/borealis/tree/" + manifest.borealis_revision + "/content/" + manifestData.id;
   const attribution = [officialAttribution,"Structured data adapted from Borealis. " + upstreamUrl,modifications,upstreamNotice].join("\n\n");
   const pack = {schema_version:2,info:{id:manifestData.id,edition,source:"System Reference Document " + version,

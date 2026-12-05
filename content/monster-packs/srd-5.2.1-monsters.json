@@ -185,7 +185,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two Thunderous Slam attacks."
+            "text": "The elemental makes two Thunderous Slam attacks.",
+            "multiattack": [
+              "actions.thunderous-slam",
+              "actions.thunderous-slam"
+            ]
           },
           {
             "id": "actions.thunderous-slam",
@@ -257,7 +261,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The armor makes two Slam attacks."
+            "text": "The armor makes two Slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -898,7 +906,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The balor makes one Flame Whip attack and one Lightning Blade attack."
+            "text": "The balor makes one Flame Whip attack and one Lightning Blade attack.",
+            "multiattack": [
+              "actions.flame-whip",
+              "actions.lightning-blade"
+            ]
           },
           {
             "id": "actions.flame-whip",
@@ -1313,7 +1325,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes one Beard attack and one Infernal Glaive attack."
+            "text": "The devil makes one Beard attack and one Infernal Glaive attack.",
+            "multiattack": [
+              "actions.beard",
+              "actions.infernal-glaive"
+            ]
           },
           {
             "id": "actions.beard",
@@ -1387,7 +1403,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The behir makes one Bite attack and uses Constrict."
+            "text": "The behir makes one Bite attack and uses Constrict.",
+            "multiattack": [
+              "actions.bite",
+              "actions.constrict"
+            ]
           },
           {
             "id": "actions.bite",
@@ -1555,7 +1575,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -1641,7 +1665,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -2102,7 +2131,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -2182,7 +2215,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -2493,7 +2531,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes two Claw attacks and one Infernal Sting attack."
+            "text": "The devil makes two Claw attacks and one Infernal Sting attack.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.infernal-sting"
+            ]
           },
           {
             "id": "actions.claw",
@@ -2977,7 +3020,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -3559,7 +3606,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bulette makes two Bite attacks."
+            "text": "The bulette makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3735,7 +3786,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes two Chain attacks and uses Conjure Infernal Chain."
+            "text": "The devil makes two Chain attacks and uses Conjure Infernal Chain.",
+            "multiattack": [
+              "actions.chain",
+              "actions.chain",
+              "actions.conjure-infernal-chain"
+            ]
           },
           {
             "id": "actions.chain",
@@ -3908,7 +3964,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles."
+            "text": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles.",
+            "multiattack": [
+              "actions.pincer",
+              "actions.pincer",
+              "actions.paralyzing-tentacles"
+            ]
           },
           {
             "id": "actions.pincer",
@@ -4082,7 +4143,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The cloaker makes one Attach attack and two Tail attacks."
+            "text": "The cloaker makes one Attach attack and two Tail attacks.",
+            "multiattack": [
+              "actions.attach",
+              "actions.tail",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.attach",
@@ -5153,7 +5219,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The death dog makes two Bite attacks."
+            "text": "The death dog makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -5240,7 +5310,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The deva makes two Holy Mace attacks."
+            "text": "The deva makes two Holy Mace attacks.",
+            "multiattack": [
+              "actions.holy-mace",
+              "actions.holy-mace"
+            ]
           },
           {
             "id": "actions.holy-mace",
@@ -6241,7 +6315,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ettercap makes one Bite attack and one Claw attack."
+            "text": "The ettercap makes one Bite attack and one Claw attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6326,7 +6404,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ettin makes one Battleaxe attack and one Morningstar attack."
+            "text": "The ettin makes one Battleaxe attack and one Morningstar attack.",
+            "multiattack": [
+              "actions.battleaxe",
+              "actions.morningstar"
+            ]
           },
           {
             "id": "actions.battleaxe",
@@ -6420,7 +6502,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two Burn attacks."
+            "text": "The elemental makes two Burn attacks.",
+            "multiattack": [
+              "actions.burn",
+              "actions.burn"
+            ]
           },
           {
             "id": "actions.burn",
@@ -6587,7 +6673,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The golem makes two Slam attacks."
+            "text": "The golem makes two Slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -6794,7 +6884,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The fungus makes two Rotting Touch attacks."
+            "text": "The fungus makes two Rotting Touch attacks.",
+            "multiattack": [
+              "actions.rotting-touch",
+              "actions.rotting-touch"
+            ]
           },
           {
             "id": "actions.rotting-touch",
@@ -6869,7 +6963,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The gargoyle makes two Claw attacks."
+            "text": "The gargoyle makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -7100,7 +7198,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ghost makes two Withering Touch attacks."
+            "text": "The ghost makes two Withering Touch attacks.",
+            "multiattack": [
+              "actions.withering-touch",
+              "actions.withering-touch"
+            ]
           },
           {
             "id": "actions.withering-touch",
@@ -7182,7 +7284,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ghoul makes two Bite attacks."
+            "text": "The ghoul makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -7844,7 +7950,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -8420,7 +8530,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -8508,7 +8622,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -8833,7 +8952,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hag makes two Claw attacks."
+            "text": "The hag makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -8905,7 +9028,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The grick makes one Beak attack and one Tentacles attack."
+            "text": "The grick makes one Beak attack and one Tentacles attack.",
+            "multiattack": [
+              "actions.beak",
+              "actions.tentacles"
+            ]
           },
           {
             "id": "actions.beak",
@@ -8977,7 +9104,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The griffon makes two Rend attacks."
+            "text": "The griffon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -9349,7 +9480,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The half-dragon makes two Claw attacks."
+            "text": "The half-dragon makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -9499,7 +9634,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hound makes two Bite attacks."
+            "text": "The hound makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -9594,7 +9733,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hezrou makes three Rend attacks."
+            "text": "The hezrou makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -9745,7 +9889,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hippogriff makes two Rend attacks."
+            "text": "The hippogriff makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -10418,7 +10566,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The incubus makes two Restless Touch attacks."
+            "text": "The incubus makes two Restless Touch attacks.",
+            "multiattack": [
+              "actions.restless-touch",
+              "actions.restless-touch"
+            ]
           },
           {
             "id": "actions.restless-touch",
@@ -11248,7 +11400,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The mage makes three Arcane Burst attacks."
+            "text": "The mage makes three Arcane Burst attacks.",
+            "multiattack": [
+              "actions.arcane-burst",
+              "actions.arcane-burst",
+              "actions.arcane-burst"
+            ]
           },
           {
             "id": "actions.arcane-burst",
@@ -11353,7 +11510,13 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The archmage makes four Arcane Burst attacks."
+            "text": "The archmage makes four Arcane Burst attacks.",
+            "multiattack": [
+              "actions.arcane-burst",
+              "actions.arcane-burst",
+              "actions.arcane-burst",
+              "actions.arcane-burst"
+            ]
           },
           {
             "id": "actions.arcane-burst",
@@ -11605,7 +11768,16 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The marilith makes six Pact Blade attacks and uses Constrict."
+            "text": "The marilith makes six Pact Blade attacks and uses Constrict.",
+            "multiattack": [
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.constrict"
+            ]
           },
           {
             "id": "actions.pact-blade",
@@ -12395,7 +12567,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare."
+            "text": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.",
+            "multiattack": [
+              "actions.rotting-fist",
+              "actions.rotting-fist",
+              "actions.dreadful-glare"
+            ]
           },
           {
             "id": "actions.rotting-fist",
@@ -12622,7 +12799,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The nalfeshnee makes three Rend attacks."
+            "text": "The nalfeshnee makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -12727,7 +12909,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hag makes two Claw attacks."
+            "text": "The hag makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -13203,7 +13389,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The otyugh makes one Bite attack and two Tentacle attacks."
+            "text": "The otyugh makes one Bite attack and two Tentacle attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tentacle",
+              "actions.tentacle"
+            ]
           },
           {
             "id": "actions.bite",
@@ -13280,7 +13471,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The owlbear makes two Rend attacks."
+            "text": "The owlbear makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -13425,7 +13620,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The spider makes two Bite attacks."
+            "text": "The spider makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -13694,7 +13893,13 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The pit fiend makes one Bite attack, two Devilish Claw attacks, and one Fiery Mace attack."
+            "text": "The pit fiend makes one Bite attack, two Devilish Claw attacks, and one Fiery Mace attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.devilish-claw",
+              "actions.devilish-claw",
+              "actions.fiery-mace"
+            ]
           },
           {
             "id": "actions.bite",
@@ -14076,7 +14281,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The pseudodragon makes two Bite attacks."
+            "text": "The pseudodragon makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -14152,7 +14361,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The worm makes one Bite attack and one Tail Stinger attack."
+            "text": "The worm makes one Bite attack and one Tail Stinger attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail-stinger"
+            ]
           },
           {
             "id": "actions.bite",
@@ -14337,7 +14550,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The rakshasa makes three Cursed Touch attacks."
+            "text": "The rakshasa makes three Cursed Touch attacks.",
+            "multiattack": [
+              "actions.cursed-touch",
+              "actions.cursed-touch",
+              "actions.cursed-touch"
+            ]
           },
           {
             "id": "actions.cursed-touch",
@@ -14422,7 +14640,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -14502,7 +14724,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -14950,7 +15177,14 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks."
+            "text": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks.",
+            "multiattack": [
+              "actions.tentacle",
+              "actions.tentacle",
+              "actions.reel",
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -15031,7 +15265,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The rust monster makes one Bite attack and uses Antennae twice."
+            "text": "The rust monster makes one Bite attack and uses Antennae twice.",
+            "multiattack": [
+              "actions.bite",
+              "actions.antennae",
+              "actions.antennae"
+            ]
           },
           {
             "id": "actions.bite",
@@ -15131,7 +15370,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The sahuagin makes two Claw attacks."
+            "text": "The sahuagin makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -15703,7 +15946,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The guardian makes two Fist attacks."
+            "text": "The guardian makes two Fist attacks.",
+            "multiattack": [
+              "actions.fist",
+              "actions.fist"
+            ]
           },
           {
             "id": "actions.fist",
@@ -15784,7 +16031,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -16671,7 +16922,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The sphinx makes three Claw attacks."
+            "text": "The sphinx makes three Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -17833,7 +18089,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The treant makes two Slam attacks."
+            "text": "The treant makes two Slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -17921,7 +18181,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The troll makes three Rend attacks."
+            "text": "The troll makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -18077,7 +18342,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The unicorn makes one Hooves attack and one Radiant Horn attack."
+            "text": "The unicorn makes one Hooves attack and one Radiant Horn attack.",
+            "multiattack": [
+              "actions.hooves",
+              "actions.radiant-horn"
+            ]
           },
           {
             "id": "actions.hooves",
@@ -18186,7 +18455,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The familiar makes two Umbral Dagger attacks."
+            "text": "The familiar makes two Umbral Dagger attacks.",
+            "multiattack": [
+              "actions.umbral-dagger",
+              "actions.umbral-dagger"
+            ]
           },
           {
             "id": "actions.umbral-dagger",
@@ -18296,7 +18569,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The vampire makes two Claw attacks and uses Bite."
+            "text": "The vampire makes two Claw attacks and uses Bite.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.claw",
@@ -18535,7 +18813,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The vrock makes two Shred attacks."
+            "text": "The vrock makes two Shred attacks.",
+            "multiattack": [
+              "actions.shred",
+              "actions.shred"
+            ]
           },
           {
             "id": "actions.shred",
@@ -18779,7 +19061,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two Slam attacks."
+            "text": "The elemental makes two Slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -19349,7 +19635,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -19435,7 +19725,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -19528,7 +19823,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -19637,7 +19937,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -20123,7 +20428,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The wyvern makes one Bite attack and one Sting attack."
+            "text": "The wyvern makes one Bite attack and one Sting attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.sting"
+            ]
           },
           {
             "id": "actions.bite",
@@ -20209,7 +20518,13 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The xorn makes one Bite attack and three Claw attacks."
+            "text": "The xorn makes one Bite attack and three Claw attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -20500,7 +20815,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ankylosaurus makes two Tail attacks."
+            "text": "The ankylosaurus makes two Tail attacks.",
+            "multiattack": [
+              "actions.tail",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.tail",
@@ -20568,7 +20887,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ape makes two Fist attacks."
+            "text": "The ape makes two Fist attacks.",
+            "multiattack": [
+              "actions.fist",
+              "actions.fist"
+            ]
           },
           {
             "id": "actions.fist",
@@ -20652,7 +20975,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The archelon makes two Bite attacks."
+            "text": "The archelon makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -20908,7 +21235,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bear makes two Rend attacks."
+            "text": "The bear makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -21109,7 +21440,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bear makes one Bite attack and one Claw attack."
+            "text": "The bear makes one Bite attack and one Claw attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -21771,7 +22106,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elephant makes two Gore attacks."
+            "text": "The elephant makes two Gore attacks.",
+            "multiattack": [
+              "actions.gore",
+              "actions.gore"
+            ]
           },
           {
             "id": "actions.gore",
@@ -22048,7 +22387,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ape makes two Fist attacks."
+            "text": "The ape makes two Fist attacks.",
+            "multiattack": [
+              "actions.fist",
+              "actions.fist"
+            ]
           },
           {
             "id": "actions.fist",
@@ -22375,7 +22718,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The snake makes one Bite attack and uses Constrict."
+            "text": "The snake makes one Bite attack and uses Constrict.",
+            "multiattack": [
+              "actions.bite",
+              "actions.constrict"
+            ]
           },
           {
             "id": "actions.bite",
@@ -22521,7 +22868,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The crocodile makes one Bite attack and one Tail attack."
+            "text": "The crocodile makes one Bite attack and one Tail attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.bite",
@@ -22594,7 +22945,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The eagle makes two Rend attacks."
+            "text": "The eagle makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -23282,7 +23637,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The scorpion makes two Claw attacks and one Sting attack."
+            "text": "The scorpion makes two Claw attacks and one Sting attack.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.sting"
+            ]
           },
           {
             "id": "actions.claw",
@@ -23432,7 +23792,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The shark makes two Bite attacks."
+            "text": "The shark makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -24114,7 +24478,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hippopotamus makes two Bite attacks."
+            "text": "The hippopotamus makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -24597,7 +24965,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The mammoth makes two Gore attacks."
+            "text": "The mammoth makes two Gore attacks.",
+            "multiattack": [
+              "actions.gore",
+              "actions.gore"
+            ]
           },
           {
             "id": "actions.gore",
@@ -25159,7 +25531,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bear makes two Rend attacks."
+            "text": "The bear makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -25696,7 +26072,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The tiger makes two Rend attacks."
+            "text": "The tiger makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -26505,7 +26885,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The triceratops makes two Gore attacks."
+            "text": "The triceratops makes two Gore attacks.",
+            "multiattack": [
+              "actions.gore",
+              "actions.gore"
+            ]
           },
           {
             "id": "actions.gore",
@@ -26578,7 +26962,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The tyrannosaurus makes one Bite attack and one Tail attack."
+            "text": "The tyrannosaurus makes one Bite attack and one Tail attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.bite",

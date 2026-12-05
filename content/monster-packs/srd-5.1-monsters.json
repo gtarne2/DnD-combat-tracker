@@ -72,7 +72,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The aboleth makes three tentacle attacks."
+            "text": "The aboleth makes three tentacle attacks.",
+            "multiattack": [
+              "actions.tentacle",
+              "actions.tentacle",
+              "actions.tentacle"
+            ]
           },
           {
             "id": "actions.tentacle",
@@ -176,7 +181,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The deva makes two melee attacks."
+            "text": "The deva makes two melee attacks.",
+            "multiattack": [
+              "actions.mace",
+              "actions.mace"
+            ]
           },
           {
             "id": "actions.mace",
@@ -269,7 +278,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The planetar makes two melee attacks."
+            "text": "The planetar makes two melee attacks.",
+            "multiattack": [
+              "actions.greatsword",
+              "actions.greatsword"
+            ]
           },
           {
             "id": "actions.greatsword",
@@ -359,7 +372,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The solar makes two greatsword attacks."
+            "text": "The solar makes two greatsword attacks.",
+            "multiattack": [
+              "actions.greatsword",
+              "actions.greatsword"
+            ]
           },
           {
             "id": "actions.greatsword",
@@ -457,7 +474,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The armor makes two melee attacks."
+            "text": "The armor makes two melee attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -828,7 +849,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The behir makes two attacks: one with its bite and one to constrict."
+            "text": "The behir makes two attacks: one with its bite and one to constrict.",
+            "multiattack": [
+              "actions.bite",
+              "actions.constrict"
+            ]
           },
           {
             "id": "actions.bite",
@@ -1269,7 +1294,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The cloaker makes two attacks: one with its bite and one with its tail."
+            "text": "The cloaker makes two attacks: one with its bite and one with its tail.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.bite",
@@ -1568,7 +1597,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The balor makes two attacks: one with its longsword and one with its whip."
+            "text": "The balor makes two attacks: one with its longsword and one with its whip.",
+            "multiattack": [
+              "actions.longsword",
+              "actions.whip"
+            ]
           },
           {
             "id": "actions.longsword",
@@ -1641,7 +1674,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dretch makes two attacks: one with its bite and one with its claws."
+            "text": "The dretch makes two attacks: one with its bite and one with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.bite",
@@ -1813,7 +1850,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hezrou makes three attacks: one with its bite and two with its claws."
+            "text": "The hezrou makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -1902,7 +1944,16 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The marilith makes seven attacks: six with its longswords and one with its tail."
+            "text": "The marilith makes seven attacks: six with its longswords and one with its tail.",
+            "multiattack": [
+              "actions.longsword",
+              "actions.longsword",
+              "actions.longsword",
+              "actions.longsword",
+              "actions.longsword",
+              "actions.longsword",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.longsword",
@@ -2160,7 +2211,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The vrock makes two attacks: one with its beak and one with its talons."
+            "text": "The vrock makes two attacks: one with its beak and one with its talons.",
+            "multiattack": [
+              "actions.beak",
+              "actions.talons"
+            ]
           },
           {
             "id": "actions.beak",
@@ -2356,7 +2411,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes two attacks: one with its beard and one with its glaive."
+            "text": "The devil makes two attacks: one with its beard and one with its glaive.",
+            "multiattack": [
+              "actions.beard",
+              "actions.glaive"
+            ]
           },
           {
             "id": "actions.beard",
@@ -2442,7 +2501,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes three attacks: two with its claws and one with its sting."
+            "text": "The devil makes three attacks: two with its claws and one with its sting.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.sting"
+            ]
           },
           {
             "id": "actions.claw",
@@ -2525,7 +2589,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes two attacks with its chains."
+            "text": "The devil makes two attacks with its chains.",
+            "multiattack": [
+              "actions.chain",
+              "actions.chain"
+            ]
           },
           {
             "id": "actions.chain",
@@ -2794,7 +2862,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes three attacks: one with its bite, one with its claws, and one with its tail."
+            "text": "The devil makes three attacks: one with its bite, one with its claws, and one with its tail.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3048,7 +3121,13 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The pit fiend makes four attacks: one with its bite, one with its claw, one with its mace, and one with its tail."
+            "text": "The pit fiend makes four attacks: one with its bite, one with its claw, one with its mace, and one with its tail.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.mace",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3237,7 +3316,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The tyrannosaurus makes two attacks: one with its bite and one with its tail. It can’t make both attacks against the same target."
+            "text": "The tyrannosaurus makes two attacks: one with its bite and one with its tail. It can’t make both attacks against the same target.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3321,7 +3404,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The doppelganger makes two melee attacks."
+            "text": "The doppelganger makes two melee attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -3401,7 +3488,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3512,7 +3604,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3617,7 +3714,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3766,7 +3868,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3872,7 +3979,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3971,7 +4083,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -4123,7 +4240,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -4238,7 +4360,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -4345,7 +4472,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -4495,7 +4627,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -4601,7 +4738,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -4700,7 +4842,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -4848,7 +4995,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -4959,7 +5111,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -5064,7 +5221,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -5209,7 +5371,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -5332,7 +5499,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -5442,7 +5614,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -5611,7 +5788,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -5738,7 +5920,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -5859,7 +6046,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6029,7 +6221,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6151,7 +6348,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6261,7 +6463,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6431,7 +6638,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6559,7 +6771,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6681,7 +6898,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6852,7 +7074,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6975,7 +7202,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon can use its Frightful Presence. It then makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -7091,7 +7323,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three attacks: one with its bite and two with its claws."
+            "text": "The dragon makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -7579,7 +7816,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two slam attacks."
+            "text": "The elemental makes two slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -7653,7 +7894,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two slam attacks."
+            "text": "The elemental makes two slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -7725,7 +7970,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two touch attacks."
+            "text": "The elemental makes two touch attacks.",
+            "multiattack": [
+              "actions.touch",
+              "actions.touch"
+            ]
           },
           {
             "id": "actions.touch",
@@ -7793,7 +8042,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two slam attacks."
+            "text": "The elemental makes two slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -7951,7 +8204,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ettercap makes two attacks: one with its bite and one with its claws."
+            "text": "The ettercap makes two attacks: one with its bite and one with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.bite",
@@ -8028,7 +8285,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ettin makes two attacks: one with its battleaxe and one with its morningstar."
+            "text": "The ettin makes two attacks: one with its battleaxe and one with its morningstar.",
+            "multiattack": [
+              "actions.battleaxe",
+              "actions.morningstar"
+            ]
           },
           {
             "id": "actions.battleaxe",
@@ -8211,7 +8472,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The gargoyle makes two attacks: one with its bite and one with its claws."
+            "text": "The gargoyle makes two attacks: one with its bite and one with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.bite",
@@ -8286,7 +8551,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The djinni makes three scimitar attacks."
+            "text": "The djinni makes three scimitar attacks.",
+            "multiattack": [
+              "actions.scimitar",
+              "actions.scimitar",
+              "actions.scimitar"
+            ]
           },
           {
             "id": "actions.scimitar",
@@ -8637,7 +8907,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two morningstar attacks."
+            "text": "The giant makes two morningstar attacks.",
+            "multiattack": [
+              "actions.morningstar",
+              "actions.morningstar"
+            ]
           },
           {
             "id": "actions.morningstar",
@@ -8704,7 +8978,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two greatsword attacks."
+            "text": "The giant makes two greatsword attacks.",
+            "multiattack": [
+              "actions.greatsword",
+              "actions.greatsword"
+            ]
           },
           {
             "id": "actions.greatsword",
@@ -8771,7 +9049,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two greataxe attacks."
+            "text": "The giant makes two greataxe attacks.",
+            "multiattack": [
+              "actions.greataxe",
+              "actions.greataxe"
+            ]
           },
           {
             "id": "actions.greataxe",
@@ -8832,7 +9114,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two greatclub attacks."
+            "text": "The giant makes two greatclub attacks.",
+            "multiattack": [
+              "actions.greatclub",
+              "actions.greatclub"
+            ]
           },
           {
             "id": "actions.greatclub",
@@ -8904,7 +9190,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two greatclub attacks."
+            "text": "The giant makes two greatclub attacks.",
+            "multiattack": [
+              "actions.greatclub",
+              "actions.greatclub"
+            ]
           },
           {
             "id": "actions.greatclub",
@@ -8992,7 +9282,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two greatsword attacks."
+            "text": "The giant makes two greatsword attacks.",
+            "multiattack": [
+              "actions.greatsword",
+              "actions.greatsword"
+            ]
           },
           {
             "id": "actions.greatsword",
@@ -9373,7 +9667,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The golem makes two slam attacks."
+            "text": "The golem makes two slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -9464,7 +9762,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The golem makes two slam attacks."
+            "text": "The golem makes two slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -9623,7 +9925,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The golem makes two slam attacks."
+            "text": "The golem makes two slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -9823,7 +10129,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The griffon makes two attacks: one with its beak and one with its claws."
+            "text": "The griffon makes two attacks: one with its beak and one with its claws.",
+            "multiattack": [
+              "actions.beak",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.beak",
@@ -10267,7 +10577,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The harpy makes two attacks: one with its claws and one with its club."
+            "text": "The harpy makes two attacks: one with its claws and one with its club.",
+            "multiattack": [
+              "actions.claws",
+              "actions.club"
+            ]
           },
           {
             "id": "actions.claws",
@@ -10406,7 +10720,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hippogriff makes two attacks: one with its beak and one with its claws."
+            "text": "The hippogriff makes two attacks: one with its beak and one with its claws.",
+            "multiattack": [
+              "actions.beak",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.beak",
@@ -10681,7 +10999,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The stalker makes two slam attacks."
+            "text": "The stalker makes two slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -13296,7 +13618,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The otyugh makes three attacks: one with its bite and two with its tentacles."
+            "text": "The otyugh makes three attacks: one with its bite and two with its tentacles.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tentacle",
+              "actions.tentacle"
+            ]
           },
           {
             "id": "actions.bite",
@@ -13368,7 +13695,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The owlbear makes two attacks: one with its beak and one with its claws."
+            "text": "The owlbear makes two attacks: one with its beak and one with its claws.",
+            "multiattack": [
+              "actions.beak",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.beak",
@@ -13563,7 +13894,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The worm makes two attacks: one with its bite and one with its stinger."
+            "text": "The worm makes two attacks: one with its bite and one with its stinger.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail-stinger"
+            ]
           },
           {
             "id": "actions.bite",
@@ -13638,7 +13973,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The rakshasa makes two claw attacks."
+            "text": "The rakshasa makes two claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -13766,7 +14105,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The roc makes two attacks: one with its beak and one with its talons."
+            "text": "The roc makes two attacks: one with its beak and one with its talons.",
+            "multiattack": [
+              "actions.beak",
+              "actions.talons"
+            ]
           },
           {
             "id": "actions.beak",
@@ -13844,7 +14187,15 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The roper makes four attacks with its tendrils, uses Reel, and makes one attack with its bite."
+            "text": "The roper makes four attacks with its tendrils, uses Reel, and makes one attack with its bite.",
+            "multiattack": [
+              "actions.tendril",
+              "actions.tendril",
+              "actions.tendril",
+              "actions.tendril",
+              "actions.reel",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -14075,7 +14426,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The salamander makes two attacks: one with its spear and one with its tail."
+            "text": "The salamander makes two attacks: one with its spear and one with its tail.",
+            "multiattack": [
+              "actions.spear",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.spear",
@@ -14285,7 +14640,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The shambling mound makes two slam attacks. If both attacks hit a Medium or smaller target, the target is grappled (escape DC 14), and the shambling mound uses its Engulf on it."
+            "text": "The shambling mound makes two slam attacks. If both attacks hit a Medium or smaller target, the target is grappled (escape DC 14), and the shambling mound uses its Engulf on it.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -14362,7 +14721,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The guardian makes two fist attacks."
+            "text": "The guardian makes two fist attacks.",
+            "multiattack": [
+              "actions.fist",
+              "actions.fist"
+            ]
           },
           {
             "id": "actions.fist",
@@ -14684,7 +15047,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The sphinx makes two claw attacks."
+            "text": "The sphinx makes two claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -14799,7 +15166,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The sphinx makes two claw attacks."
+            "text": "The sphinx makes two claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -15215,7 +15586,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The treant makes two slam attacks."
+            "text": "The treant makes two slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -15292,7 +15667,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The troll makes three attacks: one with its bite and two with its claws."
+            "text": "The troll makes three attacks: one with its bite and two with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -15374,7 +15754,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The unicorn makes two attacks: one with its hooves and one with its horn."
+            "text": "The unicorn makes two attacks: one with its hooves and one with its horn.",
+            "multiattack": [
+              "actions.hooves",
+              "actions.horn"
+            ]
           },
           {
             "id": "actions.hooves",
@@ -16018,7 +16402,13 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The xorn makes three claw attacks and one bite attack."
+            "text": "The xorn makes three claw attacks and one bite attack.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.claw",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.claw",
@@ -16195,7 +16585,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ape makes two fist attacks."
+            "text": "The ape makes two fist attacks.",
+            "multiattack": [
+              "actions.fist",
+              "actions.fist"
+            ]
           },
           {
             "id": "actions.fist",
@@ -16593,7 +16987,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bear makes two attacks: one with its bite and one with its claws."
+            "text": "The bear makes two attacks: one with its bite and one with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.bite",
@@ -17189,7 +17587,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dog makes two bite attacks."
+            "text": "The dog makes two bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -17691,7 +18093,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ape makes two fist attacks."
+            "text": "The ape makes two fist attacks.",
+            "multiattack": [
+              "actions.fist",
+              "actions.fist"
+            ]
           },
           {
             "id": "actions.fist",
@@ -17755,7 +18161,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The badger makes two attacks: one with its bite and one with its claws."
+            "text": "The badger makes two attacks: one with its bite and one with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.bite",
@@ -18102,7 +18512,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The crocodile makes two attacks: one with its bite and one with its tail."
+            "text": "The crocodile makes two attacks: one with its bite and one with its tail.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.bite",
@@ -18169,7 +18583,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The eagle makes two attacks: one with its beak and one with its talons."
+            "text": "The eagle makes two attacks: one with its beak and one with its talons.",
+            "multiattack": [
+              "actions.beak",
+              "actions.talons"
+            ]
           },
           {
             "id": "actions.beak",
@@ -18824,7 +19242,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The scorpion makes three attacks: two with its claws and one with its sting."
+            "text": "The scorpion makes three attacks: two with its claws and one with its sting.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.sting"
+            ]
           },
           {
             "id": "actions.claw",
@@ -19157,7 +19580,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The vulture makes two attacks: one with its beak and one with its talons."
+            "text": "The vulture makes two attacks: one with its beak and one with its talons.",
+            "multiattack": [
+              "actions.beak",
+              "actions.talons"
+            ]
           },
           {
             "id": "actions.beak",
@@ -20378,7 +20805,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bear makes two attacks: one with its bite and one with its claws."
+            "text": "The bear makes two attacks: one with its bite and one with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.bite",
@@ -22056,7 +22487,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The assassin makes two shortsword attacks."
+            "text": "The assassin makes two shortsword attacks.",
+            "multiattack": [
+              "actions.shortsword",
+              "actions.shortsword"
+            ]
           },
           {
             "id": "actions.shortsword",
@@ -22743,7 +23178,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The knight makes two melee attacks."
+            "text": "The knight makes two melee attacks.",
+            "multiattack": [
+              "actions.greatsword",
+              "actions.greatsword"
+            ]
           },
           {
             "id": "actions.greatsword",
@@ -23120,7 +23559,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The spy makes two melee attacks."
+            "text": "The spy makes two melee attacks.",
+            "multiattack": [
+              "actions.shortsword",
+              "actions.shortsword"
+            ]
           },
           {
             "id": "actions.shortsword",
@@ -23194,7 +23637,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The thug makes two melee attacks."
+            "text": "The thug makes two melee attacks.",
+            "multiattack": [
+              "actions.mace",
+              "actions.mace"
+            ]
           },
           {
             "id": "actions.mace",
