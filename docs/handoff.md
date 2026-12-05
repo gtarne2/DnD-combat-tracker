@@ -99,6 +99,16 @@ Recorded 2026-11-28. Ask Grant before starting any of these.
 | Not verified | Windows WebView; real Owlbear. |
 | Next action | Grant plays a session with it on and says what to move. Then reworks D to F. |
 
+## Brown Bear Multiattack pilot handoff (R120)
+
+| Field | Record |
+| --- | --- |
+| Date and checkout | 2026-12-05 on `claude/project-thread-5rcoet` (PR #51), after R119. Grant picked the plan's default fourth assignment. |
+| Completed | All 142 SRD 5.1 and 178 SRD 5.2.1 Multiattacks shipped as text only, so the DM's Record dialog opened one freeform strike. The room and DM screen already handle a pack's `multiattack` list (`src/party/monster_actions.rs`, `launcher/dm-monster-actions.js`). `tools/build-srd-pack.cjs` now reads a reviewed `multiattack` override (parent rule name → strike rule names) and resolves it to rule ids, failing if a name stops matching. `content/srd51/overrides.json` gives the Brown Bear (p. 369) Bite then Claws; `content/monster-packs/srd-5.1-monsters.json` regenerated (the only change is that one list; the build without the override still reproduces the old pack byte for byte). |
+| Validation | Linux cloud: `cargo test --locked` all passed. Harness `--monster-actions` passed with a new step: add the bundled Brown Bear, make it current, Multiattack's Record dialog shows "Strike 1 · Bite" and "Strike 2 · Claws", record a hit and a miss on two players, one history entry with cost `action`, and the bear's Bite then can't be previewed (action spent). `--monsters` still fails at "Named roster restored", the same pre-existing step as on `dev`. `--srd51` can't run in the Linux harness (it checks the Windows package file list). |
+| Not verified | Windows; the SRD 5.2.1 Brown Bear (unchanged). |
+| Next action | Grant tries the bear at the table. If it helps, review more Multiattacks the same way (a list from the pack's text could be drafted and checked against the PDF). |
+
 ## Strike beside the weapon handoff (R119)
 
 | Field | Record |

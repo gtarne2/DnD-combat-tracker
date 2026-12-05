@@ -1,4 +1,14 @@
 {
+  "ID_SRD51_MONSTER_BROWN_BEAR": {
+    "page": 369,
+    "reason": "Pilot: the printed Multiattack names one Bite and one Claws attack; list them as its two strikes.",
+    "multiattack": {
+      "Multiattack": [
+        "Bite",
+        "Claws"
+      ]
+    }
+  },
   "ID_SRD51_MONSTER_CLOAKER": {
     "page": 268,
     "reason": "Split the separate Phantasms action out of Moan.",

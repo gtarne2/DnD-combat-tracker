@@ -146,6 +146,17 @@ function convert(entry, element, override, sectionInfo) {
   };
   for (const category of categories) stats[category] = formatRules(
     category === "legendary_actions" ? d.legendary?.actions : d[category],category,override);
+  // R120: a reviewed Multiattack lists its named strikes in order, by rule name, so the DM
+  // screen opens one strike row per attack under a single parent action.
+  for (const [parent,strikes] of Object.entries(override?.multiattack ?? {})) {
+    const rule = stats.actions.find(action=>action.name===parent);
+    assert.ok(rule,"Reviewed multiattack no longer matches " + parent);
+    rule.multiattack = strikes.map(name => {
+      const strike = stats.actions.find(action=>action.name===name && action!==rule);
+      assert.ok(strike,"Reviewed multiattack strike no longer matches " + name);
+      return strike.id;
+    });
+  }
   // Source corrections retain the upstream identity and change only reviewed fields.
   if (override?.stats) {
     const {details:detailsOverride,...statOverrides} = override.stats;

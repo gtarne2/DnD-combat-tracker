@@ -62,6 +62,8 @@ Start with `git status --short --branch` and the latest handoff. In Codex Cloud,
 
 ## Choose the fourth assignment from table evidence
 
+**Default path implemented as R120 on PR #51** (Brown Bear Multiattack pilot). See the [handoff](handoff.md#brown-bear-multiattack-pilot-handoff-r120). The table checks above are still open.
+
 Run a two-PC playtest after the first three changes. Have the DM host, join from the player PC, seat the player and run a two-strike turn with two pending questions. Then disconnect the player, reconnect and finish a save or damage offer. Note incorrect rulings or costs, requests for help, and time from the spoken choice to the recorded outcome. Keep physical results separate from Windows loopback results.
 
 | If the table observes… | Assign next |

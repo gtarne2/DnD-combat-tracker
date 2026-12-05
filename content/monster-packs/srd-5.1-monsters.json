@@ -16845,7 +16845,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bear makes two attacks: one with its bite and one with its claws."
+            "text": "The bear makes two attacks: one with its bite and one with its claws.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claws"
+            ]
           },
           {
             "id": "actions.bite",

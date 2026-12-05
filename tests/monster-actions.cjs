@@ -271,11 +271,48 @@ module.exports = async function monsterActions({launch,pageFor,open,api,pkg}) {
   for (let i = 0; i < 4; i++) await clickAndWait("Next Turn");
   assert.equal(beam(await row(first)).remaining,2);
   await wait(()=>state(guest),s=>s.combat?.revision===(revision+4),"Guest received the final projection");
+
+  // R120 pilot: the bundled 2014 Brown Bear's Multiattack opens Bite and Claws as two strike rows
+  // and spends its one action.
+  await button("Monster library").click();
+  await page.locator("#monster-pack").selectOption("srd-5.1-monsters");
+  await page.locator("#monster-search").fill("brown bear");
+  await page.locator("#monster-matches").selectOption("ID_SRD51_MONSTER_BROWN_BEAR");
+  await page.locator("#monster-add [name=count]").fill("1");
+  await page.locator("#monster-add [name=score]").fill("5");
+  await button("Add to encounter").click();
+  const bear = (await wait(board,b=>b.rows.some(r=>r.enemy?.template?.monster.id==="ID_SRD51_MONSTER_BROWN_BEAR"),"Add the Brown Bear"))
+    .rows.find(r=>r.enemy?.template?.monster.id==="ID_SRD51_MONSTER_BROWN_BEAR").id;
+  await page.locator("#dm-monster-library").waitFor({state:"hidden"});
+  assert.deepEqual((await row(bear)).actions.rules.find(r=>r.id==="pack:actions.multiattack").strikes,
+    ["pack:actions.bite","pack:actions.claws"]);
+  await order.selectOption(bear);
+  await clickAndWait("Correct current turn");
+  assert.equal((await board()).current,bear);
+  await pick("pack:actions.multiattack");
+  await button("Preview action").click();
+  assert.deepEqual(await modal.locator("fieldset legend").allTextContents(),["Strike 1 · Bite","Strike 2 · Claws"]);
+  for (const [i, outcome] of ["hit","miss"].entries()) {
+    const strike = modal.locator("fieldset").nth(i);
+    await strike.getByLabel("Target",{exact:true}).selectOption(targets[i]);
+    await strike.getByLabel("Physical roll total").fill(String(15-i*6));
+    await strike.getByLabel("Table outcome").selectOption(outcome);
+  }
+  await button("Record action").click();
+  await modal.waitFor({state:"hidden"});
+  const mauled = (await row(bear)).actions;
+  assert.equal(mauled.action,false);
+  assert.equal(mauled.history.length,1);
+  assert.equal(mauled.history[0].source.cost,"action");
+  assert.deepEqual(mauled.history[0].input.strikes.map(s=>[s.rule,s.outcome]),
+    [["pack:actions.bite","hit"],["pack:actions.claws","miss"]]);
+  await pick("pack:actions.bite");
+  assert.equal(await button("Preview action").isDisabled(),true);
   const publicState = JSON.stringify(await state(guest));
   for (const token of ["Copper Weaver","Copper thread","Private target detail check","Orchard Beam",manual.input.id,
     multi.history[0].input.strikes[0].id,"last_roll","legendary_left"]) {
     assert.ok(!publicState.includes(token),token);
   }
   assert.deepEqual(errors,[]);
-  console.log("Manual monster actions passed the physical-roll miss, separate strikes, cost and recovery, retry, correction, roster and restart persistence, privacy, and 1920×1080 layout.");
+  console.log("Manual monster actions passed the bundled Brown Bear Multiattack, the physical-roll miss, separate strikes, cost and recovery, retry, correction, roster and restart persistence, privacy, and 1920×1080 layout.");
 };
