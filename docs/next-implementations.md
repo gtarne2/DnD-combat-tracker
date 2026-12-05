@@ -25,6 +25,8 @@ node tests/party-launcher.cjs --strike-windows --fallback-writer
 
 ## 2. Put HP Undo beside the change
 
+**Implemented as R118 on PR #51.** See the [handoff](handoff.md#hp-undo-beside-the-change-handoff-r118).
+
 **Assignment.** Roundtable already puts Undo in the shared player header and describes the current entry in its tooltip. Start by testing the synthetic Rowan sheet at 27/27. Open Journal, enter 4, choose Damage, then use the existing header Undo to restore 27/27. Make the action being reversed evident alongside the HP change and cover the race where the latest history entry has changed. [HP controls](../src/combat/turns.js) · [Undo writer](../src/combat/encounter.js) · [Header assembly](../src/combat/html.rs) · [R9, R20, R58 and R103](requirements.md)
 
 Use the existing undo history and writer for both the header and the encounter rail. Bind the contextual action to the change it names. The writer rereads storage under its lock, so recheck eligibility there before undoing. A later edit from another tab must never be reversed by an old **Undo damage** button, including when the later edit has the same display label.
@@ -37,6 +39,8 @@ node tests/party-launcher.cjs --monster-damage --fallback-writer
 ```
 
 ## 3. Finish a strike beside the weapon
+
+**Implemented as R119 on PR #51.** See the [handoff](handoff.md#strike-beside-the-weapon-handoff-r119).
 
 **Assignment.** When a player starts a weapon attack from the list, inspector or Quick Actions, show the strike number and any eligible riders beside the invoking control. The current renderer shows riders immediately and selecting one records the hit. Preserve that one-click flow. Keep the encounter rail useful as a summary and as a fallback when the originating row is filtered or removed. [Action dispatch](../src/combat/dashboard.js) · [Quick Actions](../src/combat/quick-actions.js)
 
@@ -57,6 +61,8 @@ Start with `git status --short --branch` and the latest handoff. In Codex Cloud,
 - Record the exact passing and failing checks, package tested, release update and next assignment in the [handoff](handoff.md). Record each shipped behavior in the requirements. Update architecture when the implementation introduces a significant design decision.
 
 ## Choose the fourth assignment from table evidence
+
+**Default path implemented as R120 on PR #51** (Brown Bear Multiattack pilot). See the [handoff](handoff.md#brown-bear-multiattack-pilot-handoff-r120). The table checks above are still open.
 
 Run a two-PC playtest after the first three changes. Have the DM host, join from the player PC, seat the player and run a two-strike turn with two pending questions. Then disconnect the player, reconnect and finish a save or damage offer. Note incorrect rulings or costs, requests for help, and time from the spoken choice to the recorded outcome. Keep physical results separate from Windows loopback results.
 

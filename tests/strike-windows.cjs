@@ -80,7 +80,7 @@ module.exports = async function strikeWindows({launch,pageFor,open,api,lanPath})
   await button("Duplicate").click();
   const tied = (await wait(host,s=>s.combat.rows.filter(r=>r.enemy).length===2,"Tied enemy added"))
     .combat.rows.find(row=>row.enemy && row.id!==source).id;
-  await button("Start / resume encounter").click();
+  await button("Start encounter").click();
   if (process.argv.includes("--assist")) await dashboard.getByLabel("Action mode").selectOption("assist");
   await button("Preview action").click();
   for (const [index, target] of [owner,owner,second,owner,second,owner,owner].entries()) {

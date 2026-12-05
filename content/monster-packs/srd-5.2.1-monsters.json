@@ -185,7 +185,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two Thunderous Slam attacks."
+            "text": "The elemental makes two Thunderous Slam attacks.",
+            "multiattack": [
+              "actions.thunderous-slam",
+              "actions.thunderous-slam"
+            ]
           },
           {
             "id": "actions.thunderous-slam",
@@ -257,7 +261,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The armor makes two Slam attacks."
+            "text": "The armor makes two Slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -533,7 +541,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The assassin makes three attacks, using Shortsword or Light Crossbow in any combination."
+            "text": "The assassin makes three attacks, using Shortsword or Light Crossbow in any combination.",
+            "multiattack": [
+              "actions.shortsword",
+              "actions.shortsword",
+              "actions.shortsword"
+            ],
+            "strike_options": [
+              [
+                "actions.light-crossbow"
+              ],
+              [
+                "actions.light-crossbow"
+              ],
+              [
+                "actions.light-crossbow"
+              ]
+            ]
           },
           {
             "id": "actions.shortsword",
@@ -898,7 +922,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The balor makes one Flame Whip attack and one Lightning Blade attack."
+            "text": "The balor makes one Flame Whip attack and one Lightning Blade attack.",
+            "multiattack": [
+              "actions.flame-whip",
+              "actions.lightning-blade"
+            ]
           },
           {
             "id": "actions.flame-whip",
@@ -1052,7 +1080,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bandit makes two attacks, using Scimitar and Pistol in any combination."
+            "text": "The bandit makes two attacks, using Scimitar and Pistol in any combination.",
+            "multiattack": [
+              "actions.scimitar",
+              "actions.scimitar"
+            ],
+            "strike_options": [
+              [
+                "actions.pistol"
+              ],
+              [
+                "actions.pistol"
+              ]
+            ]
           },
           {
             "id": "actions.scimitar",
@@ -1157,7 +1197,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks."
+            "text": "The devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks.",
+            "multiattack": [
+              "actions.claws",
+              "actions.tail"
+            ],
+            "strike_options": [
+              [
+                "actions.hurl-flame"
+              ],
+              [
+                "actions.hurl-flame"
+              ]
+            ]
           },
           {
             "id": "actions.claws",
@@ -1313,7 +1365,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes one Beard attack and one Infernal Glaive attack."
+            "text": "The devil makes one Beard attack and one Infernal Glaive attack.",
+            "multiattack": [
+              "actions.beard",
+              "actions.infernal-glaive"
+            ]
           },
           {
             "id": "actions.beard",
@@ -1387,7 +1443,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The behir makes one Bite attack and uses Constrict."
+            "text": "The behir makes one Bite attack and uses Constrict.",
+            "multiattack": [
+              "actions.bite",
+              "actions.constrict"
+            ]
           },
           {
             "id": "actions.bite",
@@ -1555,7 +1615,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -1641,7 +1705,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -1734,7 +1803,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 3 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 3 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -1848,7 +1939,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 4 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 4 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -2102,7 +2215,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -2182,7 +2299,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -2270,7 +2392,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -2379,7 +2523,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter (level 3 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter (level 3 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -2493,7 +2659,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes two Claw attacks and one Infernal Sting attack."
+            "text": "The devil makes two Claw attacks and one Infernal Sting attack.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.infernal-sting"
+            ]
           },
           {
             "id": "actions.claw",
@@ -2749,7 +2920,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.sleep-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.sleep-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.sleep-breath",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.sleep-breath",
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -2865,7 +3062,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray (level 3 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray (level 3 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.sleep-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.sleep-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.sleep-breath",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.sleep-breath",
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -2977,7 +3200,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -3069,7 +3296,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Repulsion Breath."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Repulsion Breath.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.repulsion-breath"
+              ],
+              [
+                "actions.repulsion-breath"
+              ],
+              [
+                "actions.repulsion-breath"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.repulsion-breath"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -3168,7 +3417,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.repulsion-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.repulsion-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.repulsion-breath",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.repulsion-breath",
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -3288,7 +3563,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.repulsion-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.repulsion-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.repulsion-breath",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.repulsion-breath",
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -3400,7 +3701,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bugbear makes two Javelin or Morningstar attacks."
+            "text": "The bugbear makes two Javelin or Morningstar attacks.",
+            "multiattack": [
+              "actions.javelin",
+              "actions.javelin"
+            ],
+            "strike_options": [
+              [
+                "actions.morningstar"
+              ],
+              [
+                "actions.morningstar"
+              ]
+            ]
           },
           {
             "id": "actions.javelin",
@@ -3559,7 +3872,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bulette makes two Bite attacks."
+            "text": "The bulette makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -3639,7 +3956,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The centaur makes two attacks, using Pike or Longbow in any combination."
+            "text": "The centaur makes two attacks, using Pike or Longbow in any combination.",
+            "multiattack": [
+              "actions.pike",
+              "actions.pike"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow"
+              ],
+              [
+                "actions.longbow"
+              ]
+            ]
           },
           {
             "id": "actions.pike",
@@ -3735,7 +4064,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes two Chain attacks and uses Conjure Infernal Chain."
+            "text": "The devil makes two Chain attacks and uses Conjure Infernal Chain.",
+            "multiattack": [
+              "actions.chain",
+              "actions.chain",
+              "actions.conjure-infernal-chain"
+            ]
           },
           {
             "id": "actions.chain",
@@ -3813,7 +4147,25 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with a use of Fire Breath if available."
+            "text": "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with a use of Fire Breath if available.",
+            "multiattack": [
+              "actions.ram",
+              "actions.bite",
+              "actions.claw"
+            ],
+            "strike_options": [
+              [],
+              [],
+              [
+                "actions.fire-breath"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.fire-breath"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.bite",
@@ -3908,7 +4260,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles."
+            "text": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles.",
+            "multiattack": [
+              "actions.pincer",
+              "actions.pincer",
+              "actions.paralyzing-tentacles"
+            ]
           },
           {
             "id": "actions.pincer",
@@ -4082,7 +4439,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The cloaker makes one Attach attack and two Tail attacks."
+            "text": "The cloaker makes one Attach attack and two Tail attacks.",
+            "multiattack": [
+              "actions.attach",
+              "actions.tail",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.attach",
@@ -4166,7 +4528,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast Fog Cloud."
+            "text": "The giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast Fog Cloud.",
+            "multiattack": [
+              "actions.thunderous-mace",
+              "actions.thunderous-mace"
+            ],
+            "strike_options": [
+              [
+                "actions.thundercloud",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.thundercloud",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.thunderous-mace",
@@ -4470,7 +4852,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Slowing Breath."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Slowing Breath.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.slowing-breath"
+              ],
+              [
+                "actions.slowing-breath"
+              ],
+              [
+                "actions.slowing-breath"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.slowing-breath"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -4564,7 +4968,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 4 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 4 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.slowing-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.slowing-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.slowing-breath",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.slowing-breath",
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -4679,7 +5109,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 5 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 5 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.slowing-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.slowing-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.slowing-breath",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.slowing-breath",
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -5153,7 +5609,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The death dog makes two Bite attacks."
+            "text": "The death dog makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -5240,7 +5700,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The deva makes two Holy Mace attacks."
+            "text": "The deva makes two Holy Mace attacks.",
+            "multiattack": [
+              "actions.holy-mace",
+              "actions.holy-mace"
+            ]
           },
           {
             "id": "actions.holy-mace",
@@ -5339,7 +5803,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The djinni makes three attacks, using Storm Blade or Storm Bolt in any combination."
+            "text": "The djinni makes three attacks, using Storm Blade or Storm Bolt in any combination.",
+            "multiattack": [
+              "actions.storm-blade",
+              "actions.storm-blade",
+              "actions.storm-blade"
+            ],
+            "strike_options": [
+              [
+                "actions.storm-bolt"
+              ],
+              [
+                "actions.storm-bolt"
+              ],
+              [
+                "actions.storm-bolt"
+              ]
+            ]
           },
           {
             "id": "actions.storm-blade",
@@ -5511,7 +5991,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Bite attacks. It can replace one attack with a Tail attack."
+            "text": "The dragon makes three Bite attacks. It can replace one attack with a Tail attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite",
+              "actions.bite"
+            ],
+            "strike_options": [
+              [
+                "actions.tail"
+              ],
+              [
+                "actions.tail"
+              ],
+              [
+                "actions.tail"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.tail"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.bite",
@@ -5679,7 +6181,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The drider makes three attacks, using Foreleg or Poison Burst in any combination."
+            "text": "The drider makes three attacks, using Foreleg or Poison Burst in any combination.",
+            "multiattack": [
+              "actions.foreleg",
+              "actions.foreleg",
+              "actions.foreleg"
+            ],
+            "strike_options": [
+              [
+                "actions.poison-burst"
+              ],
+              [
+                "actions.poison-burst"
+              ],
+              [
+                "actions.poison-burst"
+              ]
+            ]
           },
           {
             "id": "actions.foreleg",
@@ -5770,7 +6288,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination."
+            "text": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination.",
+            "multiattack": [
+              "actions.vine-staff",
+              "actions.vine-staff"
+            ],
+            "strike_options": [
+              [
+                "actions.verdant-wisp"
+              ],
+              [
+                "actions.verdant-wisp"
+              ]
+            ]
           },
           {
             "id": "actions.vine-staff",
@@ -5954,7 +6484,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two attacks, using Slam or Rock Launch in any combination."
+            "text": "The elemental makes two attacks, using Slam or Rock Launch in any combination.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ],
+            "strike_options": [
+              [
+                "actions.rock-launch"
+              ],
+              [
+                "actions.rock-launch"
+              ]
+            ]
           },
           {
             "id": "actions.slam",
@@ -6047,7 +6589,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The efreeti makes three attacks, using Heated Blade or Hurl Flame in any combination."
+            "text": "The efreeti makes three attacks, using Heated Blade or Hurl Flame in any combination.",
+            "multiattack": [
+              "actions.heated-blade",
+              "actions.heated-blade",
+              "actions.heated-blade"
+            ],
+            "strike_options": [
+              [
+                "actions.hurl-flame"
+              ],
+              [
+                "actions.hurl-flame"
+              ],
+              [
+                "actions.hurl-flame"
+              ]
+            ]
           },
           {
             "id": "actions.heated-blade",
@@ -6241,7 +6799,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ettercap makes one Bite attack and one Claw attack."
+            "text": "The ettercap makes one Bite attack and one Claw attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -6326,7 +6888,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ettin makes one Battleaxe attack and one Morningstar attack."
+            "text": "The ettin makes one Battleaxe attack and one Morningstar attack.",
+            "multiattack": [
+              "actions.battleaxe",
+              "actions.morningstar"
+            ]
           },
           {
             "id": "actions.battleaxe",
@@ -6420,7 +6986,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two Burn attacks."
+            "text": "The elemental makes two Burn attacks.",
+            "multiattack": [
+              "actions.burn",
+              "actions.burn"
+            ]
           },
           {
             "id": "actions.burn",
@@ -6489,7 +7059,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two attacks, using Flame Sword or Hammer Throw in any combination."
+            "text": "The giant makes two attacks, using Flame Sword or Hammer Throw in any combination.",
+            "multiattack": [
+              "actions.flame-sword",
+              "actions.flame-sword"
+            ],
+            "strike_options": [
+              [
+                "actions.hammer-throw"
+              ],
+              [
+                "actions.hammer-throw"
+              ]
+            ]
           },
           {
             "id": "actions.flame-sword",
@@ -6587,7 +7169,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The golem makes two Slam attacks."
+            "text": "The golem makes two Slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -6656,7 +7242,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two attacks, using Frost Axe or Great Bow in any combination."
+            "text": "The giant makes two attacks, using Frost Axe or Great Bow in any combination.",
+            "multiattack": [
+              "actions.frost-axe",
+              "actions.frost-axe"
+            ],
+            "strike_options": [
+              [
+                "actions.great-bow"
+              ],
+              [
+                "actions.great-bow"
+              ]
+            ]
           },
           {
             "id": "actions.frost-axe",
@@ -6794,7 +7392,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The fungus makes two Rotting Touch attacks."
+            "text": "The fungus makes two Rotting Touch attacks.",
+            "multiattack": [
+              "actions.rotting-touch",
+              "actions.rotting-touch"
+            ]
           },
           {
             "id": "actions.rotting-touch",
@@ -6869,7 +7471,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The gargoyle makes two Claw attacks."
+            "text": "The gargoyle makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -7100,7 +7706,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ghost makes two Withering Touch attacks."
+            "text": "The ghost makes two Withering Touch attacks.",
+            "multiattack": [
+              "actions.withering-touch",
+              "actions.withering-touch"
+            ]
           },
           {
             "id": "actions.withering-touch",
@@ -7182,7 +7792,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ghoul makes two Bite attacks."
+            "text": "The ghoul makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -7352,7 +7966,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The glabrezu makes two Pincer attacks and uses Pummel or Spellcasting."
+            "text": "The glabrezu makes two Pincer attacks and uses Pummel or Spellcasting.",
+            "multiattack": [
+              "actions.pincer",
+              "actions.pincer",
+              "actions.pummel"
+            ],
+            "strike_options": [
+              [],
+              [],
+              [
+                "actions.spellcasting"
+              ]
+            ]
           },
           {
             "id": "actions.pincer",
@@ -7435,7 +8061,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The gladiator makes three Spear attacks. It can replace one attack with a use of Shield Bash."
+            "text": "The gladiator makes three Spear attacks. It can replace one attack with a use of Shield Bash.",
+            "multiattack": [
+              "actions.spear",
+              "actions.spear",
+              "actions.spear"
+            ],
+            "strike_options": [
+              [
+                "actions.shield-bash"
+              ],
+              [
+                "actions.shield-bash"
+              ],
+              [
+                "actions.shield-bash"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.shield-bash"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.spear",
@@ -7746,7 +8394,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The goblin makes two attacks, using Scimitar or Shortbow in any combination."
+            "text": "The goblin makes two attacks, using Scimitar or Shortbow in any combination.",
+            "multiattack": [
+              "actions.scimitar",
+              "actions.scimitar"
+            ],
+            "strike_options": [
+              [
+                "actions.shortbow"
+              ],
+              [
+                "actions.shortbow"
+              ]
+            ]
           },
           {
             "id": "actions.scimitar",
@@ -7844,7 +8504,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -7937,7 +8601,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Weakening Breath."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Weakening Breath.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.weakening-breath"
+              ],
+              [
+                "actions.weakening-breath"
+              ],
+              [
+                "actions.weakening-breath"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.weakening-breath"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -8037,7 +8723,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 2 version) or (B) Weakening Breath."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 2 version) or (B) Weakening Breath.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting",
+                "actions.weakening-breath"
+              ],
+              [
+                "actions.spellcasting",
+                "actions.weakening-breath"
+              ],
+              [
+                "actions.spellcasting",
+                "actions.weakening-breath"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting",
+                "actions.weakening-breath"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -8158,7 +8870,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 4 version) or (B) Weakening Breath."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 4 version) or (B) Weakening Breath.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting",
+                "actions.weakening-breath"
+              ],
+              [
+                "actions.spellcasting",
+                "actions.weakening-breath"
+              ],
+              [
+                "actions.spellcasting",
+                "actions.weakening-breath"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting",
+                "actions.weakening-breath"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -8420,7 +9158,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -8508,7 +9250,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -8604,7 +9351,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 3 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 3 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -8721,7 +9490,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 5 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 5 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -8833,7 +9624,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hag makes two Claw attacks."
+            "text": "The hag makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -8905,7 +9700,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The grick makes one Beak attack and one Tentacles attack."
+            "text": "The grick makes one Beak attack and one Tentacles attack.",
+            "multiattack": [
+              "actions.beak",
+              "actions.tentacles"
+            ]
           },
           {
             "id": "actions.beak",
@@ -8977,7 +9776,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The griffon makes two Rend attacks."
+            "text": "The griffon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -9118,7 +9921,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle."
+            "text": "The naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ],
+            "strike_options": [
+              [
+                "actions.poisonous-spittle"
+              ],
+              [
+                "actions.poisonous-spittle"
+              ]
+            ]
           },
           {
             "id": "actions.bite",
@@ -9268,7 +10083,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The guard makes two attacks, using Javelin or Longsword in any combination."
+            "text": "The guard makes two attacks, using Javelin or Longsword in any combination.",
+            "multiattack": [
+              "actions.javelin",
+              "actions.javelin"
+            ],
+            "strike_options": [
+              [
+                "actions.longsword"
+              ],
+              [
+                "actions.longsword"
+              ]
+            ]
           },
           {
             "id": "actions.javelin",
@@ -9349,7 +10176,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The half-dragon makes two Claw attacks."
+            "text": "The half-dragon makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -9499,7 +10330,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hound makes two Bite attacks."
+            "text": "The hound makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -9594,7 +10429,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hezrou makes three Rend attacks."
+            "text": "The hezrou makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -9667,7 +10507,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two attacks, using Tree Club or Trash Lob in any combination."
+            "text": "The giant makes two attacks, using Tree Club or Trash Lob in any combination.",
+            "multiattack": [
+              "actions.tree-club",
+              "actions.tree-club"
+            ],
+            "strike_options": [
+              [
+                "actions.trash-lob"
+              ],
+              [
+                "actions.trash-lob"
+              ]
+            ]
           },
           {
             "id": "actions.tree-club",
@@ -9745,7 +10597,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hippogriff makes two Rend attacks."
+            "text": "The hippogriff makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -9901,7 +10757,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hobgoblin makes two attacks, using Greatsword or Longbow in any combination."
+            "text": "The hobgoblin makes two attacks, using Greatsword or Longbow in any combination.",
+            "multiattack": [
+              "actions.greatsword",
+              "actions.greatsword"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow"
+              ],
+              [
+                "actions.longbow"
+              ]
+            ]
           },
           {
             "id": "actions.greatsword",
@@ -10059,7 +10927,32 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes three attacks, using Searing Fork or Hurl Flame in any combination. It can replace one attack with a use of Infernal Tail."
+            "text": "The devil makes three attacks, using Searing Fork or Hurl Flame in any combination. It can replace one attack with a use of Infernal Tail.",
+            "multiattack": [
+              "actions.searing-fork",
+              "actions.searing-fork",
+              "actions.searing-fork"
+            ],
+            "strike_options": [
+              [
+                "actions.hurl-flame",
+                "actions.infernal-tail"
+              ],
+              [
+                "actions.hurl-flame",
+                "actions.infernal-tail"
+              ],
+              [
+                "actions.hurl-flame",
+                "actions.infernal-tail"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.infernal-tail"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.searing-fork",
@@ -10241,7 +11134,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The devil makes three Ice Spear attacks. It can replace one attack with a Tail attack."
+            "text": "The devil makes three Ice Spear attacks. It can replace one attack with a Tail attack.",
+            "multiattack": [
+              "actions.ice-spear",
+              "actions.ice-spear",
+              "actions.ice-spear"
+            ],
+            "strike_options": [
+              [
+                "actions.tail"
+              ],
+              [
+                "actions.tail"
+              ],
+              [
+                "actions.tail"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.tail"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.ice-spear",
@@ -10418,7 +11333,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The incubus makes two Restless Touch attacks."
+            "text": "The incubus makes two Restless Touch attacks.",
+            "multiattack": [
+              "actions.restless-touch",
+              "actions.restless-touch"
+            ]
           },
           {
             "id": "actions.restless-touch",
@@ -10511,7 +11430,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The stalker makes three Wind Swipe attacks. It can replace one attack with a use of Vortex."
+            "text": "The stalker makes three Wind Swipe attacks. It can replace one attack with a use of Vortex.",
+            "multiattack": [
+              "actions.wind-swipe",
+              "actions.wind-swipe",
+              "actions.wind-swipe"
+            ],
+            "strike_options": [
+              [
+                "actions.vortex"
+              ],
+              [
+                "actions.vortex"
+              ],
+              [
+                "actions.vortex"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.vortex"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.wind-swipe",
@@ -10599,7 +11540,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The golem makes two attacks, using Bladed Arm or Fiery Bolt in any combination."
+            "text": "The golem makes two attacks, using Bladed Arm or Fiery Bolt in any combination.",
+            "multiattack": [
+              "actions.bladed-arm",
+              "actions.bladed-arm"
+            ],
+            "strike_options": [
+              [
+                "actions.fiery-bolt"
+              ],
+              [
+                "actions.fiery-bolt"
+              ]
+            ]
           },
           {
             "id": "actions.bladed-arm",
@@ -10680,7 +11633,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination."
+            "text": "The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination.",
+            "multiattack": [
+              "actions.greatsword",
+              "actions.greatsword"
+            ],
+            "strike_options": [
+              [
+                "actions.heavy-crossbow"
+              ],
+              [
+                "actions.heavy-crossbow"
+              ]
+            ]
           },
           {
             "id": "actions.greatsword",
@@ -10857,7 +11822,20 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The kraken makes two Tentacle attacks and uses Fling, Lightning Strike, or Swallow."
+            "text": "The kraken makes two Tentacle attacks and uses Fling, Lightning Strike, or Swallow.",
+            "multiattack": [
+              "actions.tentacle",
+              "actions.tentacle",
+              "actions.fling"
+            ],
+            "strike_options": [
+              [],
+              [],
+              [
+                "actions.lightning-strike",
+                "actions.swallow"
+              ]
+            ]
           },
           {
             "id": "actions.tentacle",
@@ -10952,7 +11930,25 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The lamia makes two Claw attacks. It can replace one attack with a use of Corrupting Touch."
+            "text": "The lamia makes two Claw attacks. It can replace one attack with a use of Corrupting Touch.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ],
+            "strike_options": [
+              [
+                "actions.corrupting-touch"
+              ],
+              [
+                "actions.corrupting-touch"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.corrupting-touch"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.claw",
@@ -11136,7 +12132,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The lich makes three attacks, using Eldritch Burst or Paralyzing Touch in any combination."
+            "text": "The lich makes three attacks, using Eldritch Burst or Paralyzing Touch in any combination.",
+            "multiattack": [
+              "actions.eldritch-burst",
+              "actions.eldritch-burst",
+              "actions.eldritch-burst"
+            ],
+            "strike_options": [
+              [
+                "actions.paralyzing-touch"
+              ],
+              [
+                "actions.paralyzing-touch"
+              ],
+              [
+                "actions.paralyzing-touch"
+              ]
+            ]
           },
           {
             "id": "actions.eldritch-burst",
@@ -11248,7 +12260,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The mage makes three Arcane Burst attacks."
+            "text": "The mage makes three Arcane Burst attacks.",
+            "multiattack": [
+              "actions.arcane-burst",
+              "actions.arcane-burst",
+              "actions.arcane-burst"
+            ]
           },
           {
             "id": "actions.arcane-burst",
@@ -11353,7 +12370,13 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The archmage makes four Arcane Burst attacks."
+            "text": "The archmage makes four Arcane Burst attacks.",
+            "multiattack": [
+              "actions.arcane-burst",
+              "actions.arcane-burst",
+              "actions.arcane-burst",
+              "actions.arcane-burst"
+            ]
           },
           {
             "id": "actions.arcane-burst",
@@ -11508,7 +12531,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The manticore makes three attacks, using Rend or Tail Spike in any combination."
+            "text": "The manticore makes three attacks, using Rend or Tail Spike in any combination.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.tail-spike"
+              ],
+              [
+                "actions.tail-spike"
+              ],
+              [
+                "actions.tail-spike"
+              ]
+            ]
           },
           {
             "id": "actions.rend",
@@ -11605,7 +12644,16 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The marilith makes six Pact Blade attacks and uses Constrict."
+            "text": "The marilith makes six Pact Blade attacks and uses Constrict.",
+            "multiattack": [
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.pact-blade",
+              "actions.constrict"
+            ]
           },
           {
             "id": "actions.pact-blade",
@@ -11691,7 +12739,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The medusa makes two Claw attacks and one Snake Hair attack, or it makes three Poison Ray attacks."
+            "text": "The medusa makes two Claw attacks and one Snake Hair attack, or it makes three Poison Ray attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.snake-hair"
+            ],
+            "strike_options": [
+              [
+                "actions.poison-ray"
+              ],
+              [
+                "actions.poison-ray"
+              ],
+              [
+                "actions.poison-ray"
+              ]
+            ]
           },
           {
             "id": "actions.claw",
@@ -12164,7 +13228,21 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The merrow makes two attacks, using Bite, Claw, or Harpoon in any combination."
+            "text": "The merrow makes two attacks, using Bite, Claw, or Harpoon in any combination.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ],
+            "strike_options": [
+              [
+                "actions.claw",
+                "actions.harpoon"
+              ],
+              [
+                "actions.claw",
+                "actions.harpoon"
+              ]
+            ]
           },
           {
             "id": "actions.bite",
@@ -12395,7 +13473,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare."
+            "text": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.",
+            "multiattack": [
+              "actions.rotting-fist",
+              "actions.rotting-fist",
+              "actions.dreadful-glare"
+            ]
           },
           {
             "id": "actions.rotting-fist",
@@ -12500,7 +13583,17 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The mummy makes one Rotting Fist or Channel Negative Energy attack, and it uses Dreadful Glare."
+            "text": "The mummy makes one Rotting Fist or Channel Negative Energy attack, and it uses Dreadful Glare.",
+            "multiattack": [
+              "actions.rotting-fist",
+              "actions.dreadful-glare"
+            ],
+            "strike_options": [
+              [
+                "actions.channel-negative-energy"
+              ],
+              []
+            ]
           },
           {
             "id": "actions.rotting-fist",
@@ -12622,7 +13715,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The nalfeshnee makes three Rend attacks."
+            "text": "The nalfeshnee makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -12727,7 +13825,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hag makes two Claw attacks."
+            "text": "The hag makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -13117,7 +14219,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of Spellcasting."
+            "text": "The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of Spellcasting.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ],
+            "strike_options": [
+              [
+                "actions.nightmare-ray",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.nightmare-ray",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.claw",
@@ -13203,7 +14325,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The otyugh makes one Bite attack and two Tentacle attacks."
+            "text": "The otyugh makes one Bite attack and two Tentacle attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tentacle",
+              "actions.tentacle"
+            ]
           },
           {
             "id": "actions.bite",
@@ -13280,7 +14407,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The owlbear makes two Rend attacks."
+            "text": "The owlbear makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -13425,7 +14556,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The spider makes two Bite attacks."
+            "text": "The spider makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -13501,7 +14636,25 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The pirate makes two Dagger attacks. It can replace one attack with a use of Enthralling Panache."
+            "text": "The pirate makes two Dagger attacks. It can replace one attack with a use of Enthralling Panache.",
+            "multiattack": [
+              "actions.dagger",
+              "actions.dagger"
+            ],
+            "strike_options": [
+              [
+                "actions.enthralling-panache"
+              ],
+              [
+                "actions.enthralling-panache"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.enthralling-panache"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.dagger",
@@ -13579,7 +14732,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The pirate makes three attacks, using Rapier or Pistol in any combination."
+            "text": "The pirate makes three attacks, using Rapier or Pistol in any combination.",
+            "multiattack": [
+              "actions.rapier",
+              "actions.rapier",
+              "actions.rapier"
+            ],
+            "strike_options": [
+              [
+                "actions.pistol"
+              ],
+              [
+                "actions.pistol"
+              ],
+              [
+                "actions.pistol"
+              ]
+            ]
           },
           {
             "id": "actions.rapier",
@@ -13694,7 +14863,13 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The pit fiend makes one Bite attack, two Devilish Claw attacks, and one Fiery Mace attack."
+            "text": "The pit fiend makes one Bite attack, two Devilish Claw attacks, and one Fiery Mace attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.devilish-claw",
+              "actions.devilish-claw",
+              "actions.fiery-mace"
+            ]
           },
           {
             "id": "actions.bite",
@@ -13986,7 +15161,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The priest makes two attacks, using Mace or Radiant Flame in any combination."
+            "text": "The priest makes two attacks, using Mace or Radiant Flame in any combination.",
+            "multiattack": [
+              "actions.mace",
+              "actions.mace"
+            ],
+            "strike_options": [
+              [
+                "actions.radiant-flame"
+              ],
+              [
+                "actions.radiant-flame"
+              ]
+            ]
           },
           {
             "id": "actions.mace",
@@ -14076,7 +15263,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The pseudodragon makes two Bite attacks."
+            "text": "The pseudodragon makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -14152,7 +15343,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The worm makes one Bite attack and one Tail Stinger attack."
+            "text": "The worm makes one Bite attack and one Tail Stinger attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail-stinger"
+            ]
           },
           {
             "id": "actions.bite",
@@ -14337,7 +15532,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The rakshasa makes three Cursed Touch attacks."
+            "text": "The rakshasa makes three Cursed Touch attacks.",
+            "multiattack": [
+              "actions.cursed-touch",
+              "actions.cursed-touch",
+              "actions.cursed-touch"
+            ]
           },
           {
             "id": "actions.cursed-touch",
@@ -14422,7 +15622,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -14502,7 +15706,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -14590,7 +15799,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -14699,7 +15930,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray (level 3 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray (level 3 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ],
+              [
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -14865,7 +16118,25 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The roc makes two Beak attacks. It can replace one attack with a Talons attack."
+            "text": "The roc makes two Beak attacks. It can replace one attack with a Talons attack.",
+            "multiattack": [
+              "actions.beak",
+              "actions.beak"
+            ],
+            "strike_options": [
+              [
+                "actions.talons"
+              ],
+              [
+                "actions.talons"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.talons"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.beak",
@@ -14950,7 +16221,14 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks."
+            "text": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks.",
+            "multiattack": [
+              "actions.tentacle",
+              "actions.tentacle",
+              "actions.reel",
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -15031,7 +16309,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The rust monster makes one Bite attack and uses Antennae twice."
+            "text": "The rust monster makes one Bite attack and uses Antennae twice.",
+            "multiattack": [
+              "actions.bite",
+              "actions.antennae",
+              "actions.antennae"
+            ]
           },
           {
             "id": "actions.bite",
@@ -15131,7 +16414,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The sahuagin makes two Claw attacks."
+            "text": "The sahuagin makes two Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -15210,7 +16497,25 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of Constrict."
+            "text": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of Constrict.",
+            "multiattack": [
+              "actions.flame-spear",
+              "actions.flame-spear"
+            ],
+            "strike_options": [
+              [
+                "actions.constrict"
+              ],
+              [
+                "actions.constrict"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.constrict"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.flame-spear",
@@ -15365,7 +16670,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The scout makes two attacks, using Shortsword and Longbow in any combination."
+            "text": "The scout makes two attacks, using Shortsword and Longbow in any combination.",
+            "multiattack": [
+              "actions.shortsword",
+              "actions.shortsword"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow"
+              ],
+              [
+                "actions.longbow"
+              ]
+            ]
           },
           {
             "id": "actions.shortsword",
@@ -15615,7 +16932,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The shambling mound makes three Charged Tendril attacks. It can replace one attack with a use of Engulf."
+            "text": "The shambling mound makes three Charged Tendril attacks. It can replace one attack with a use of Engulf.",
+            "multiattack": [
+              "actions.charged-tendril",
+              "actions.charged-tendril",
+              "actions.charged-tendril"
+            ],
+            "strike_options": [
+              [
+                "actions.engulf"
+              ],
+              [
+                "actions.engulf"
+              ],
+              [
+                "actions.engulf"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.engulf"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.charged-tendril",
@@ -15703,7 +17042,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The guardian makes two Fist attacks."
+            "text": "The guardian makes two Fist attacks.",
+            "multiattack": [
+              "actions.fist",
+              "actions.fist"
+            ]
           },
           {
             "id": "actions.fist",
@@ -15784,7 +17127,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -15870,7 +17217,29 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Paralyzing Breath."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Paralyzing Breath.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.paralyzing-breath"
+              ],
+              [
+                "actions.paralyzing-breath"
+              ],
+              [
+                "actions.paralyzing-breath"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.paralyzing-breath"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -15964,7 +17333,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Ice Knife."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Ice Knife.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.paralyzing-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.paralyzing-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.paralyzing-breath",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.paralyzing-breath",
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -16079,7 +17474,33 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Ice Knife (level 2 version)."
+            "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Ice Knife (level 2 version).",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.paralyzing-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.paralyzing-breath",
+                "actions.spellcasting"
+              ],
+              [
+                "actions.paralyzing-breath",
+                "actions.spellcasting"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.paralyzing-breath",
+                "actions.spellcasting"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -16407,7 +17828,25 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow."
+            "text": "The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow.",
+            "multiattack": [
+              "actions.flying-sword",
+              "actions.flying-sword"
+            ],
+            "strike_options": [
+              [
+                "actions.slaying-bow"
+              ],
+              [
+                "actions.slaying-bow"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.slaying-bow"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.flying-sword",
@@ -16671,7 +18110,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The sphinx makes three Claw attacks."
+            "text": "The sphinx makes three Claw attacks.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.claw",
@@ -16886,7 +18330,23 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The naga makes three attacks, using Bite or Necrotic Ray in any combination."
+            "text": "The naga makes three attacks, using Bite or Necrotic Ray in any combination.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite",
+              "actions.bite"
+            ],
+            "strike_options": [
+              [
+                "actions.necrotic-ray"
+              ],
+              [
+                "actions.necrotic-ray"
+              ],
+              [
+                "actions.necrotic-ray"
+              ]
+            ]
           },
           {
             "id": "actions.bite",
@@ -17186,7 +18646,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two attacks, using Stone Club or Boulder in any combination."
+            "text": "The giant makes two attacks, using Stone Club or Boulder in any combination.",
+            "multiattack": [
+              "actions.stone-club",
+              "actions.stone-club"
+            ],
+            "strike_options": [
+              [
+                "actions.boulder"
+              ],
+              [
+                "actions.boulder"
+              ]
+            ]
           },
           {
             "id": "actions.stone-club",
@@ -17275,7 +18747,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The golem makes two attacks, using Slam or Force Bolt in any combination."
+            "text": "The golem makes two attacks, using Slam or Force Bolt in any combination.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ],
+            "strike_options": [
+              [
+                "actions.force-bolt"
+              ],
+              [
+                "actions.force-bolt"
+              ]
+            ]
           },
           {
             "id": "actions.slam",
@@ -17364,7 +18848,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The giant makes two attacks, using Storm Sword or Thunderbolt in any combination."
+            "text": "The giant makes two attacks, using Storm Sword or Thunderbolt in any combination.",
+            "multiattack": [
+              "actions.storm-sword",
+              "actions.storm-sword"
+            ],
+            "strike_options": [
+              [
+                "actions.thunderbolt"
+              ],
+              [
+                "actions.thunderbolt"
+              ]
+            ]
           },
           {
             "id": "actions.storm-sword",
@@ -17457,7 +18953,17 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The succubus makes one Fiendish Touch attack and uses Charm or Draining Kiss."
+            "text": "The succubus makes one Fiendish Touch attack and uses Charm or Draining Kiss.",
+            "multiattack": [
+              "actions.fiendish-touch",
+              "actions.charm"
+            ],
+            "strike_options": [
+              [],
+              [
+                "actions.draining-kiss"
+              ]
+            ]
           },
           {
             "id": "actions.fiendish-touch",
@@ -17571,7 +19077,25 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The tarrasque makes one Bite attack and three other attacks, using Claw or Tail in any combination."
+            "text": "The tarrasque makes one Bite attack and three other attacks, using Claw or Tail in any combination.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw",
+              "actions.claw"
+            ],
+            "strike_options": [
+              [],
+              [
+                "actions.tail"
+              ],
+              [
+                "actions.tail"
+              ],
+              [
+                "actions.tail"
+              ]
+            ]
           },
           {
             "id": "actions.bite",
@@ -17755,7 +19279,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The tough makes two attacks, using Warhammer or Heavy Crossbow in any combination."
+            "text": "The tough makes two attacks, using Warhammer or Heavy Crossbow in any combination.",
+            "multiattack": [
+              "actions.warhammer",
+              "actions.warhammer"
+            ],
+            "strike_options": [
+              [
+                "actions.heavy-crossbow"
+              ],
+              [
+                "actions.heavy-crossbow"
+              ]
+            ]
           },
           {
             "id": "actions.warhammer",
@@ -17833,7 +19369,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The treant makes two Slam attacks."
+            "text": "The treant makes two Slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -17921,7 +19461,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The troll makes three Rend attacks."
+            "text": "The troll makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -18077,7 +19622,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The unicorn makes one Hooves attack and one Radiant Horn attack."
+            "text": "The unicorn makes one Hooves attack and one Radiant Horn attack.",
+            "multiattack": [
+              "actions.hooves",
+              "actions.radiant-horn"
+            ]
           },
           {
             "id": "actions.hooves",
@@ -18186,7 +19735,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The familiar makes two Umbral Dagger attacks."
+            "text": "The familiar makes two Umbral Dagger attacks.",
+            "multiattack": [
+              "actions.umbral-dagger",
+              "actions.umbral-dagger"
+            ]
           },
           {
             "id": "actions.umbral-dagger",
@@ -18296,7 +19849,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The vampire makes two Claw attacks and uses Bite."
+            "text": "The vampire makes two Claw attacks and uses Bite.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.claw",
@@ -18535,7 +20093,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The vrock makes two Shred attacks."
+            "text": "The vrock makes two Shred attacks.",
+            "multiattack": [
+              "actions.shred",
+              "actions.shred"
+            ]
           },
           {
             "id": "actions.shred",
@@ -18689,7 +20251,19 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The warrior makes two Greatsword or Heavy Crossbow attacks."
+            "text": "The warrior makes two Greatsword or Heavy Crossbow attacks.",
+            "multiattack": [
+              "actions.greatsword",
+              "actions.greatsword"
+            ],
+            "strike_options": [
+              [
+                "actions.heavy-crossbow"
+              ],
+              [
+                "actions.heavy-crossbow"
+              ]
+            ]
           },
           {
             "id": "actions.greatsword",
@@ -18779,7 +20353,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elemental makes two Slam attacks."
+            "text": "The elemental makes two Slam attacks.",
+            "multiattack": [
+              "actions.slam",
+              "actions.slam"
+            ]
           },
           {
             "id": "actions.slam",
@@ -18862,7 +20440,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The werebear makes two attacks, using Handaxe or Rend in any combination. It can replace one attack with a Bite attack."
+            "text": "The werebear makes two attacks, using Handaxe or Rend in any combination. It can replace one attack with a Bite attack.",
+            "multiattack": [
+              "actions.handaxe",
+              "actions.handaxe"
+            ],
+            "strike_options": [
+              [
+                "actions.rend",
+                "actions.bite"
+              ],
+              [
+                "actions.rend",
+                "actions.bite"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.bite"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.bite",
@@ -18956,7 +20554,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The wereboar makes two attacks, using Javelin or Tusk in any combination. It can replace one attack with a Gore attack."
+            "text": "The wereboar makes two attacks, using Javelin or Tusk in any combination. It can replace one attack with a Gore attack.",
+            "multiattack": [
+              "actions.javelin",
+              "actions.javelin"
+            ],
+            "strike_options": [
+              [
+                "actions.tusk",
+                "actions.gore"
+              ],
+              [
+                "actions.tusk",
+                "actions.gore"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.gore"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.gore",
@@ -19051,7 +20669,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The wererat makes two attacks, using Scratch or Hand Crossbow in any combination. It can replace one attack with a Bite attack."
+            "text": "The wererat makes two attacks, using Scratch or Hand Crossbow in any combination. It can replace one attack with a Bite attack.",
+            "multiattack": [
+              "actions.scratch",
+              "actions.scratch"
+            ],
+            "strike_options": [
+              [
+                "actions.hand-crossbow",
+                "actions.bite"
+              ],
+              [
+                "actions.hand-crossbow",
+                "actions.bite"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.bite"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.bite",
@@ -19146,7 +20784,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The weretiger makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack."
+            "text": "The weretiger makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack.",
+            "multiattack": [
+              "actions.scratch",
+              "actions.scratch"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow",
+                "actions.bite"
+              ],
+              [
+                "actions.longbow",
+                "actions.bite"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.bite"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.bite",
@@ -19252,7 +20910,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The werewolf makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack."
+            "text": "The werewolf makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack.",
+            "multiattack": [
+              "actions.scratch",
+              "actions.scratch"
+            ],
+            "strike_options": [
+              [
+                "actions.longbow",
+                "actions.bite"
+              ],
+              [
+                "actions.longbow",
+                "actions.bite"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.bite"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.bite",
@@ -19349,7 +21027,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes two Rend attacks."
+            "text": "The dragon makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -19435,7 +21117,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -19528,7 +21215,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -19637,7 +21329,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The dragon makes three Rend attacks."
+            "text": "The dragon makes three Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -19736,7 +21433,27 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain."
+            "text": "The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain.",
+            "multiattack": [
+              "actions.necrotic-sword",
+              "actions.necrotic-sword"
+            ],
+            "strike_options": [
+              [
+                "actions.necrotic-bow",
+                "actions.life-drain"
+              ],
+              [
+                "actions.necrotic-bow",
+                "actions.life-drain"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.life-drain"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.necrotic-sword",
@@ -20123,7 +21840,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The wyvern makes one Bite attack and one Sting attack."
+            "text": "The wyvern makes one Bite attack and one Sting attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.sting"
+            ]
           },
           {
             "id": "actions.bite",
@@ -20209,7 +21930,13 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The xorn makes one Bite attack and three Claw attacks."
+            "text": "The xorn makes one Bite attack and three Claw attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw",
+              "actions.claw",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -20500,7 +22227,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ankylosaurus makes two Tail attacks."
+            "text": "The ankylosaurus makes two Tail attacks.",
+            "multiattack": [
+              "actions.tail",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.tail",
@@ -20568,7 +22299,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ape makes two Fist attacks."
+            "text": "The ape makes two Fist attacks.",
+            "multiattack": [
+              "actions.fist",
+              "actions.fist"
+            ]
           },
           {
             "id": "actions.fist",
@@ -20652,7 +22387,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The archelon makes two Bite attacks."
+            "text": "The archelon makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -20908,7 +22647,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bear makes two Rend attacks."
+            "text": "The bear makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -21109,7 +22852,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bear makes one Bite attack and one Claw attack."
+            "text": "The bear makes one Bite attack and one Claw attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.claw"
+            ]
           },
           {
             "id": "actions.bite",
@@ -21771,7 +23518,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The elephant makes two Gore attacks."
+            "text": "The elephant makes two Gore attacks.",
+            "multiattack": [
+              "actions.gore",
+              "actions.gore"
+            ]
           },
           {
             "id": "actions.gore",
@@ -22048,7 +23799,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The ape makes two Fist attacks."
+            "text": "The ape makes two Fist attacks.",
+            "multiattack": [
+              "actions.fist",
+              "actions.fist"
+            ]
           },
           {
             "id": "actions.fist",
@@ -22375,7 +24130,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The snake makes one Bite attack and uses Constrict."
+            "text": "The snake makes one Bite attack and uses Constrict.",
+            "multiattack": [
+              "actions.bite",
+              "actions.constrict"
+            ]
           },
           {
             "id": "actions.bite",
@@ -22521,7 +24280,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The crocodile makes one Bite attack and one Tail attack."
+            "text": "The crocodile makes one Bite attack and one Tail attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.bite",
@@ -22594,7 +24357,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The eagle makes two Rend attacks."
+            "text": "The eagle makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -23282,7 +25049,12 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The scorpion makes two Claw attacks and one Sting attack."
+            "text": "The scorpion makes two Claw attacks and one Sting attack.",
+            "multiattack": [
+              "actions.claw",
+              "actions.claw",
+              "actions.sting"
+            ]
           },
           {
             "id": "actions.claw",
@@ -23432,7 +25204,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The shark makes two Bite attacks."
+            "text": "The shark makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -24114,7 +25890,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The hippopotamus makes two Bite attacks."
+            "text": "The hippopotamus makes two Bite attacks.",
+            "multiattack": [
+              "actions.bite",
+              "actions.bite"
+            ]
           },
           {
             "id": "actions.bite",
@@ -24461,7 +26241,25 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The lion makes two Rend attacks. It can replace one attack with a use of Roar."
+            "text": "The lion makes two Rend attacks. It can replace one attack with a use of Roar.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ],
+            "strike_options": [
+              [
+                "actions.roar"
+              ],
+              [
+                "actions.roar"
+              ]
+            ],
+            "strike_swaps": {
+              "actions": [
+                "actions.roar"
+              ],
+              "max": 1
+            }
           },
           {
             "id": "actions.rend",
@@ -24597,7 +26395,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The mammoth makes two Gore attacks."
+            "text": "The mammoth makes two Gore attacks.",
+            "multiattack": [
+              "actions.gore",
+              "actions.gore"
+            ]
           },
           {
             "id": "actions.gore",
@@ -25159,7 +26961,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The bear makes two Rend attacks."
+            "text": "The bear makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -25696,7 +27502,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The tiger makes two Rend attacks."
+            "text": "The tiger makes two Rend attacks.",
+            "multiattack": [
+              "actions.rend",
+              "actions.rend"
+            ]
           },
           {
             "id": "actions.rend",
@@ -26505,7 +28315,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The triceratops makes two Gore attacks."
+            "text": "The triceratops makes two Gore attacks.",
+            "multiattack": [
+              "actions.gore",
+              "actions.gore"
+            ]
           },
           {
             "id": "actions.gore",
@@ -26578,7 +28392,11 @@
           {
             "id": "actions.multiattack",
             "name": "Multiattack",
-            "text": "The tyrannosaurus makes one Bite attack and one Tail attack."
+            "text": "The tyrannosaurus makes one Bite attack and one Tail attack.",
+            "multiattack": [
+              "actions.bite",
+              "actions.tail"
+            ]
           },
           {
             "id": "actions.bite",

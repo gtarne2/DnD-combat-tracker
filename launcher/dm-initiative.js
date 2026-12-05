@@ -6,7 +6,7 @@ function setupDmInitiative(request, refresh) {
   const form = el("dm-enemy-form");
   const status = el("dm-initiative-status");
   const send = initiativeWriter(request);
-  let room, editing, busy = false, signature, damageSignature, currentEnemy;
+  let room, editing, busy = false, signature, damageSignature, currentEnemy, wasRunning = null;
   const selected = () => room?.combat?.rows.find(row => row.id === order.value);
   // R111: a lair's turn on 20. Its creature's row, whether that creature is down (the turn is
   // skipped), and what the DM picked for a round.
@@ -314,6 +314,21 @@ function setupDmInitiative(request, refresh) {
       ticked.clear();
       turnsKey = null;
       renderTurns();
+      // UX rework A: with no save there is nothing to wait for, so it applies at once:
+      // resistances and immunities are worked out as Apply would, players get it on their
+      // sheets, and companions are left to the table. Applied damage still shows in the log.
+      const area = !request.save && room.combat.areas?.find(a => a.id === request.id && !a.results);
+      if (area) {
+        const results = area.targets.map(id => room.combat.rows.find(r => r.id === id)).filter(Boolean).map(row => {
+          const outcome = !row.enemy && !row.damage_recipient ? "table" : "failed";
+          return {row: row.id, amount: Math.max(0, Math.min(100000, areaAmount(area, row, outcome))), save: outcome};
+        });
+        if (await change({kind: "apply_area", id: area.id, results})) {
+          status.textContent = (rolled ? rolled + ". " : "") + label + ": "
+            + results.filter(r => r.save !== "table").map(r => shownName(room.combat.rows.find(x => x.id === r.row) || {name: "?"}) + " " + r.amount).join(", ") + ".";
+          return;
+        }
+      }
       const players = targets.some(id => room.combat.rows.find(r => r.id === id && !r.enemy));
       status.textContent = (rolled ? rolled + ". " : "") + label + " is under Area spells to resolve."
         + (request.save && players ? " Players roll their saves on their sheets." : "")
@@ -420,12 +435,19 @@ function setupDmInitiative(request, refresh) {
     }
     if (await change({kind:"start"})) status.textContent = "";
   };
+  // End sits right under Next Turn, and a Start after End begins a new fight, so a stray click
+  // used to lose the fight. With enemies still standing, End asks once; with every enemy down
+  // (or none) it ends straight away.
+  const endCheck = el("dm-end-check");
+  const standing = () => (room?.combat?.rows || []).filter(r => r.enemy && r.enemy.hp !== 0);
+  el("dm-end-keep").onclick = () => { endCheck.hidden = true; };
+  el("dm-end-confirm").onclick = () => { endCheck.hidden = true; change({kind:"end"}); };
   let cardKey;
   function renderEnemyCard(row) {
     const card = el("dm-enemy-detail");
     const enemy = row?.enemy;
     const member = row && !enemy && row.damage_recipient && room.members?.find(m => m.member_id === row.damage_recipient);
-    cardKey = JSON.stringify([row, member?.inspection, room?.combat?.running, room?.combat?.current]);
+    cardKey = JSON.stringify([row, member?.inspection, room?.combat?.running, room?.combat?.current, dmInspiring(room)]);
     el("dm-focus-empty").hidden = Boolean(row);
     card.hidden = !row;
     // Keep folded detail sections the DM opened across refreshes.
@@ -474,8 +496,11 @@ function setupDmInitiative(request, refresh) {
         if (dying) tags.append(iconTag(conditionIcon("death-save"), dying, "dm-tag dm-dying"));
         for (const condition of vitals.conditions || []) tags.append(withConditionRule(iconTag(conditionIcon(condition), condition, "dm-tag dm-condition"), condition));
         if (vitals.concentration) tags.append(withConditionRule(iconTag(conditionIcon("concentrating"), "Concentrating · " + vitals.concentration, "dm-tag dm-concentration"), "concentrating"));
+        if (vitals.inspiration) tags.append(iconTag(null, "★ Inspiration", "dm-tag dm-inspired"));
         if (tags.childElementCount) card.append(tags);
       }
+      if (row.damage_recipient) card.append(playerHp(row));
+      if (row.damage_recipient && !vitals?.inspiration) card.append(dmInspireButton(room, row.damage_recipient));
       const details = member?.inspection?.details;
       if (details) {
         const sheet = make("div", null, "dm-sheet-details");
@@ -680,6 +705,40 @@ function setupDmInitiative(request, refresh) {
     if (quickFocus) queueMicrotask(() => amount.focus({preventScroll:true}));
     return box;
   }
+  // UX rework A: damage or healing for a player straight from their card. It reaches their
+  // sheet like damage from the Owlbear token menu (R95), credited to whoever's turn it is.
+  let playerAmount = "", playerFocus = false, playerNote = {row:null, text:""};
+  function playerHp(row) {
+    const box = make("form", null, "dm-quick-hp dm-player-hp");
+    const amount = Object.assign(document.createElement("input"), {type:"number", min:1, max:100000, value:playerAmount, placeholder:"Amount"});
+    amount.setAttribute("aria-label", "HP change for " + shownName(row));
+    amount.setAttribute("aria-keyshortcuts", "D");
+    amount.title = "Press D to jump here";
+    amount.oninput = () => { playerAmount = amount.value; };
+    amount.onfocus = () => { playerFocus = true; };
+    amount.onblur = () => { playerFocus = false; };
+    const note = make("span", playerNote.row === row.id ? playerNote.text : "", "dm-quick-defense");
+    const apply = async healing => {
+      const value = amount.valueAsNumber;
+      if (!Number.isInteger(value) || value < 1) { note.textContent = "Type a whole number first."; return; }
+      if (busy || !room?.combat) return;
+      busy = true; controls();
+      try {
+        await request("row_hp", {room_id:room.room_id, row:row.id, healing, amount:value});
+        playerAmount = "";
+        playerNote = {row:row.id, text:(healing ? "Healed " + shownName(row) + " by " : "Sent " + shownName(row) + " ") + value + (healing ? "." : " damage.") + " It's on their sheet."};
+      } catch (error) {
+        playerNote = {row:row.id, text:error.message};
+      } finally { await refresh(); busy = false; controls(); }
+    };
+    const damage = Object.assign(make("button", "Damage"), {type:"submit", disabled:busy});
+    const heal = Object.assign(make("button", "Heal"), {type:"button", disabled:busy});
+    heal.onclick = () => apply(true);
+    box.onsubmit = event => { event.preventDefault(); apply(false); };
+    box.append(amount, damage, heal, note);
+    if (playerFocus) queueMicrotask(() => amount.focus({preventScroll:true}));
+    return box;
+  }
   // Timed conditions (R77): each counts the start or end of a chosen creature's turn, like the
   // player sheet's turn effects. Ended ones stay until the DM clears them.
   const CONDITIONS = ["Blinded","Charmed","Deafened","Frightened","Grappled","Incapacitated","Invisible","Paralyzed","Petrified","Poisoned","Prone","Restrained","Stunned","Unconscious","Concentrating"];
@@ -829,6 +888,21 @@ function setupDmInitiative(request, refresh) {
       add_lair:true,
       load:!board.running && board.saves.length, new:!board.running};
     for (const b of panel.querySelectorAll("[data-edit]")) b.disabled = busy || !allowed[b.dataset.edit];
+    // UX rework C: with "Screen that follows the fight" on, the panel shows one phase's tools
+    // (set-up, fight, after) and hides, rather than greys, a tool that can't act right now.
+    for (const b of panel.querySelectorAll("[data-edit]")) b.classList.toggle("dm-cannot", !allowed[b.dataset.edit]);
+    const ended = !board.running && board.rows.some(r => r.enemy || r.lair) && typeof fightRecap === "function" && Boolean(fightRecap(board.log));
+    panel.dataset.phase = board.running ? "fight" : ended ? "after" : "setup";
+    panel.toggleAttribute("data-focused", Boolean(dmSettings.get("focusedScreen")));
+    const startButton = panel.querySelector(".dm-turn-controls [data-edit=start]"), bigStart = dmSettings.get("focusedScreen") && !board.running;
+    startButton.classList.toggle("dm-primary", Boolean(bigStart));
+    startButton.classList.toggle("dm-secondary", !bigStart);
+    el("dm-after").hidden = !ended;
+    if (ended) {
+      const down = board.rows.filter(r => r.enemy && r.enemy.hp === 0).length, left = board.rows.filter(r => r.enemy && r.enemy.hp !== 0).length;
+      el("dm-after-line").textContent = (down ? down + (down === 1 ? " enemy down" : " enemies down") : "") + (down && left ? ", " : "") + (left ? left + " still standing" : "") + ". Clear the field when you're ready for the next one.";
+    }
+    for (const b of panel.querySelectorAll("[data-after-rest]")) b.hidden = el("dm-rest").hidden;
     // R113: once the last enemy falls, one click ends the fight, which opens the recap (R101).
     const enemies = board.rows.filter(r => r.enemy);
     el("dm-victory").hidden = !(board.running && enemies.length && enemies.every(r => r.enemy.hp === 0));
@@ -838,6 +912,7 @@ function setupDmInitiative(request, refresh) {
     catch (error) { console.error(error); status.textContent = "Couldn't show the monster actions: " + error.message; }
     el("dm-export-encounter").disabled = busy || !board.rows.length;
     el("dm-group-open").disabled = busy || !board.rows.some(tickable);
+    el("dm-group-open").classList.toggle("dm-cannot", !board.rows.some(tickable) || !board.running);
     el("dm-import-encounter").disabled = busy || board.running;
     const statBlock = el("dm-instance-stat-block");
     statBlock.hidden = !enemy?.template;
@@ -855,6 +930,7 @@ function setupDmInitiative(request, refresh) {
     reveal.querySelector("use").setAttribute("href", enemy?.revealed ? "#gi-invisible" : "#gi-eyeball");
     el("dm-advance").querySelector("button").disabled = busy || !board.running;
     if (board.running || !unrolled().length) startCheck.hidden = true;
+    if (!board.running) endCheck.hidden = true;
     // A greyed Start beside a running fight read as "can't start" (playtest 5): show it only
     // when there's something to start, and say the fight is on otherwise.
     panel.querySelector("[data-edit=start]").hidden = board.running;
@@ -937,6 +1013,12 @@ function setupDmInitiative(request, refresh) {
     }
     else if (["remove","duplicate","move_up","group","correct"].includes(kind)) change({kind,id:row.id});
     else if (kind === "add_lair") change(row?.enemy && !lairOf(row) ? {kind, owner:row.id} : {kind});
+    else if (kind === "end" && event.target.closest("#dm-victory-end") === null && standing().length) {
+      const n = standing().length;
+      el("dm-end-check-text").textContent = (n === 1 ? "1 enemy is" : n + " enemies are") + " still standing. End the fight anyway?";
+      endCheck.hidden = false;
+      el("dm-end-keep").focus();
+    }
     else if (kind === "start" && unrolled().length) {
       const names = unrolled().map(m => m.name);
       el("dm-start-check-text").textContent = (names.length === 1 ? names[0] + " hasn't" : names.slice(0, -1).join(", ") + " and " + names.at(-1) + " haven't")
@@ -1049,7 +1131,7 @@ function setupDmInitiative(request, refresh) {
     }
     if (await change({kind:"import", encounter:pendingEncounter.encounter, seats}, room)) {
       importDialog.close();
-      status.textContent = "Imported the encounter. Review the order, then Start / resume encounter.";
+      status.textContent = "Imported the encounter. Review the order, then Start encounter.";
     } else importForm.querySelector("[role=status]").textContent = status.textContent;
   };
 
@@ -1339,6 +1421,25 @@ function setupDmInitiative(request, refresh) {
       + [done.length ? done.join(", ") + " done" : "", waiting.length ? "waiting on " + waiting.join(", ") : "",
         skipped.length ? skipped.join(", ") + " skipped" : ""].filter(Boolean).join(" · ") + ".";
   }
+  panel.addEventListener("click", event => {
+    const rest = event.target.closest("[data-after-rest]")?.dataset.afterRest;
+    if (rest) restBox.querySelector("[data-party-rest=" + rest + "]")?.click();
+  });
+  document.addEventListener("dm-settings-change", () => controls());
+  // R117: Heroic Inspiration for one player, from their card here or in the party list.
+  // Their sheet marks it without asking; their card shows a star once it has.
+  let inspiring = false;
+  document.addEventListener("dm-award-inspiration", async event => {
+    const member = room?.members?.find(m => m.member_id === event.detail?.member);
+    if (!member || inspiring || room.ended) return;
+    inspiring = true;
+    try {
+      await request("offer", {room_id: room.room_id, command_id: crypto.randomUUID(), command: {kind: "send", action_id: crypto.randomUUID(),
+        recipient: member.member_id, source: "Inspiration", effect: {kind: "inspiration"}}});
+      status.textContent = "Gave " + member.name + " Inspiration.";
+    } catch (error) { status.textContent = "Couldn't give Inspiration: " + error.message; }
+    finally { inspiring = false; await refresh(); }
+  });
   restBox.addEventListener("click", async event => {
     const kind = event.target.closest("[data-party-rest]")?.dataset.partyRest;
     if (!kind || restBusy || !room) return;
@@ -1509,7 +1610,7 @@ function setupDmInitiative(request, refresh) {
       renderTurns();
       const row = selected();
       const member = row && !row.enemy && row.damage_recipient && room.members?.find(m => m.member_id === row.damage_recipient);
-      if (cardKey !== JSON.stringify([row, member?.inspection, board.running, board.current])) renderEnemyCard(row);
+      if (cardKey !== JSON.stringify([row, member?.inspection, board.running, board.current, dmInspiring(room)])) renderEnemyCard(row);
       if (damageSignature !== damageNext) renderActions(room, selected(), busy);
       damageSignature = damageNext;
       return;
@@ -1522,9 +1623,12 @@ function setupDmInitiative(request, refresh) {
         + (row.enemy?.template?.pack.edition ? " · " + row.enemy.template.pack.edition : "")
         + (row.shared?.length ? " with " + row.shared.join(", ") : ""),row.id)));
     const activeEnemy = board.running && board.rows.find(row => row.id === board.current && (row.enemy || row.lair));
-    order.value = activeEnemy && activeEnemy.id !== currentEnemy ? activeEnemy.id
+    // When the fight starts, show whoever goes first, not what was picked during set-up.
+    const started = dmSettings.get("focusedScreen") && board.running && wasRunning === false && board.current;
+    order.value = started ? board.current : activeEnemy && activeEnemy.id !== currentEnemy ? activeEnemy.id
       : board.rows.some(row => row.id === prior) ? prior : board.current || board.rows[0]?.id || "";
     currentEnemy = activeEnemy?.id;
+    wasRunning = board.running;
     el("dm-saves").replaceChildren(...board.saves.map(name => new Option(name,name)));
     if (board.saves.includes(save)) el("dm-saves").value = save;
     renderPrepared(board);

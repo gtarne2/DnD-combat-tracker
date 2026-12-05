@@ -40,7 +40,7 @@ window.partyAvatar = (() => {
 // dmSettings.get(name) and listen for "dm-settings-change".
 const dmSettings = (() => {
   const KEY = "aurora-dm-settings-v1";
-  const DEFAULTS = {autoSaves: true, assistDefault: false, assistTicks: false, openMore: false, autoSeat: true, autoRoll: false, rollHp: false, tokenBloodied: false, tokenHpBars: false, tokenKills: true, tokenVictory: true, tokenDying: true};
+  const DEFAULTS = {focusedScreen: true, autoSaves: true, assistDefault: false, assistTicks: false, quickHit: false, openMore: false, autoSeat: true, autoRoll: false, rollHp: false, tokenBloodied: false, tokenHpBars: false, tokenKills: true, tokenVictory: true, tokenDying: true};
   const values = {...DEFAULTS};
   try { Object.assign(values, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
   const dialog = document.getElementById("dm-settings");
@@ -202,7 +202,7 @@ const renderDmParty = (() => {
     lastState = state;
     const members = (state?.members || []).filter(member => member.member_id !== state.self_id);
     if (inspector) renderInspector(members.find(member => member.member_id === inspector));
-    const next = JSON.stringify([state?.ended, Boolean(state), ac.checked, members]);
+    const next = JSON.stringify([state?.ended, Boolean(state), ac.checked, members, dmInspiring(state)]);
     if (next === signature) return;
     signature = next;
     const focused = document.activeElement.dataset.inspectMember;
@@ -274,10 +274,12 @@ const renderDmParty = (() => {
           focus.append(icon("magic-swirl"), node("span", vitals.concentration));
           tags.append(focus);
         }
+        if (vitals.inspiration) tags.append(node("span", "★ Inspiration", "dm-tag dm-inspired"));
         card.append(hpRow, stats);
         stats.append(foot);
         if (tags.childElementCount) card.append(tags);
       }
+      if (!vitals?.inspiration && !state.ended) foot.append(dmInspireButton(state, member.member_id));
       if (member.inspection) {
         const button = node("button");
         button.type = "button";
@@ -314,6 +316,23 @@ const renderDmParty = (() => {
 // the DM selects a player. Long lists (attacks, spells, features, inventory) fold away when
 // `folded` is set, so the turn card stays short.
 // R89: a dying player's death saves, as a short phrase for DM cards and lists.
+// R117: player ids with an Inspiration award on its way, and the button that sends one.
+function dmInspiring(room) {
+  return (room?.offers || []).filter(offer => offer.effect.kind === "inspiration" && offer.sender === room.self_id
+    && ["pending", "claimed"].includes(offer.status)).map(offer => offer.recipient);
+}
+function dmInspireButton(room, member) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "dm-inspire";
+  const sending = dmInspiring(room).includes(member);
+  button.textContent = sending ? "★ Sending…" : "★ Inspire";
+  button.disabled = sending;
+  button.title = "Give Heroic Inspiration";
+  button.onclick = () => document.dispatchEvent(new CustomEvent("dm-award-inspiration", {detail: {member}}));
+  return button;
+}
+
 function dmDeathSaves(vitals) {
   const saves = vitals?.death_saves;
   if (!saves) return null;

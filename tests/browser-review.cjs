@@ -390,18 +390,78 @@ async function main() {
     await tactics.locator("#sheet-settings").getByRole("button", {name: "Close"}).click();
     const blade = row(tactics, "Practice Blade").locator("[data-record-attack]");
     const bow = row(tactics, "Practice Bow").locator("[data-record-attack]");
-    await blade.click();
+    const focusedText = () => tactics.evaluate(() => document.activeElement?.textContent || "");
+    const followup = (holder) => holder.locator(".strike-followup");
+    // R119: a keyboard user finishes the strike beside the weapon they used.
+    await blade.focus();
+    await blade.press("Enter");
     await expectText(tactics.locator("#attack-sequence"), "Attack 1 of 2");
-    await tactics.getByRole("button", {name: "Add Sneak Attack · 3d6"}).click();
-    await tactics.getByRole("button", {name: "Drive Back", exact: true}).click();
+    await expectText(followup(row(tactics, "Practice Blade")), "Attack 1 of 2 · 1 left");
+    assert.equal(await tactics.locator("#attack-riders").isHidden(), true);
+    await tactics.keyboard.press("Tab");
+    assert.equal(await focusedText(), "Add Sneak Attack · 3d6");
+    await tactics.keyboard.press("Enter");
+    await expectText(followup(row(tactics, "Practice Blade")), "Sneak Attack used");
+    assert.equal(await focusedText(), "Drive Back");
+    await tactics.keyboard.press("Enter");
     // Undo sits in the character bar; what it would undo is its tooltip.
     await tactics.locator('#undo-turn[title="Undo recording Drive Back"]').waitFor();
-    await bow.click();
+    assert.equal(await focusedText(), "Attack");
+    const bladeRow = await row(tactics, "Practice Blade").boundingBox();
+    const bladeFollowup = await followup(row(tactics, "Practice Blade")).boundingBox();
+    assert.ok(bladeFollowup.x >= bladeRow.x && bladeFollowup.x + bladeFollowup.width <= bladeRow.x + bladeRow.width + 0.5,
+      "The strike follow-up fits inside its row at the compact desktop size");
+    await bow.focus();
+    await bow.press("Enter");
     await expectText(tactics.locator("#last-attack"), "Practice Bow");
     await expectText(tactics.locator("#attack-sequence"), "Attack 2 of 2");
+    await expectText(followup(row(tactics, "Practice Bow")), "Attack 2 of 2 · 0 left");
+    assert.equal(await followup(row(tactics, "Practice Blade")).count(), 0);
+    assert.equal(await tactics.locator(".strike-followup").count(), 1);
     assert.equal(await tactics.getByRole("button", {name: "Sneak Attack used"}).isDisabled(), true);
     assert.equal(await blade.isDisabled(), true);
+    assert.equal(await bow.isDisabled(), true);
+    // Undo returns the follow-up to the blade's strike; doing the bow again spends nothing new.
+    await tactics.locator("#undo-turn").click();
+    await expectText(followup(row(tactics, "Practice Blade")), "Attack 1 of 2 · 1 left");
+    await followup(row(tactics, "Practice Bow")).waitFor({state: "detached"});
+    await bow.click();
+    await expectText(followup(row(tactics, "Practice Bow")), "Attack 2 of 2 · 0 left");
+    // Filtering the bow out moves the riders to the encounter rail, and back when it returns.
+    await tactics.locator("#option-search").fill("Practice Blade");
+    await tactics.locator("#attack-riders").getByRole("button", {name: "Sneak Attack used"}).waitFor();
+    await tactics.locator(".strike-followup").waitFor({state: "detached"});
+    await tactics.locator("#option-search").fill("");
+    await expectText(followup(row(tactics, "Practice Bow")), "Attack 2 of 2");
+    assert.equal(await tactics.locator("#attack-riders").isHidden(), true);
     await tactics.locator("#next-turn").click();
+    await tactics.locator(".strike-followup").waitFor({state: "detached"});
+    assert.equal(await tactics.locator("#attack-riders").isHidden(), true);
+    // The same sequence from a pinned Quick Action, on the character's next turn.
+    for (let step = 0; step < 4 && await blade.isDisabled(); step += 1) {
+      await tactics.locator("#next-turn").click();
+      await tactics.waitForTimeout(150);
+    }
+    assert.equal(await blade.isDisabled(), false);
+    await row(tactics, "Practice Blade").locator(".option-title").click();
+    await tactics.locator("#option-inspector").getByRole("button", {name: "Pin to Quick Actions"}).click();
+    const quickBlade = tactics.locator("#quick-items").getByRole("button", {name: "Attack Practice Blade"});
+    await quickBlade.focus();
+    await quickBlade.press("Enter");
+    const quickEntry = tactics.locator("#quick-items [data-quick-entry]")
+      .filter({has: tactics.getByRole("button", {name: "Attack Practice Blade"})});
+    await expectText(followup(quickEntry), "Attack 1 of 2 · 1 left");
+    await tactics.keyboard.press("Tab");
+    assert.equal(await focusedText(), "Add Sneak Attack · 3d6");
+    await tactics.keyboard.press("Enter");
+    await expectText(followup(quickEntry), "Sneak Attack used");
+    assert.equal(await focusedText(), "Drive Back");
+    await bow.click();
+    await expectText(followup(row(tactics, "Practice Bow")), "Attack 2 of 2 · 0 left");
+    assert.equal(await quickBlade.isDisabled(), true);
+    await tactics.locator("#quick-items").getByRole("button", {name: "Unpin Quick Action: Practice Blade"}).click();
+    await tactics.locator("#next-turn").click();
+    await tactics.locator(".strike-followup").waitFor({state: "detached"});
     await tactics.getByRole("button", {name: "Record damage"}).click();
     await tactics.getByLabel("Incoming event").selectOption("attack");
     await tactics.locator("#reaction-reminders").getByRole("button", {name: "Cast Sudden Ward"}).click();
@@ -604,6 +664,14 @@ async function main() {
     const castSize = await row(compact, /^Flare$/).locator("[data-cast-spell]").boundingBox();
     assert.equal(attackSize.width, castSize.width);
     assert.equal(attackSize.height, castSize.height);
+    // One strike and no riders: the single Attack control stays alone.
+    assert.equal(await row(compact, /^Signal Bow$/).locator("[data-record-attack]").isEnabled(), true);
+    await row(compact, /^Signal Bow$/).locator("[data-record-attack]").click();
+    await expectText(compact.locator("#last-attack"), "Signal Bow");
+    assert.equal(await compact.locator(".strike-followup").count(), 0);
+    assert.equal(await compact.locator("#attack-riders").isHidden(), true);
+    await compact.locator("#undo-turn").click();
+    await compact.locator("#last-attack").filter({hasText: "Signal Bow"}).waitFor({state: "hidden"});
     const headerTools = await compact.locator(".command-tools").boundingBox();
     const layoutButton = await compact.getByRole("button", {name: "Layout", exact: true}).boundingBox();
     // Find, Session, the Settings gear and Layout fit in a narrow group at the right.
@@ -689,6 +757,84 @@ async function main() {
     await compact.reload();
     assert.equal(await compact.locator("#all-options").evaluate((list) => list.clientWidth), width);
     console.log(`Legacy encounter and journal, HP controls, death saves, and inspector persistence passed. Compact action list at 1536 × 745: ${height}px.`);
+
+    // R118: Undo for an HP change sits beside the HP controls on every page, names the change,
+    // and never reverses a later change, even one from another tab with the same label.
+    {
+      const context = await browser.newContext({viewport});
+      try {
+        const rowan = await context.newPage();
+        rowan.setDefaultTimeout(5000);
+        rowan.on("pageerror", (error) => errors.push(error.message));
+        const rowanUrl = generate(fixture("combat-sheet.dnd5e"), xml);
+        await rowan.goto(rowanUrl);
+        const hp = rowan.locator("#key-stats [data-stat=hp]");
+        const amount = rowan.locator("#key-stats [data-hp-amount]");
+        const hpUndo = rowan.locator("#key-stats [data-hp-undo]");
+        await expectText(hp, "27 / 27");
+        for (const pageName of ["journal", "inventory"]) {
+          await rowan.locator(`.command-nav [data-session-nav=${pageName}]`).click();
+          assert.equal(await hpUndo.isHidden(), true);
+          // Keyboard only: type 4, Tab to Damage, Enter; then Tab to the named Undo, Enter.
+          await amount.focus();
+          await rowan.keyboard.type("4");
+          await rowan.keyboard.press("Tab");
+          assert.equal(await rowan.evaluate(() => document.activeElement.dataset.hpOp), "damage");
+          await rowan.keyboard.press("Enter");
+          await expectText(hp, "23 / 27");
+          await expectText(hpUndo, "Undo 4 damage");
+          assert.match(await hpUndo.getAttribute("aria-label"), /HP 23 goes back to 27/);
+          await hpUndo.focus();
+          await rowan.keyboard.press("Enter");
+          await expectText(hp, "27 / 27");
+          await hpUndo.waitFor({state: "hidden"});
+          assert.equal(await rowan.evaluate(() => document.body.dataset.sessionPage), pageName);
+          assert.equal(await rowan.evaluate(() => document.activeElement.matches("[data-hp-amount]")), true);
+        }
+        // A superseding damage from a second tab: the first tab's old Undo id is refused under the
+        // writer's lock, although both entries read "recording damage".
+        await amount.fill("4");
+        await rowan.locator("#key-stats [data-hp-op=damage]").click();
+        await expectText(hp, "23 / 27");
+        const stale = await hpUndo.getAttribute("data-undo-id");
+        const other = await context.newPage();
+        other.on("pageerror", (error) => errors.push(error.message));
+        await other.goto(rowanUrl);
+        await expectText(other.locator("#key-stats [data-stat=hp]"), "23 / 27");
+        await other.locator("#key-stats [data-hp-amount]").fill("2");
+        await other.locator("#key-stats [data-hp-op=damage]").click();
+        await expectText(other.locator("#key-stats [data-stat=hp]"), "21 / 27");
+        assert.equal(await rowan.evaluate((id) => previewEncounter.undo(id), stale), false);
+        await expectText(rowan.locator("#encounter-status"), "Not undone");
+        await expectText(hp, "21 / 27");
+        // The first tab's button now names the newer change, and the header Undo still works.
+        await expectText(hpUndo, "Undo 2 damage");
+        assert.notEqual(await hpUndo.getAttribute("data-undo-id"), stale);
+        await rowan.locator("#undo-turn").click();
+        await expectText(hp, "23 / 27");
+        await expectText(hpUndo, "Undo 4 damage");
+        // Damage while concentrating raises the Constitution save; the HP Undo takes both back.
+        await rowan.evaluate(() => previewEncounter.transact((state) => {
+          state.focus.active = {id: ++state.focus.sequence, name: "Bless", label: "Bless", remaining: null};
+          return "concentrating on Bless";
+        }));
+        await amount.fill("6");
+        await rowan.locator("#key-stats [data-hp-op=damage]").click();
+        await expectText(rowan.locator("#concentration-save-prompt"), "Constitution save DC 10");
+        const reminder = rowan.locator("#concentration-reminder");
+        if (await reminder.isVisible()) await reminder.getByRole("button", {name: "Later", exact: true}).click();
+        await expectText(hpUndo, "Undo 6 damage");
+        await hpUndo.click();
+        await expectText(hp, "23 / 27");
+        assert.equal(await rowan.evaluate(() => previewEncounter.current().focus.pending.length), 0);
+        // A change that isn't HP becomes the latest, so the HP Undo steps aside.
+        await rowan.locator("#key-stats [data-hp-op=heal]").focus();
+        await rowan.evaluate(() => previewEncounter.transact((state) => { state.progress.round += 1; return "advancing the round"; }));
+        await hpUndo.waitFor({state: "hidden"});
+        await other.close();
+        console.log("HP Undo beside the change, keyboard use from Journal and Inventory, and the superseding-tab race passed.");
+      } finally { await context.close(); }
+    }
 
     for (const [displayWidth, displayHeight] of [[1920, 1080], [2560, 1440]]) {
       for (const scale of [1, 1.25]) {

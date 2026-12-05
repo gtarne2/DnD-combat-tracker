@@ -99,7 +99,7 @@ function formatSenses(senses) {
   return [...parts,"passive Perception " + senses.passive_perception].join(", ");
 }
 
-function convert(entry, element, override, sectionInfo) {
+function convert(entry, element, override, multiattack, sectionInfo) {
   const d = element.data;
   if (override) assert.equal(override.page,entry.page);
   const baseAc = d.ac.find(a=>!a.condition);
@@ -146,6 +146,24 @@ function convert(entry, element, override, sectionInfo) {
   };
   for (const category of categories) stats[category] = formatRules(
     category === "legendary_actions" ? d.legendary?.actions : d[category],category,override);
+  // R120: a reviewed Multiattack lists its named strikes in order, by rule name, so the DM
+  // screen opens one strike row per attack under a single parent action. R121: a strike written
+  // as a list offers the rest as alternatives, and `limits` caps how many strikes may swap in one
+  // of the named alternatives.
+  for (const [parent,strikes] of Object.entries(multiattack?.strikes ?? {})) {
+    const rule = stats.actions.find(action=>action.name===parent);
+    assert.ok(rule,"Reviewed multiattack no longer matches " + parent);
+    const resolve = name => {
+      const strike = stats.actions.find(action=>action.name===name && action!==rule);
+      assert.ok(strike,"Reviewed multiattack strike no longer matches " + name);
+      return strike.id;
+    };
+    const slots = strikes.map(slot=>(Array.isArray(slot) ? slot : [slot]).map(resolve));
+    rule.multiattack = slots.map(slot=>slot[0]);
+    if (slots.some(slot=>slot.length > 1)) rule.strike_options = slots.map(slot=>slot.slice(1));
+    const limit = multiattack.limits?.[parent];
+    if (limit) rule.strike_swaps = {actions:limit.actions.map(resolve),max:limit.max};
+  }
   // Source corrections retain the upstream identity and change only reviewed fields.
   if (override?.stats) {
     const {details:detailsOverride,...statOverrides} = override.stats;
@@ -163,6 +181,9 @@ function buildSrdPack({folder,edition,version,sectionInfo,officialAttribution}) 
   const input = path.join(__dirname,"..","content",folder);
   const manifest = require(path.join(input,"inputs.json"));
   const overrides = require(path.join(input,"overrides.json"));
+  // Reviewed Multiattack strike lists (R120), drafted by tools/draft-multiattack.cjs.
+  const multiattacks = fs.existsSync(path.join(input,"multiattack.json"))
+    ? JSON.parse(fs.readFileSync(path.join(input,"multiattack.json"),"utf8")) : {};
   const files = readPinnedFiles(input,manifest);
   const manifestData = JSON.parse(files["pack.json"]);
   assert.equal(manifestData.format,"borealis-pack/1");
@@ -190,10 +211,10 @@ function buildSrdPack({folder,edition,version,sectionInfo,officialAttribution}) 
     assert.equal(source?.section,entry.section,"No source in the official section for " + entry.id);
     assert.equal(entry.name.replace(/’/g,"'"),source.element.name.replace(/’/g,"'"),"Official name for " + entry.id);
     sources.delete(entry.id);
-    return convert(entry,source.element,overrides[entry.id],sectionInfo);
+    return convert(entry,source.element,overrides[entry.id],multiattacks[entry.id],sectionInfo);
   });
   assert.equal(sources.size,0,"Unreconciled Borealis entries");
-  for (const id of Object.keys(overrides)) assert.ok(entries.some(entry=>entry.id===id),"Orphan override " + id);
+  for (const id of [...Object.keys(overrides),...Object.keys(multiattacks)]) assert.ok(entries.some(entry=>entry.id===id),"Orphan override " + id);
   const upstreamUrl = "https://github.com/TeamBorealis/borealis/tree/" + manifest.borealis_revision + "/content/" + manifestData.id;
   const attribution = [officialAttribution,"Structured data adapted from Borealis. " + upstreamUrl,modifications,upstreamNotice].join("\n\n");
   const pack = {schema_version:2,info:{id:manifestData.id,edition,source:"System Reference Document " + version,

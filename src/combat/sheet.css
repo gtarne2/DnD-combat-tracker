@@ -105,6 +105,10 @@ article { min-width: 0; overflow-wrap: anywhere; }
 .temp-hp { color: #bbd8ff; font-size: 13px; font-weight: 650; white-space: nowrap; }
 .health-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
 .health-actions button { padding: 2px 6px; }
+/* R118: Undo for the last HP change, right under the HP buttons. */
+.hp-undo { display: block; margin-top: 4px; padding: 1px 8px; font-size: 12px; color: var(--gold); border-color: #806739; background: #2a2318; }
+.hp-undo:hover:not(:disabled) { border-color: var(--gold); }
+.hp-undo[hidden] { display: none; }
 .quick-temp-hp { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .quick-temp-hp label { font-size: 12px; color: var(--muted); }
 .quick-temp-hp input { width: 4em; }
@@ -395,6 +399,11 @@ body:is(.has-companions, .show-empty-roster) #open-companion-sidebar { display: 
 .party-template-status[data-state=applied] { color: #79d39a; }
 #spell-turn-reminder, #attack-sequence { color: var(--teal); margin: 3px 0; }
 #attack-riders button { padding: 2px 5px; }
+.strike-followup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.strike-followup > p { margin: 0; color: var(--teal); font-size: 12px; font-weight: 650; }
+.strike-followup > button { min-height: 26px; padding: 2px 6px; font-size: 12px; }
+.option-row > .strike-followup { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; padding: 0 8px 6px 10px; }
+.quick-entry > .strike-followup { flex-wrap: nowrap; }
 #rest-summary, #rest-hp { margin: 6px 0; }
 #short-rest-healing input { display: block; }
 [data-dialog="rest-picker"] { border-color: #78613c; color: var(--gold); }
@@ -1331,6 +1340,8 @@ h1, h2, h3 { text-wrap: balance; }
 :root[data-palette="light"] [data-stat="hp"] { color: var(--teal); }
 :root[data-palette="light"] .hp-card { border-color: #6a988e; background-color: #e0e9ec; }
 :root[data-palette="light"] .temp-hp { color: #4e6b90; }
+:root[data-palette="light"] .hp-undo { color: var(--gold); border-color: #9e824e; background-color: #ebe7e1; }
+:root[data-palette="light"] .hp-undo:hover:not(:disabled) { border-color: var(--gold); }
 :root[data-palette="light"] .quick-temp-hp label { color: var(--muted); }
 :root[data-palette="light"] .option-roll-adjustment { color: var(--teal); }
 :root[data-palette="light"] .option-roll-extra { color: var(--teal); }
@@ -1417,6 +1428,7 @@ h1, h2, h3 { text-wrap: balance; }
 :root[data-palette="light"] .party-template-status[data-state=waiting] { color: var(--gold); }
 :root[data-palette="light"] .party-template-status[data-state=applied] { color: #0d7d47; }
 :root[data-palette="light"] #spell-turn-reminder, :root[data-palette="light"] #attack-sequence { color: var(--teal); }
+:root[data-palette="light"] .strike-followup > p { color: var(--teal); }
 :root[data-palette="light"] [data-dialog="rest-picker"] { border-color: #9c8257; color: var(--gold); }
 :root[data-palette="light"] .kind { color: var(--gold); }
 :root[data-palette="light"] .kind span { color: var(--muted); }
@@ -1759,6 +1771,34 @@ h1, h2, h3 { text-wrap: balance; }
 :root[data-palette="light"] .feature-list > * { border-left-color: #9c7a4b !important; }
 :root[data-palette="light"] .feature-list > *:hover { border-color: #89601d !important; }
 :root[data-palette="light"] .journal-columns > div { background: linear-gradient(180deg, var(--surface), var(--well) 120px); }
+:root[data-palette="light"] .tracker-card { border-color: var(--line); background: linear-gradient(180deg, var(--surface), var(--well) 90px); }
+:root[data-palette="light"] .tracker-card h3 { color: var(--muted); }
+:root[data-palette="light"] .tracker-note { color: var(--muted); }
+:root[data-palette="light"] .tracker-star { color: var(--muted); }
+:root[data-palette="light"] .tracker-toggle[aria-pressed="true"] { border-color: var(--gold); background-color: #e0dbd2; color: var(--gold); }
+:root[data-palette="light"] .tracker-toggle[aria-pressed="true"] .tracker-star { color: var(--gold); }
+:root[data-palette="light"] .tracker-exhaustion:not([data-level="0"]) { border-color: #c49fa2; }
+:root[data-palette="light"] .tracker-exhaustion:not([data-level="0"]) .tracker-stepper strong { color: #3f1b1c; }
+:root[data-palette="light"] .tracker-die-size { color: var(--gold); }
+:root[data-palette="light"] .tracker-die small { color: var(--muted); }
+:root[data-palette="light"] .tracker-chip { border-color: var(--line); }
+:root[data-palette="light"] .tracker-chip.is-inspired { color: var(--gold); border-color: #9c7a4b; background-color: #e9e4de; }
+:root[data-palette="light"] .tracker-chip.is-exhausted { color: #3f1b1c; border-color: #c49fa2; background-color: #eee7e8; }
+:root[data-palette="light"] .tracker-rest { border-color: var(--line); background-color: var(--well); }
+:root[data-palette="light"] .tracker-rest-dice small, :root[data-palette="light"] .tracker-rest-result { color: var(--muted); }
+:root[data-palette="light"] .ability-score-list .ability-save { background-color: var(--panel); }
+:root[data-palette="light"] .ability-score-list .ability-save > span:first-child { color: var(--muted); }
+:root[data-palette="light"] .ability-score-list .ability-save strong { color: var(--gold); }
+:root[data-palette="light"] .ability-score-list .ability-save.is-trained { border-color: #6a988e; }
+:root[data-palette="light"] .ability-score-list .ability-save.is-trained > span:first-child { color: var(--teal); }
+:root[data-palette="light"] .glance-skills button.is-trained { border-color: #6a988e; background-color: #dfe8e9; }
+:root[data-palette="light"] .glance-skills button.is-expert { border-color: var(--teal); }
+@media (min-width: 1080px) {
+  :root[data-palette="light"] body[data-fight="off"]:not([data-session-page="combat"]):not(.is-concentrating) .overview > .resource-strip { border-top-color: currentcolor; }
+}
+:root[data-palette="light"] .roll-popover { border-color: #9c7a4b; background-color: var(--surface); box-shadow: 0 10px 28px #0000002e; }
+:root[data-palette="light"] .roll-popover-title strong { color: var(--gold); }
+:root[data-palette="light"] .roll-popover dt { color: var(--muted); }
 /* from rules-search.css */
 :root[data-palette="light"] .rules-kind { border-color: var(--line); background-color: var(--surface); color: var(--muted); }
 :root[data-palette="light"] .rules-kind:hover { border-color: var(--line-hover); color: var(--text); }

@@ -77,9 +77,64 @@ const rollReference = (() => {
     }
     entry?.scrollIntoView({block: "nearest"});
   }
+  // R117: on the Character page a roll shows its breakdown in a small popover beside it,
+  // so a glance at a skill doesn't cover the page. "All roll bonuses" opens the full list.
+  const popover = document.createElement("div");
+  popover.className = "roll-popover";
+  popover.setAttribute("role", "dialog");
+  popover.hidden = true;
+  document.body.append(popover);
+  let anchor = null;
+  function closePopover(restore = false) {
+    if (popover.hidden) return;
+    popover.hidden = true;
+    if (restore) anchor?.focus({preventScroll: true});
+    anchor = null;
+  }
+  function showPopover(control, group, name) {
+    const section = sections.find(({node}) => node.dataset.rollSection === group);
+    const entry = section?.entries.find(({entry}) => entry.dataset.rollName === name)?.entry;
+    if (!(entry instanceof HTMLDetailsElement)) return false;
+    if (anchor === control && !popover.hidden) { closePopover(); return true; }
+    const summary = entry.querySelector("summary");
+    const title = document.createElement("p");
+    title.className = "roll-popover-title";
+    const label = document.createElement("span");
+    label.textContent = (summary.querySelector("span")?.firstChild?.textContent || name).trim()
+      + (group === "saves" ? " saving throw" : group === "checks" ? " check" : "");
+    const total = document.createElement("strong");
+    total.textContent = summary.querySelector("strong")?.textContent || "";
+    title.append(label, total);
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "quiet-button";
+    more.textContent = "All roll bonuses";
+    more.onclick = () => { closePopover(); open(group, name); };
+    const body = [...entry.children].filter((child) => child !== summary && !child.hidden).map((child) => child.cloneNode(true));
+    for (const node of body) for (const id of node.querySelectorAll("[id]")) id.removeAttribute("id");
+    popover.replaceChildren(title, ...body, more);
+    popover.setAttribute("aria-label", label.textContent);
+    popover.hidden = false;
+    anchor = control;
+    const box = control.getBoundingClientRect();
+    const width = popover.offsetWidth, height = popover.offsetHeight;
+    const below = box.bottom + 6 + height <= innerHeight;
+    popover.style.left = Math.max(8, Math.min(innerWidth - width - 8, box.left)) + "px";
+    popover.style.top = Math.max(8, below ? box.bottom + 6 : box.top - height - 6) + "px";
+    return true;
+  }
   document.addEventListener("click", (event) => {
-    const key = event.target.closest("[data-open-roll]")?.dataset.openRoll;
+    if (popover.contains(event.target)) return;
+    const control = event.target.closest("[data-open-roll]");
+    const key = control?.dataset.openRoll;
+    if (key && control.closest("#character-dialog") && showPopover(control, ...key.split("|"))) return;
+    closePopover();
     if (key) open(...key.split("|"));
   });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !popover.hidden) { event.preventDefault(); closePopover(true); }
+  });
+  document.addEventListener("scroll", (event) => { if (!popover.contains(event.target)) closePopover(); }, true);
+  addEventListener("resize", () => closePopover());
   return {open};
 })();

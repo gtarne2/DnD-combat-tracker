@@ -44,10 +44,11 @@ module.exports = async function reviewDashboard({launch, pageFor, open, api}) {
   };
   const fact = (name, value) => dialog.locator("dl > div").filter({has:dmPage.getByText(name,{exact:true})})
     .getByText(String(value),{exact:true}).waitFor();
-  await row(id).getByText("Name only").waitFor();
-  await row(otherId).getByText("Name only").waitFor();
-  assert.equal(await role(guestPage).inputValue(),"party_name_only");
-  assert.equal(await role(otherPage).inputValue(),"party_name_only");
+  // UX rework B: a new room shares Vitals by default, so the DM can inspect both players at once.
+  await inspect(id).waitFor();
+  await inspect(otherId).waitFor();
+  assert.equal(await role(guestPage).inputValue(),"vitals");
+  assert.equal(await role(otherPage).inputValue(),"vitals");
   await closeParty(guestPage);
   await guestPage.getByRole("button",{name:"Journal",exact:true}).click();
   await guestPage.getByLabel("Session journal").fill(journalMarker);

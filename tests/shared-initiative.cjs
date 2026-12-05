@@ -125,7 +125,7 @@ module.exports = async function sharedInitiative({launch,pageFor,open,api}) {
   const scrubbed = await eventually(()=>state(first),s=>s.combat.rows.filter(r=>r.name==="DM turn").length===3,"Hidden enemy");
   assert.equal(scrubbed.combat.rows.filter(r=>r.name==="DM turn").every(r=>r.score===null && !r.enemy),true);
   for (const marker of [name,attack,alias,"Violet snare",'"max_hp":92','"ac":31']) assert.ok(!JSON.stringify(scrubbed).includes(marker));
-  await dmButton("Start / resume encounter").click();
+  await dmButton("Start encounter").click();
   const metrics = page => page.evaluate(()=>{
     const s = previewEncounter.current(), p = s.progress;
     return {bound:!!p.partyClock,current:p.current,round:p.round,elapsed:p.elapsedSeconds||0,sequence:p.turnSequence||0,
@@ -227,6 +227,8 @@ module.exports = async function sharedInitiative({launch,pageFor,open,api}) {
   await eventually(board,s=>s.saves.includes("Glass crossing"),"Save roster");
   const saved = await board();
   await dmButton("End encounter").click();
+  // End asks once while enemies are still standing.
+  if (await dashboard.locator("#dm-end-confirm").isVisible()) await dashboard.locator("#dm-end-confirm").click();
   await eventually(()=>metrics(a),s=>!s.bound,"Release solo clock");
   await dashboard.locator("#dm-files-open").click();
   await dmButton("New encounter").click();
@@ -235,7 +237,7 @@ module.exports = async function sharedInitiative({launch,pageFor,open,api}) {
   await dmButton("Load roster").click();
   await eventually(board,s=>s.rows.length===6,"Load saved roster");
   assert.deepEqual((await board()).rows,saved.rows);
-  await dmButton("Start / resume encounter").click();
+  await dmButton("Start encounter").click();
   await eventually(()=>metrics(a),s=>s.bound,"Resume saved position");
   assert.equal((await metrics(a)).sequence,13);
   // Expire concentration, then let this player explicitly repair their own timer.

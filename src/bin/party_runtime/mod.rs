@@ -1,8 +1,8 @@
 mod lan;
 mod monster_library;
 mod owlbear;
-mod rules;
 pub mod player;
+mod rules;
 mod vault;
 use aurora_combat_tracker::party::initiative::FightEdit;
 use aurora_combat_tracker::party::interruptions::{Reply, WindowRef};
@@ -128,6 +128,15 @@ struct LocalOffer {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct LocalRowHp {
+    room_id: Uuid,
+    row: Uuid,
+    healing: bool,
+    amount: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct LocalInitiative {
     room_id: Uuid,
     command_id: Uuid,
@@ -217,6 +226,32 @@ async fn local_action(s: &Local, action: &str, body: &[u8]) -> Result<Value, Err
                 edit.command_id,
                 Operation::Initiative(edit.command)
             )?)),
+        };
+    }
+    // UX rework A: the DM's damage or healing for a player (or an enemy) from the dashboard,
+    // the same as the Owlbear token menu (R95).
+    if action == "row_hp" {
+        let hp: LocalRowHp = serde_json::from_slice(body)?;
+        if hp.room_id != s.room {
+            return Err("Party room changed".into());
+        }
+        return match &s.side {
+            Side::Host(host) => {
+                let mut host = host.lock().await;
+                let op = host.service.map_hp(
+                    Principal::LocalHost,
+                    s.room,
+                    hp.row,
+                    hp.healing,
+                    hp.amount,
+                )?;
+                Ok(json!(host.command(
+                    Principal::LocalHost,
+                    Uuid::new_v4(),
+                    op
+                )?))
+            }
+            Side::Guest(_) => Err("DM operation unavailable".into()),
         };
     }
     if action == "window" {

@@ -93,6 +93,42 @@ const encounterTracker = (() => {
   function displayHp(hp) {
     return hp == null ? "Unavailable" : hp.max == null ? String(hp.current) : `${hp.current} / ${hp.max}`;
   }
+  // R118: Undo for the last HP change, beside the HP controls on every page. It names the change
+  // and is bound to that history entry, so it disappears (and the writer refuses it) once
+  // anything else, here or in another tab, becomes the latest change.
+  function hpUndoText(change) {
+    const {from, to} = change;
+    const lost = (from.current - to.current) + (from.temporary - to.temporary);
+    if (from.max !== to.max) return "Undo HP change";
+    if (to.current < from.current || to.current === from.current && to.temporary < from.temporary) return `Undo ${lost} damage`;
+    if (to.current > from.current) return `Undo ${to.current - from.current} healing`;
+    return `Undo ${to.temporary - from.temporary} temp HP`;
+  }
+  function paintHpUndo() {
+    const entry = previewEncounter.undoEntry();
+    const change = entry?.hp;
+    for (const button of document.querySelectorAll("[data-hp-undo]")) {
+      button.hidden = !change;
+      if (!change) { delete button.dataset.undoId; continue; }
+      const text = hpUndoText(change);
+      const back = change.from.current + (change.from.temporary ? ` + ${change.from.temporary} temp` : "");
+      if (button.dataset.undoId === entry.id) continue;
+      button.dataset.undoId = entry.id;
+      button.textContent = text;
+      button.title = `${text}: HP ${change.to.current} goes back to ${back}${entry.label ? " (" + entry.label + ")" : ""}`;
+      button.setAttribute("aria-label", button.title);
+    }
+  }
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-hp-undo]");
+    if (!button?.dataset.undoId) return;
+    const field = button.closest("[data-hp-quick]")?.querySelector("[data-hp-amount]");
+    Promise.resolve(previewEncounter.undo(button.dataset.undoId)).then(() => {
+      if (button.hidden || !button.isConnected) field?.focus({preventScroll: true});
+    });
+  });
+  document.addEventListener("preview-encounter-undo-refused", paintHpUndo);
+
   function paintKeyHp(progress) {
     const hp = progress.hp || initialHp();
     const text = hp ? displayHp(hp) : hpBaseline;
@@ -120,11 +156,14 @@ const encounterTracker = (() => {
     const pinnedResources = layoutPreferences.pinnedResources();
     const signature = JSON.stringify([progress, rows, sharedBoard && [sharedBoard.running, sharedBoard.current, sharedBoard.next, sharedBoard.round, sharedBoard.joined, partyInitiative.players()], byId("party-encounter-note").dataset.error, hpBaseline, undoLabel, previewEncounter.canUndo(), previewEncounter.isPersisted(), pinnedResources, partyInitiative.portraitKey()]);
     paintKeyHp(progress);
+    paintHpUndo();
     if (signature === lastRender) return;
     lastRender = signature;
     const sharedClock = Boolean(progress.partyClock);
     const party = sharedClock || watching;
     const running = watching ? sharedBoard.running : progress.active !== false;
+    // R117: between fights the top bar slims down. A solo sheet that never started a fight is not in one.
+    document.body.dataset.fight = running && (party || progress.active === true || rows.length > 1) ? "on" : "off";
     const active = !running ? null : watching ? rows.find((row) => row.id === sharedBoard.current) || null
       : rows.find((row) => row.key === progress.current) || rows[0];
     const mine = (row) => row?.key === "owner" || Boolean(row?.key?.startsWith("companion:"));
@@ -195,7 +234,18 @@ const encounterTracker = (() => {
     order.replaceChildren();
     const compactOrder = byId("combat-turn-order");
     compactOrder.replaceChildren();
+    // Hidden enemies reach players as "DM turn" rows with no score. A run of them shows as one
+    // row (the one whose turn it is, or that is up next), so six hidden goblins don't fill the
+    // rail with six identical lines or hint at how many there are.
+    const hiddenTurn = (row) => party && row.score == null && String(row.key || "").startsWith("party:") && !row.member_id && !Array.isArray(row.shared);
+    const shownRows = [];
     for (const row of rows) {
+      const last = shownRows.at(-1);
+      if (last && hiddenTurn(row) && hiddenTurn(last)) {
+        if (row.key === active?.key || (next && row.id === next.id && last.key !== active?.key)) shownRows[shownRows.length - 1] = row;
+      } else shownRows.push(row);
+    }
+    for (const row of shownRows) {
       const item = html("li");
       const score = html("span", row.score ?? "—");
       score.className = "initiative-score";
@@ -378,7 +428,7 @@ const encounterTracker = (() => {
       return wrap ? "advancing to round " + progress.round : "advancing the turn";
     });
   });
-  byId("undo-turn").addEventListener("click", previewEncounter.undo);
+  byId("undo-turn").addEventListener("click", () => previewEncounter.undo());
 
   owner.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -718,14 +768,15 @@ const encounterTracker = (() => {
     // Enter in the quick box has no single meaning, so it does nothing.
     if (event.key === "Enter" && event.target.matches?.("[data-hp-amount]")) event.preventDefault();
   });
-  function recordAttack(name, card) {
-    update((progress, state) => {
+  function recordAttack(name, card, origin) {
+    return update((progress, state) => {
       const sequence = combatTools.recordWeapon(state, card.querySelector(".option-execute")?.dataset.turnCost);
       if (!sequence) return false;
       const roll = attackModifiers.forOption(card, state).adjustment;
       const source = card.dataset.sheetEntry || `option:${card.dataset.pin}`;
       progress.lastAttack = {name, roll, source, turn: progress.turnSequence || 0,
         round: progress.active === false ? null : progress.round, sequence: ++progress.sequence};
+      combatTools.noteStrike(progress.lastAttack.sequence, origin);
       byId("encounter-status").textContent = "Recorded attack with " + name + ".";
       const label = ["Attack with " + name, typeof sequence === "string" ? sequence : "", roll].filter(Boolean).join(" · ");
       previewEncounter.log(state, "attack", label, source);

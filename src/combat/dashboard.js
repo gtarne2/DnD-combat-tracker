@@ -103,6 +103,7 @@
     updateInspectorVisibility();
     updateDivider();
     if (!collapsed) sessionView.restoreScroll(inspector);
+    combatTools.placeStrike();
   }
 
   columns.style.setProperty("--list-width", split + "%");
@@ -286,6 +287,7 @@
     inspector.dataset.viewScroll = key;
     updateAction(article, previewEncounter.current());
     sessionView.restoreScroll(inspector);
+    combatTools.placeStrike();
   }
 
   function showOptions() {
@@ -321,7 +323,7 @@
         const match = (shown !== "traits" || kind === "Feature")
           && (!unprepared || showUnprepared.checked || filteringSpells)
           && combatTools.filterSpells(card)
-          && (!term || card.textContent.toLowerCase().includes(term));
+          && (!term || searchText(card).includes(term));
         card.classList.toggle("search-hidden", !match);
         if (match) {
           candidates.push(card);
@@ -355,7 +357,13 @@
     const detail = inspector.querySelector("article");
     if (detail) updateAction(detail, state);
     quick.render();
+    combatTools.placeStrike();
   }
+  // The strike follow-up beside an Attack button is not part of what the row says.
+  const searchText = (card) => {
+    const followup = card.querySelector(".strike-followup")?.textContent || "";
+    return card.textContent.replace(followup, "").toLowerCase();
+  };
 
   function showFollowups(term) {
     const visible = !combatTools.filtering() && ["bonus-action", "all"].includes(workspace.dataset.view) && !byId("bonus-action").hidden;
@@ -397,6 +405,7 @@
     restoreVisibleScroll();
     if (!wide.matches) window.scrollTo(0, sessionView.position("page:" + next));
     sessionView.set("page", next);
+    combatTools.placeStrike();
   }
   document.addEventListener("preview-encounter-change", showOptions);
   document.addEventListener("click", (event) => {
@@ -442,7 +451,7 @@
     }
     const button = event.target.closest("[data-inspect]");
     const card = event.target.closest(".option-row");
-    if (!card || (!button && event.target.closest("button, .option-body"))) return;
+    if (!card || (!button && event.target.closest("button, .option-body, .strike-followup"))) return;
     if (!button) card.querySelector("[data-inspect]").focus();
     if (wide.matches && docked) setDocked(false);
     if (wide.matches && collapsed) setCollapsed(false);
@@ -467,7 +476,9 @@
     }
     const attack = event.target.closest("[data-record-attack]");
     if (attack) {
-      if (!attack.disabled) encounterTracker.recordAttack(attack.dataset.recordAttack, attack.closest("article"));
+      if (!attack.disabled) {
+        encounterTracker.recordAttack(attack.dataset.recordAttack, attack.closest("article"), combatTools.originOf(attack));
+      }
       return;
     }
     const feature = event.target.closest("[data-feature-use]");

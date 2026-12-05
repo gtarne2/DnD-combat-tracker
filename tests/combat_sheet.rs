@@ -501,3 +501,21 @@ fn settings_dialog_is_not_nested_in_the_portrait_dialog() {
     let portrait_end = portrait + html[portrait..].find("</dialog>").unwrap();
     assert!(portrait_end < settings);
 }
+
+#[test]
+fn character_page_lists_hit_dice_abilities_first_and_trackers() {
+    let sheet = sheet();
+    assert_eq!(sheet.profile.stats.hit_dice, vec![(8, 3)]);
+    let html = render_html(&sheet);
+    assert!(html.contains("id=\"character-trackers\""));
+    assert!(html.contains("data-hit-dice=\"8:3\""));
+    // Abilities come before skills, each with its saving throw.
+    let abilities = html
+        .find("aria-label=\"Ability scores and saving throws\"")
+        .unwrap();
+    assert!(abilities < html.find("id=\"character-skills\"").unwrap());
+    assert!(html.contains("data-open-roll=\"saves|Constitution\""));
+    // Empty facts are left out instead of reading "Unavailable".
+    let page = &html[abilities..html.find("Full sheet").unwrap()];
+    assert!(!page.contains("Unavailable"));
+}

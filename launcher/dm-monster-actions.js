@@ -105,6 +105,7 @@ function setupMonsterActions(el, change, selectRow) {
         || current && ["action", "bonus"].includes(policy.cost) && state[policy.cost];
     }
     el("dm-preview-action").disabled = busy || !available;
+    renderQuick(power, available);
     el("dm-correct-rule").disabled = busy || !power;
     recharge.hidden = !(policy?.recharge && counter.spent);
     if (!recharge.hidden) {
@@ -115,6 +116,114 @@ function setupMonsterActions(el, change, selectRow) {
     }
   }
 
+  // UX rework A: a quick strike for a table that rolls at the table and says the damage. Pick
+  // who it hits, check the damage (the printed average to start), then Hit or Miss: the action
+  // is recorded and the damage goes to the player's sheet. The full form stays on Preview action.
+  const quick = el("dm-quick-strike"), quickStatus = el("dm-quick-status");
+  const quickTarget = new Map(), quickAmounts = new Map();
+  let quickKey = null;
+  const printedAverage = text => { const m = /Hit:\s*(\d+)/.exec(text || ""); return m ? Number(m[1]) : null; };
+  document.addEventListener("dm-settings-change", () => { quickKey = null; if (row) renderRule(); });
+  function renderQuick(power, available) {
+    const players = (room?.combat.rows || []).filter(r => r.damage_recipient);
+    const strikes = power ? power.strikes.map(id => row.actions.rules.find(r => r.id === id)) : [];
+    const show = Boolean(dmSettings.get("quickHit") && power && strikes.length && strikes.every(s => s && printedAverage(s.text) !== null) && players.length);
+    quick.hidden = !show;
+    el("dm-preview-action").classList.toggle("dm-primary", !show);
+    if (!show) { quickKey = null; return; }
+    const key = JSON.stringify([row.id, power.id, available, busy, players.map(p => [p.id, p.name]), quickTarget.get(row.id)]);
+    if (key === quickKey) return;
+    quickKey = key;
+    if (!players.some(p => p.id === quickTarget.get(row.id))) {
+      const recent = [...(row.actions.history || [])].sort((a, b) => b.round - a.round)
+        .flatMap(entry => [...entry.input.strikes].reverse().map(strike => strike.target))
+        .find(target => players.some(p => p.id === target));
+      if (recent || players.length === 1) quickTarget.set(row.id, recent || players[0].id);
+      else quickTarget.delete(row.id);
+    }
+    const single = strikes.length === 1;
+    const picked = () => players.find(p => p.id === quickTarget.get(row.id));
+    // Read as a sentence: "Wolf 1's Bite hits [Lark]" / "for [7] piercing damage" / [Hit Lark for 7].
+    const head = make("div");
+    head.className = "dm-quick-head";
+    head.append(Object.assign(make("strong", "Quick hit"), {className:"dm-quick-title"}),
+      Object.assign(make("span", "Rolled at the table? Tell it who got hit."), {className:"dm-quick-sub"}));
+    const chips = make("div");
+    chips.className = "dm-quick-targets";
+    chips.setAttribute("role", "group");
+    chips.setAttribute("aria-label", "Who it hits");
+    chips.append(Object.assign(make("span", row.name + "'s " + (single ? strikes[0].name : power.name) + " targets"), {className:"dm-quick-lead"}));
+    for (const player of players) {
+      const chip = Object.assign(make("button", player.name), {type:"button", className:"dm-quick-target", disabled:busy});
+      chip.setAttribute("aria-pressed", String(quickTarget.get(row.id) === player.id));
+      chip.onclick = () => { quickTarget.set(row.id, player.id); quickKey = null; renderQuick(power, available); };
+      chips.append(chip);
+    }
+    const damageType = text => /Hit:\s*\d+\s*(?:\([^)]*\))?\s*([a-z]+) damage/i.exec(text || "")?.[1]?.toLowerCase() || "";
+    const lines = strikes.map((strike, index) => {
+      const amountKey = row.id + "/" + power.id + "/" + index;
+      const line = make("label");
+      line.className = "dm-quick-line";
+      const hit = Object.assign(make("input"), {type:"checkbox", checked:true, disabled:busy});
+      hit.setAttribute("aria-label", strike.name + " hits");
+      const amount = Object.assign(make("input"), {type:"number", min:0, max:100000, disabled:busy,
+        value:String(quickAmounts.get(amountKey) ?? printedAverage(strike.text))});
+      amount.setAttribute("aria-label", "Damage from " + strike.name);
+      amount.oninput = () => { quickAmounts.set(amountKey, amount.value); label(); };
+      hit.onchange = label;
+      const kind = damageType(strike.text);
+      if (single) line.append(make("span", "for"), amount, make("span", (kind ? kind + " " : "") + "damage"));
+      else line.append(hit, Object.assign(make("span", strike.name), {className:"dm-quick-name"}), amount, make("span", (kind ? kind + " " : "") + "damage"));
+      return {strike, hit, amount, amountKey};
+    });
+    const actor = row;
+    const record = async hits => {
+      const target = quickTarget.get(actor.id);
+      const player = players.find(p => p.id === target);
+      if (!player) { quickStatus.textContent = "Pick who it targets first."; return; }
+      const id = crypto.randomUUID();
+      const parts = lines.map((line, index) => ({...line, strikeId:crypto.randomUUID(), hits:hits[index],
+        damage:Math.max(0, Math.min(100000, Math.floor(Number(line.amount.value)) || 0))}));
+      const action = {kind:"record", action:{id, rule:power.id, note:"", strikes:parts.map(part => ({
+        id:part.strikeId, rule:part.strike.id, target, target_note:"", total:null,
+        outcome:part.hits ? "hit" : "miss", attack_roll:null, assist_damage:false}))}};
+      const who = actor.name;
+      if (!await change({kind:"monster_action", id:actor.id, action})) { quickStatus.textContent = el("dm-initiative-status").textContent; return; }
+      let total = 0;
+      for (const part of parts) {
+        if (!part.hits || part.damage < 1) continue;
+        if (!await change({kind:"finalize_damage", action_id:id, strike_id:part.strikeId, decision:{kind:"final", amount:part.damage}})) break;
+        total += part.damage;
+        quickAmounts.delete(part.amountKey);
+      }
+      quickStatus.textContent = !parts.some(part => part.hits) ? who + " missed " + player.name + "."
+        : who + " hit " + player.name + (total ? " for " + total + ". It's on their sheet." : ".");
+    };
+    const buttons = make("div");
+    buttons.className = "dm-controls";
+    const hitButton = Object.assign(make("button"), {type:"button", className:"dm-primary", disabled:busy || !available});
+    hitButton.onclick = () => record(lines.map(line => single || line.hit.checked));
+    const missButton = Object.assign(make("button", single ? "Miss" : "All missed"), {type:"button", disabled:busy || !available});
+    missButton.onclick = () => record(lines.map(() => false));
+    buttons.append(hitButton, missButton);
+    const hint = make("p");
+    hint.className = "dm-quick-hint";
+    function label() {
+      const player = picked();
+      const total = lines.reduce((sum, line) => sum + ((single || line.hit.checked) ? Math.max(0, Math.floor(Number(line.amount.value)) || 0) : 0), 0);
+      const count = lines.filter(line => single || line.hit.checked).length;
+      hitButton.textContent = !player ? (single ? "Hit" : "Record hits")
+        : single ? "Hit " + player.name + " for " + total
+        : count ? "Hit " + player.name + " " + count + (count === 1 ? " time" : " times") + " for " + total : "Record hits";
+      hint.textContent = !player ? "Pick who it targets, then Hit or Miss."
+        : (single ? "" : "Untick any that missed. ") + "The damage goes straight onto " + player.name + "'s sheet. For saves, crits or rolling here, use Preview action.";
+    }
+    label();
+    const focused = quick.contains(document.activeElement) ? document.activeElement.getAttribute("aria-label") : null;
+    quick.replaceChildren(head, chips, ...lines.map(line => line.amount.closest("label") || line.amount.parentElement), buttons, hint);
+    if (focused) [...quick.querySelectorAll("[aria-label]")].find(node => node.getAttribute("aria-label") === focused)?.focus({preventScroll:true});
+  }
+
   // The strikes a composite action makes, as rule id → count. Packs list them when they can;
   // otherwise read the rules text for the monster's other action names ("two with its claws").
   const numbers = {one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, once:1, twice:2};
@@ -123,6 +232,8 @@ function setupMonsterActions(el, change, selectRow) {
     const listed = power.strikes || [];
     if (listed.length > 1 || listed.length === 1 && listed[0] !== power.id) {
       for (const id of listed) counts.set(id, (counts.get(id) || 0) + 1);
+      // R121: attacks the DM may use instead are listed after, without a count.
+      for (const id of (power.choices || []).flat()) if (!counts.has(id)) counts.set(id, 0);
       return counts;
     }
     if (!/multiattack/i.test(power.name + " " + power.text)) return counts;
@@ -238,6 +349,11 @@ function setupMonsterActions(el, change, selectRow) {
     picker.replaceChildren(...choices);
     if (actions.rules.some(r => r.id === prior)) picker.value = prior;
     picker.disabled = busy || !choices.length;
+    // A creature with no actions (a quick Custom enemy) shows its action pills and a pointer to
+    // "Add hand-entered action" instead of an empty picker, a greyed Preview and an empty list.
+    const none = !choices.length;
+    for (const part of [panel.querySelector(".dm-action-pick"), el("dm-preview-action").parentElement, panel.querySelector(".dm-action-catalog")]) part.hidden = none;
+    el("dm-no-actions").hidden = !none;
     if (rowChanged) recharge.reset();
     renderRule();
     history.hidden = !actions.history.length;
@@ -658,52 +774,92 @@ function setupMonsterActions(el, change, selectRow) {
       const defaultTarget = recent || (players.length === 1 ? players[0].id : "");
       const add = Object.assign(make("button", "Add strike or target"), {type:"button"});
       const remove = Object.assign(make("button", "Remove last strike"), {type:"button"});
-      function addStrike(ruleId) {
+      // R121: a strike with alternatives has an Attack picker; changing it rebuilds the row's
+      // rules and Assist fields for the chosen attack and keeps the target, roll and outcome.
+      function addStrike(ruleId, options = [ruleId]) {
         const strikeId = crypto.randomUUID();
         const group = make("fieldset");
-        const rule = actor.actions.rules.find(r => r.id === ruleId);
-        group.append(make("legend", "Strike " + (entries.length + 1) + " · " + rule.name));
-        if (ruleId !== power.id) group.append(make("p", rule.text));
-        // Start from the last creature this monster struck, or the only player, so damage can
-        // reach a player without picking the target every time.
-        const target = field(group, "Target", select(choices, defaultTarget));
-        const total = field(group, "Physical roll total", number(null, -2147483648, 2147483647));
-        const outcome = field(group, "Table outcome", select(outcomes));
-        // Rarely used fields wait under More options.
-        const extra = make("details");
-        extra.className = "dm-more";
-        extra.open = dmSettings.get("openMore");
-        extra.append(make("summary", "More options"));
-        const targetNote = field(extra, "Private target detail", text(120));
-        // The amount the table already rolled. Typed here, it goes to the player with the record,
-        // without a separate Resolve damage step. Left empty, Resolve damage works as before.
-        const damage = field(group, "Damage to send", number(null, 1));
-        damage.placeholder = "Optional";
-        const damageLabel = damage.closest("label");
-        damageLabel.className = "dm-strike-damage";
-        const showDamage = () => {
-          const on = players.some(p => p.id === target.value) && outcome.value !== "miss";
-          damageLabel.hidden = !on;
-          damage.disabled = !on;
-        };
-        outcome.addEventListener("change", showDamage);
-        const assist = strikeFields(group, rule, () => target.value, total, outcome, localMode);
-        group.append(extra);
-        target.onchange = () => { assist.update(); showDamage(); };
-        showDamage();
+        const entry = {group};
+        const index = entries.length;
+        function fill(chosen, kept = {}) {
+          group.replaceChildren();
+          const rule = actor.actions.rules.find(r => r.id === chosen);
+          group.append(make("legend", "Strike " + (index + 1) + " · " + rule.name));
+          if (options.length > 1) {
+            const picker = field(group, "Attack", select(Object.fromEntries(options.map(id =>
+              [id, actor.actions.rules.find(r => r.id === id)?.name || id])), chosen));
+            picker.onchange = () => {
+              fill(picker.value, {target:target.value, total:total.value, outcome:outcome.value, damage:damage.value});
+              group.querySelector("select")?.focus();
+              checkLimits();
+            };
+          }
+          if (chosen !== power.id) group.append(make("p", rule.text));
+          // Start from the last creature this monster struck, or the only player, so damage can
+          // reach a player without picking the target every time.
+          const target = field(group, "Target", select(choices, kept.target ?? defaultTarget));
+          const total = field(group, "Physical roll total", number(null, -2147483648, 2147483647));
+          if (kept.total) total.value = kept.total;
+          const outcome = field(group, "Table outcome", select(outcomes));
+          if (kept.outcome) outcome.value = kept.outcome;
+          // Rarely used fields wait under More options.
+          const extra = make("details");
+          extra.className = "dm-more";
+          extra.open = dmSettings.get("openMore");
+          extra.append(make("summary", "More options"));
+          const targetNote = field(extra, "Private target detail", text(120));
+          // The amount the table already rolled. Typed here, it goes to the player with the record,
+          // without a separate Resolve damage step. Left empty, Resolve damage works as before.
+          const damage = field(group, "Damage to send", number(null, 1));
+          damage.placeholder = "Optional";
+          if (kept.damage) damage.value = kept.damage;
+          const damageLabel = damage.closest("label");
+          damageLabel.className = "dm-strike-damage";
+          const showDamage = () => {
+            const on = players.some(p => p.id === target.value) && outcome.value !== "miss";
+            damageLabel.hidden = !on;
+            damage.disabled = !on;
+          };
+          outcome.addEventListener("change", showDamage);
+          const assist = strikeFields(group, rule, () => target.value, total, outcome, localMode);
+          group.append(extra);
+          target.onchange = () => { assist.update(); showDamage(); };
+          showDamage();
+          entry.rule = chosen;
+          entry.update = assist.update;
+          entry.damage = () => damage.disabled || damage.value === "" ? null : {strike:strikeId, amount:read(damage)};
+          entry.read = () => ({
+            id:strikeId, rule:chosen, target:target.value || null,
+            target_note:targetNote.value.trim(), ...assist.read()
+          });
+        }
+        fill(ruleId);
         strikeBox.append(group);
-        entries.push({group, update:assist.update, damage:() => damage.disabled || damage.value === "" ? null : {strike:strikeId, amount:read(damage)},
-          read:() => ({
-          id:strikeId, rule:ruleId, target:target.value || null,
-          target_note:targetNote.value.trim(), ...assist.read()
-        })});
+        entries.push(entry);
         add.disabled = entries.length >= 32;
         remove.disabled = entries.length <= 1;
       }
+      // "It can replace one attack with …": say so before the room refuses the record.
+      const limitNote = make("p");
+      limitNote.className = "dm-rule-text";
+      limitNote.setAttribute("role", "status");
+      function overLimit() {
+        const swaps = power.swaps;
+        if (!swaps) return "";
+        const used = entries.filter((entry, i) => entry.rule !== power.strikes[i] && swaps.rules.includes(entry.rule)).length;
+        const names = swaps.rules.map(id => actor.actions.rules.find(r => r.id === id)?.name || id);
+        return used > swaps.max ? names.join(" or ") + " can replace only " + swaps.max
+          + (swaps.max === 1 ? " strike." : " strikes.") : "";
+      }
+      function checkLimits() {
+        limitNote.textContent = overLimit();
+        limitNote.hidden = !limitNote.textContent;
+      }
       const rules = make("p", power.text);
       rules.className = "dm-rule-text";
-      box.append(rules, strikeBox);
-      for (const ruleId of power.strikes) addStrike(ruleId);
+      box.append(rules, strikeBox, limitNote);
+      power.strikes.forEach((ruleId, i) => addStrike(ruleId, freeform ? [ruleId] : power.choices?.[i] || [ruleId]));
+      checkLimits();
       if (freeform) {
         add.onclick = () => addStrike(power.id);
         remove.onclick = () => {
@@ -725,6 +881,7 @@ function setupMonsterActions(el, change, selectRow) {
       const update = () => entries.forEach(strike => strike.update());
       localMode.onchange = update;
       const readAction = () => {
+        if (overLimit()) throw Error(overLimit());
         const sends = entries.map(strike => strike.damage()).filter(Boolean);
         if (sends.some(send => !Number.isInteger(send.amount) || send.amount < 1)) throw Error("Damage to send must be a whole number of 1 or more.");
         readAction.followUps = sends.map(send => ({kind:"finalize_damage", action_id:id, strike_id:send.strike, decision:{kind:"final", amount:send.amount}}));

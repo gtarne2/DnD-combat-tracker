@@ -73,12 +73,6 @@ async function pageFor(name,info,{localOnly=false,waitForHeartbeat=false}={}) {
     || name === "observer" && process.argv.includes("--monster-damage"))) {
     await profile.addInitScript(() => Object.defineProperty(navigator, "locks", {value: undefined}));
   }
-  // Scenarios reach every dashboard control, so keep the "More options" sections open. They
-  // also count rows, so players join only when a scenario seats them, unless it asks for
-  // automatic seating.
-  if (name === "dm") await profile.addInitScript(autoSeat => {
-    try { if (!localStorage.getItem("aurora-dm-settings-v1")) localStorage.setItem("aurora-dm-settings-v1", JSON.stringify({openMore:true, autoSeat, autoRoll:autoSeat})); } catch {}
-  }, process.argv.includes("--auto-seat"));
   const page=await profile.newPage();
   // Exercise the copy button without replacing the Windows user's clipboard.
   await page.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copiedInvitation=text;}}}));
@@ -86,6 +80,23 @@ async function pageFor(name,info,{localOnly=false,waitForHeartbeat=false}={}) {
     waitForHeartbeat && page.waitForResponse(info.refresh+"/heartbeat").then(response=>assert.equal(response.status(),200)),
     open(page,info)
   ]);
+  // Scenarios reach every dashboard control, so keep the "More options" sections open and the
+  // classic screen (R116's phase screen hides tools a phase doesn't use). They also count rows,
+  // so players join only when a scenario seats them, unless it asks for automatic seating.
+  // R115 turned automatic acceptance on for new sheets; the offer scenarios check the Accept,
+  // Decline and acknowledgment paths, so players start with it off unless a scenario asks.
+  // These are written from the loaded page and the page is opened again, never from an init
+  // script: in Chromium, an init script that touches localStorage can leave later tabs and
+  // reloads of the profile with their own empty storage, which looked like lost sheet state.
+  const [key, value] = name === "dm"
+    ? ["aurora-dm-settings-v1", {openMore:true, autoSeat:process.argv.includes("--auto-seat"),
+      autoRoll:process.argv.includes("--auto-seat"), focusedScreen:false}]
+    : ["aurora-sheet-settings-v1", {autoAcceptOffers:process.argv.includes("--auto-accept"), offersOnByDefault:true}];
+  const fresh = await page.evaluate(([key, value]) => {
+    try { if (localStorage.getItem(key)) return false; localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch { return false; }
+  }, [key, value]);
+  if (fresh) await open(page,info);
   return page;
 }
 

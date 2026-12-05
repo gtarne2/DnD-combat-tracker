@@ -23,12 +23,13 @@ module.exports = async function monsterDamage({launch,pageFor,open,api}) {
   [dashboard,sheet,other].forEach(watch);
   async function waitFor(read,check,label) {
     const end = Date.now()+18000;
+    let value;
     do {
-      const value = await read();
+      value = await read();
       if (check(value)) return value;
       await delay(100);
     } while (Date.now() < end);
-    assert.fail(label + " · " + errors.join(", "));
+    assert.fail(label + " · last " + JSON.stringify(value) + " · " + errors.join(", "));
   }
   const post = (helper, route, body) => fetch(helper.url+"/"+route,{
     method:"POST",headers:{origin:"null"},body:JSON.stringify(body)
@@ -94,7 +95,7 @@ module.exports = async function monsterDamage({launch,pageFor,open,api}) {
   await dialog.getByLabel("Rules text").fill("Throws individual paper needles.");
   await button("Add action").click();
   await dialog.waitFor({state:"hidden"});
-  await button("Start / resume encounter").click();
+  await button("Start encounter").click();
   if (process.argv.includes("--assist")) await dashboard.getByLabel("Action mode").selectOption("assist");
   await button("Preview action").click();
 
@@ -223,7 +224,13 @@ module.exports = async function monsterDamage({launch,pageFor,open,api}) {
   await offerRow(sheet,first).getByText(/The sender requests a correction/).waitFor();
   await expect(sheet,[97,0],[[8,10]]);
   await sheet.locator("#session-files").getByRole("button",{name:"Close",exact:true}).click();
-  await sheet.locator("#undo-turn").click();
+  // R118: the accepted damage is the HP card's own Undo, named by the HP it took (3 HP + 5 temp).
+  const hpUndo = sheet.locator("#key-stats [data-hp-undo]");
+  await hpUndo.getByText("Undo 8 damage",{exact:true}).waitFor();
+  const accepted = await hpUndo.getAttribute("data-undo-id");
+  await hpUndo.click();
+  // Afterwards it names whatever HP change came before, if any, never the undone one again.
+  await sheet.waitForFunction(id=>document.querySelector("#key-stats [data-hp-undo]").dataset.undoId!==id,accepted);
   const undone = await expect(sheet,[100,5],[]);
   assert.deepEqual(undone.receiptIds,[first]);
   assert.equal(undone.damageLogs,0);
@@ -346,6 +353,8 @@ module.exports = async function monsterDamage({launch,pageFor,open,api}) {
   await expect(sheet,[100,1],[[4,10]]);
 
   await button("End encounter").click();
+  // End asks once while enemies are still standing.
+  if (await dashboard.locator("#dm-end-confirm").isVisible()) await dashboard.locator("#dm-end-confirm").click();
   await dashboard.locator("#dm-round").getByText("Encounter inactive",{exact:true}).waitFor();
   // The fight recap pop-up (R101) opens once when a fight this page saw ends.
   await dashboard.locator("#recap-popup[open]").waitFor({timeout:5000}).then(()=>dashboard.keyboard.press("Escape"),()=>{});
